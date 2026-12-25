@@ -16,10 +16,10 @@
             :draggable="draggable"
             data-test="flowable-cluster-header"
             @click="toggle"
-            @dragstart="emit('drag-start', $event)"
+            @dragstart="emit('block-drag-start', $event)"
             @dragover="emit('drag-over', $event)"
             @drop.prevent="emit('drop', $event)"
-            @dragend="emit('drag-end')"
+            @dragend="emit('block-drag-end')"
         >
             <DragVertical
                 v-if="draggable"
@@ -204,10 +204,10 @@
         (e: "run", taskId: string): void
         (e: "add-at-path", parentPath: string, afterIndex: number, evt?: Event): void
         (e: "update-depends-on", itemPath: string, dependsOn: string[]): void
-        (e: "drag-start", event: DragEvent): void
+        (e: "block-drag-start", event: DragEvent): void
         (e: "drag-over", event: DragEvent): void
         (e: "drop", event: DragEvent): void
-        (e: "drag-end"): void
+        (e: "block-drag-end"): void
     }>()
 
     const depth = computed(() => props.depth ?? 0)

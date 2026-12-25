@@ -47,10 +47,10 @@
                         @run="(id) => emit('run', id)"
                         @add-at-path="(p, afterIdx, evt) => emit('add-at-path', p, afterIdx, evt)"
                         @update-depends-on="(p, dependsOn) => emit('update-depends-on', p, dependsOn)"
-                        @drag-start="onItemDragStart($event, index)"
+                        @block-drag-start="onItemDragStart($event, index)"
                         @drag-over="onItemDragOver($event, index)"
                         @drop="onItemDrop($event, index)"
-                        @drag-end="onDragEnd"
+                        @block-drag-end="onDragEnd"
                     />
                     <LeafBlockCard
                         v-else
@@ -70,10 +70,10 @@
                         @delete="emit('delete', `${parentPath}[${index}]`)"
                         @duplicate="emit('duplicate', `${parentPath}[${index}]`)"
                         @run="emit('run', String(displayTaskOf(task).id))"
-                        @drag-start="onItemDragStart($event, index)"
+                        @block-drag-start="onItemDragStart($event, index)"
                         @drag-over="onItemDragOver($event, index)"
                         @drop="onItemDrop($event, index)"
-                        @drag-end="onDragEnd"
+                        @block-drag-end="onDragEnd"
                     />
 
                     <DagDependsOnEditor

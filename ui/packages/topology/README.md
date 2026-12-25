@@ -174,7 +174,7 @@ The package is an npm workspace, so `ui/` and `kestra-ee/ui-ee/` depend on it wi
 ```bash
 npm run build          # tsdown: JS, types and style.css in dist/
 npm run dev            # the same build, in watch mode
-npm run check:types    # vue-tsc
+npm run check:types    # tsc --runExternalCode
 npm test               # unit tests
 npm run lint           # eslint, with fixes
 ```

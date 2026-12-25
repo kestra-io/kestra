@@ -135,7 +135,7 @@ npm run dev                 # same, in watch mode
 npm run test                # lint + types + unit + storybook, in parallel
 npm run test:unit           # vitest units only
 npm run test:storybook      # storybook component tests (needs chromium)
-npm run check:types         # vue-tsc --noEmit
+npm run check:types         # tsc --runExternalCode
 npm run test:lint           # oxlint + eslint
 npm run lint                # oxlint + eslint, with fixes
 ```

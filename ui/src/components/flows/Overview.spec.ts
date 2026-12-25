@@ -23,6 +23,9 @@ vi.mock("../dashboard/Dashboard.vue", () => ({
 vi.mock("./NoExecutions.vue", () => ({
     default: defineComponent({name: "NoExecutions", setup: () => () => h("div", {"data-test": "no-executions"})}),
 }))
+vi.mock("./PublishedDefinition.vue", () => ({
+    default: defineComponent({name: "PublishedDefinition", setup: () => () => h("div", {"data-test": "published-definition"})}),
+}))
 
 import Overview from "./Overview.vue"
 

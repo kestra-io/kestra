@@ -32,6 +32,12 @@ vi.mock("vue-i18n", () => ({
 vi.mock("override/stores/misc", () => ({
     useMiscStore: () => ({configs: {}}),
 }))
+const autosaveSync = vi.fn(async () => {
+    flowStore.haveChange = false
+})
+vi.mock("../../stores/flowAutosave", () => ({
+    useFlowAutosaveStore: () => ({sync: autosaveSync, settle: async () => {}, notePublished: () => {}, status: "idle"}),
+}))
 vi.mock("../../stores/flow", async (importOriginal) => ({
     ...await importOriginal<typeof import("../../stores/flow")>(),
     useFlowStore: () => flowStore,
@@ -45,6 +51,7 @@ describe("useFlowEditorActions: executing a draft", () => {
             return "saved"
         })
         toastWarning.mockReset()
+        autosaveSync.mockClear()
         Object.assign(flowStore, {flow: {}, isDraftOnly: false, isPublishedRevisionKnown: true, isAllowedExecute: true, isReadOnly: false, haveChange: false, flowErrors: [], executeFlow: false})
     })
 
@@ -85,14 +92,14 @@ describe("useFlowEditorActions: executing a draft", () => {
     })
 
     it.each([
-        {errors: [], saved: [[true]], ready: true},
-        {errors: ["Unknown task type"], saved: [], ready: false},
+        {errors: [], saved: 1, ready: true},
+        {errors: ["Unknown task type"], saved: 0, ready: false},
     ])("saves unsaved edits as a draft before the dialog opens, unless the flow has errors ($errors)", async ({errors, saved, ready}) => {
         Object.assign(flowStore, {flow: {draft: true}, haveChange: true, flowErrors: errors})
         const {useFlowEditorActions} = await import("./useFlowEditorActions")
 
         expect(await useFlowEditorActions().saveDraftForExecution()).toBe(ready)
-        expect(saveAll.mock.calls).toEqual(saved)
+        expect(autosaveSync).toHaveBeenCalledTimes(saved)
         expect(toastWarning).toHaveBeenCalledTimes(ready ? 0 : 1)
     })
 

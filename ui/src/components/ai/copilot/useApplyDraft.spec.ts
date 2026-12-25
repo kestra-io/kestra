@@ -154,7 +154,7 @@ describe("useApplyDraft", () => {
         expect(updateFlow).not.toHaveBeenCalled()
         // On success it navigates to the applied flow.
         expect(push).toHaveBeenCalledWith(expect.objectContaining({
-            name: "flows/update",
+            name: "flows/update/edit",
             params: {namespace: "company.team", id: "my-flow", tenant: "main"},
         }))
     })
@@ -179,7 +179,7 @@ describe("useApplyDraft", () => {
         expect(updateFlow).toHaveBeenCalledWith(
             expect.objectContaining({namespace: "company.team", id: "my-flow", body: "id: my-flow\nnamespace: company.team"}),
         )
-        expect(push).toHaveBeenCalledWith(expect.objectContaining({name: "flows/update"}))
+        expect(push).toHaveBeenCalledWith(expect.objectContaining({name: "flows/update/edit"}))
     })
 
     it("does NOT fall back to update for a different problem that merely mentions existing", async () => {

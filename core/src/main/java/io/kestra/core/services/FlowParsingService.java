@@ -81,7 +81,7 @@ public class FlowParsingService {
         }
 
         try {
-            // the draft flag and the message are not part of the source, so parsing it would lose them
+            // the draft flag, draftId and message are not part of the source, so parsing it would lose them
             return parseFlow(
                 flow.getTenantId(),
                 flow.getNamespace(),
@@ -89,7 +89,7 @@ public class FlowParsingService {
                 flow.isDeleted(),
                 source,
                 strictParsing
-            ).toBuilder().draft(flow.isDraft()).message(flow.getMessage()).build();
+            ).toBuilder().draft(flow.isDraft()).draftId(flow.getDraftId()).message(flow.getMessage()).build();
         } catch (ConstraintViolationException e) {
             throw new FlowProcessingException(e);
         } catch (JsonProcessingException e) {

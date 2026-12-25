@@ -4,7 +4,6 @@ import resource from "../../models/resource"
 import action from "../../models/action"
 import {mergeTabRoutes, resolveDefaultTab} from "../../utils/routeTabs"
 import {extraFlowTabRoutes} from "override/components/flows/flowTabsExtension"
-import {storageKeys} from "../../utils/constants"
 
 /** Parent route name for the Flows detail page. */
 export const FLOW_PARENT_ROUTE = "flows/update"
@@ -154,8 +153,7 @@ export const FLOW_ROUTE: RouteRecordRaw = {
     // Resolve legacy deep-links `{name: "flows/update", params: {tab}}` and bare
     // `/:id` URLs to the matching child route, preserving params and query.
     redirect: (to) => {
-        const requested = (to.params.tab as string) || localStorage.getItem(storageKeys.FLOW_DEFAULT_TAB)
-        const tab = resolveDefaultTab(FLOW_TAB_ROUTES, requested, "edit")
+        const tab = resolveDefaultTab(FLOW_TAB_ROUTES, to.params.tab as string, "overview")
         return {name: `${FLOW_PARENT_ROUTE}/${tab}`, params: to.params, query: to.query}
     },
     children: FLOW_TAB_ROUTES,

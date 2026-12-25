@@ -616,7 +616,7 @@
 .section-title {
     font-size: var(--ks-font-size-sm);
     font-weight: 600;
-    margin: 20px 0 12px 0;
+    margin: 1.25rem 0 var(--ks-spacing-3) 0;
     color: var(--ks-text-primary);
 }
 
@@ -627,7 +627,7 @@
 }
 
 .modal-header .divider {
-    margin-bottom: 8px;
+    margin-bottom: var(--ks-spacing-2);
 }
 
 .radio-item {

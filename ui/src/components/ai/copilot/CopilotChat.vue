@@ -854,8 +854,7 @@
         color: var(--ks-text-secondary);
         font-weight: 600;
         padding: var(--ks-spacing-2) var(--ks-spacing-4);
-        /* Fully-rounded "stadium" pill (rounded-111) — a shape, not a theme radius. */
-        border-radius: 999px;
+        border-radius: 100vmax;
         box-shadow: var(--ks-shadow-element);
     }
 

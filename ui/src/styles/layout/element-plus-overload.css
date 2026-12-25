@@ -12,7 +12,7 @@
         background: var(--ks-btn-primary-bg-default);
         color: var(--ks-btn-primary-text);
         border: 0;
-        margin: 2px 10px 0 4px;
+        margin: 0.125rem 0.625rem 0 var(--ks-spacing-1);
         border-radius: var(--kel-border-radius-base);
     }
 }

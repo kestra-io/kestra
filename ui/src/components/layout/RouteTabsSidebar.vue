@@ -115,7 +115,7 @@
     .tabs-list {
         display: flex;
         flex-direction: column;
-        gap: 2px;
+        gap: 0.125rem;
         padding: 0 var(--ks-spacing-4);
     }
 

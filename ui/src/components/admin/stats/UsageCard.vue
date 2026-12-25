@@ -28,7 +28,7 @@
         min-height: 94px;
         padding: var(--ks-spacing-4);
         border: 1px solid var(--ks-border-default);
-        border-radius: 8px;
+        border-radius: var(--ks-radius-base);
         background: var(--ks-bg-surface);
         box-shadow: 0px 1px 4px 0px var(--ks-shadow-element);
         color: var(--ks-text-primary);

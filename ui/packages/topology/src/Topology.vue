@@ -1092,11 +1092,11 @@
         background: var(--ks-bg-surface);
         border: 1px solid var(--ks-border-default);
         box-shadow: 0 12px 12px var(--ks-shadow-elevated);
-        border-radius: 5px;
+        border-radius: 0.3125rem;
         text-align:left;
 
         & .item {
-            padding: 5px 8px;
+            padding: 0.3125rem var(--ks-spacing-2);
             cursor: pointer;
             color: var(--ks-text-primary);
             font-size: var(--ks-font-size-sm);

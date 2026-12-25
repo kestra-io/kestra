@@ -53,7 +53,7 @@ html.dark {
 .vue-flow__controls {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 0.125rem;
     padding: var(--ks-spacing-1);
     background-color: var(--ks-bg-surface);
     border: 1px solid var(--ks-border-default);
@@ -120,7 +120,7 @@ html.dark {
         right: -0.5rem;
         display: flex;
         justify-content: center;
-        padding-right: 3px;
+        padding-right: 0.1875rem;
         color: var(--ks-btn-primary-text);
     }
     & .vue-flow__node-cluster { pointer-events: none !important; }

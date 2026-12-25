@@ -226,7 +226,7 @@
         flex-direction: column;
         flex: 1;
         min-width: 0;
-        gap: 1px;
+        gap: var(--ks-spacing-px);
     }
 
     .block-card-idrow {

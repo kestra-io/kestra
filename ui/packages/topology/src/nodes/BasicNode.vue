@@ -387,7 +387,7 @@
             height: 40px;
             min-width: 40px;
             min-height: 40px;
-            padding: 3px;
+            padding: 0.1875rem;
             box-sizing: border-box;
             border: 1px solid var(--ks-border-default);
             background-color: var(--ks-topology-icon-bg);
@@ -504,7 +504,7 @@
 
     .material-design-icon.icon-rounded {
         border-radius: 1rem;
-        padding: 1px;
+        padding: var(--ks-spacing-px);
     }
 
     .button-icon {

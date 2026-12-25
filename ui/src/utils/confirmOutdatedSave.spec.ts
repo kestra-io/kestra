@@ -2,7 +2,7 @@ import {beforeEach, describe, expect, it, vi} from "vitest"
 import type {Mock} from "vitest"
 import type {VNode} from "vue"
 import {KsMessageBox} from "@kestra-io/design-system"
-import {confirmOutdatedSave} from "./confirmOutdatedSave"
+import {confirmOutdatedFileSave, confirmOutdatedSave} from "./confirmOutdatedSave"
 
 vi.mock("@kestra-io/design-system", () => ({KsMessageBox: vi.fn()}))
 
@@ -48,5 +48,19 @@ describe("confirmOutdatedSave", () => {
         const body = (optionsOfLastCall().message as () => VNode)()
         expect(body.type).toBe("p")
         expect(body.children).toBe("Someone else changed this flow")
+    })
+})
+describe("confirmOutdatedFileSave", () => {
+    beforeEach(() => {
+        messageBox.mockReset()
+    })
+
+    it("names the file and asks whether to overwrite the outdated revision", async () => {
+        messageBox.mockResolvedValue("confirm")
+
+        await expect(confirmOutdatedFileSave(t, "scripts/main.py")).resolves.toBe(true)
+
+        const body = (optionsOfLastCall().message as () => VNode)()
+        expect(body.children).toBe("scripts/main.py: outdated revision save confirmation.update.description outdated revision save confirmation.confirm")
     })
 })

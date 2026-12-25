@@ -12,3 +12,9 @@ export function confirmOutdatedSave(t: (key: string) => string, message: string)
         showClose: false,
     }).then(() => true).catch(() => false)
 }
+
+/** Asks before a namespace file save overwrites a revision saved from elsewhere since the file was opened. */
+export function confirmOutdatedFileSave(t: (key: string) => string, path: string): Promise<boolean> {
+    const key = "outdated revision save confirmation"
+    return confirmOutdatedSave(t, `${path}: ${t(`${key}.update.description`)} ${t(`${key}.confirm`)}`)
+}

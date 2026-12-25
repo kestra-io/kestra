@@ -10,6 +10,11 @@ function base(namespace: string) {
 
 const HEADERS = {headers: {"Content-Type": "multipart/form-data"}};
 const slashPrefix = (path: string) => (path.startsWith("/") ? path : `/${path}`);
+
+// The latest revision of each file an editor has open, so a save can tell that the file was saved from elsewhere in between.
+const openedFileRevisions = new Map<string, number | undefined>();
+
+const fileKey = (payload: {namespace: string; path: string}) => `${payload.namespace}:${slashPrefix(payload.path)}`;
 const safePath = (path: string) => encodeURIComponent(path).replace(/%2C|%2F/g, "/");
 export const VALIDATE = {validateStatus: (status: number) => status === 200 || status === 404};
 
@@ -211,7 +216,10 @@ export const useBaseNamespacesStore = () => {
         if (pending?.content === payload.content) {
             return pending.save;
         }
-        const save = (pending?.settled ?? Promise.resolve()).then(() => postFile(payload));
+        const save = (pending?.settled ?? Promise.resolve())
+            .then(() => postFile(payload))
+            // a save from this page makes its own revision the one the open editor is based on
+            .then(() => openedFileRevisions.has(key) ? trackFileRevision(payload) : undefined);
         const settled = save.then(() => undefined, () => undefined);
         pendingFileSaves.set(key, {content: payload.content, save, settled});
         settled.then(() => {
@@ -246,6 +254,26 @@ export const useBaseNamespacesStore = () => {
         }
 
         return (request.data as {revision: number}[]);
+    }
+
+    async function latestFileRevision(payload: {namespace: string; path: string}): Promise<number | undefined> {
+        // the revisions are only a safeguard: a save must not fail because they cannot be read
+        const revisions = await fileRevisions(payload).catch(() => []);
+        return revisions.length ? Math.max(...revisions.map(({revision}) => revision)) : undefined;
+    }
+
+    /** Remembers the latest revision of a file as the one its editor is based on. Call it before reading the content, so a save landing in between is still reported. */
+    async function trackFileRevision(payload: {namespace: string; path: string}): Promise<void> {
+        openedFileRevisions.set(fileKey(payload), await latestFileRevision(payload));
+    }
+
+    /** Whether the file has a newer revision than the one its editor is based on, which a save would overwrite. */
+    async function isFileOutdated(payload: {namespace: string; path: string}): Promise<boolean> {
+        const opened = openedFileRevisions.get(fileKey(payload));
+        if (opened === undefined) return false;
+
+        const latest = await latestFileRevision(payload);
+        return latest !== undefined && latest > opened;
     }
 
     async function fileMetadata(this: any, payload: {namespace: string; path: string}): Promise<{size?: number}> {
@@ -354,6 +382,8 @@ export const useBaseNamespacesStore = () => {
         downloadFile,
         readFile,
         fileRevisions,
+        trackFileRevision,
+        isFileOutdated,
         searchFiles,
         importFileDirectory,
         moveFileDirectory,

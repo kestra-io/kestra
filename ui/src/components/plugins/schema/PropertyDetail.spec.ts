@@ -22,6 +22,13 @@ describe("PropertyDetail", () => {
         ])
     })
 
+    test("renders the value a discriminator type is fixed to", () => {
+        const wrapper = i18nMount(PropertyDetail, {props: {property: {type: "string", const: "constant"}}})
+
+        const rows = wrapper.findAll(".property-detail > div").map((row) => [row.find("span").text(), row.find("code").text()])
+        expect(rows).toEqual([["value", "constant"]])
+    })
+
     test("renders the internal storage URI hint through i18n with the Pebble example", () => {
         const wrapper = i18nMount(PropertyDetail, {
             props: {property: {type: "string", title: "The file to delete.", $internalStorageURI: true}},

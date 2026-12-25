@@ -74,6 +74,7 @@
 
     const VALUE_ROWS: readonly ValueRow[] = [
         {key: "default", labelKey: "default"},
+        {key: "const", labelKey: "value"},
         {key: "pattern", labelKey: "plugins.validation_regexp"},
         {key: "unit", labelKey: "plugins.unit", show: (value) => typeof value === "string" && value.trim().length > 0},
         {key: "minLength", labelKey: "plugins.min_length"},

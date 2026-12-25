@@ -1,11 +1,13 @@
-import {describe, expect, it, vi} from "vitest"
+import {afterEach, describe, expect, it, vi} from "vitest"
 import {defineComponent, h} from "vue"
 import {mount} from "@vue/test-utils"
 import {createI18n} from "vue-i18n"
 import {createPinia} from "pinia"
 
+const route = vi.hoisted(() => ({name: "executions/list", query: {}}))
+
 vi.mock("vue-router", () => ({
-    useRoute: () => ({name: "executions/list", query: {}}),
+    useRoute: () => route,
 }))
 
 import {useTriggerFilter} from "./triggerFilter"
@@ -23,6 +25,27 @@ function setup<T>(useComposable: () => T): T {
     mount(Comp, {global: {plugins: [i18n, createPinia()]}})
     return api
 }
+
+describe("trigger filter keys", () => {
+    afterEach(() => {
+        route.name = "executions/list"
+    })
+
+    const keys = () => setup(() => useTriggerFilter()).value.keys.map(({key}) => key)
+
+    it("offers the namespace and the flow outside a flow page", () => {
+        route.name = "admin/triggers"
+
+        expect(keys()).toEqual(expect.arrayContaining(["namespace", "flowId"]))
+    })
+
+    it("offers neither the namespace nor the flow on a flow page, which already fixes both", () => {
+        route.name = "flows/update/triggers"
+
+        expect(keys()).not.toContain("namespace")
+        expect(keys()).not.toContain("flowId")
+    })
+})
 
 describe("trigger time range filter", () => {
     it("uses past relative dates for the last triggered date", async () => {

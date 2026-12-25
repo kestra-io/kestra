@@ -215,7 +215,7 @@
 
     const parseValue = (value: unknown): unknown => {
         const date = dateUtils.parseIso(value)
-        return date.isValid() ? date.format(grouping.value.format) : value
+        return date.isValid() ? date.tz(dateUtils.currentTimezone()).format(grouping.value.format) : value
     }
 
     const shortAxisLabel = (value: string): string => {
@@ -498,7 +498,7 @@
         const column = chartOptions?.column ?? ""
 
         const dates = generated.value?.results
-            ?.map((row) => dateUtils.parseIso(row[column]))
+            ?.map((row) => dateUtils.parseIso(row[column]).tz(dateUtils.currentTimezone()))
             .filter((date) => date.isValid() && date.format(grouping.value.format) === label) ?? []
         if (!dates.length) return undefined
 
@@ -535,7 +535,7 @@
 
     watch(() => route.fullPath, () => refresh())
 
-    const labelTimezone = dayjs.tz.guess()
+    const labelTimezone = dateUtils.currentTimezone()
 
     const isSelectable = computed(() =>
         props.selectable &&

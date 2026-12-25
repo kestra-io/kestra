@@ -1,9 +1,11 @@
 package io.kestra.executor;
 
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 
 import io.kestra.core.killswitch.EvaluationType;
 import io.kestra.core.models.Label;
+import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKilled;
 import io.kestra.core.models.executions.ExecutionKilledExecution;
 import io.kestra.core.models.flows.State;
@@ -50,6 +52,10 @@ public class KillSwitchActionService {
      *         execution is driven to KILLED and a CANCELLED one gets its terminal processing; empty when nothing changed
      */
     public Optional<ExecutorContext> handle(EvaluationType evaluationType, String tenantId, String executionId) {
+        return handle(evaluationType, tenantId, executionId, UnaryOperator.identity());
+    }
+
+    private Optional<ExecutorContext> handle(EvaluationType evaluationType, String tenantId, String executionId, UnaryOperator<ExecutorContext> whileKilling) {
         return switch (evaluationType) {
             case IGNORE -> {
                 log.warn(IGNORING_EXECUTION_MSG, executionId);
@@ -57,7 +63,7 @@ public class KillSwitchActionService {
             }
             case KILL -> {
                 log.warn(KILLING_EXECUTION_MSG, executionId);
-                yield killExecution(tenantId, executionId);
+                yield killExecution(tenantId, executionId, whileKilling);
             }
             case CANCEL -> {
                 log.warn(CANCELLING_EXECUTION_MSG, executionId);
@@ -67,7 +73,19 @@ public class KillSwitchActionService {
         };
     }
 
-    private Optional<ExecutorContext> killExecution(String tenantId, String executionId) {
+    public Optional<ExecutorContext> handleIfKillSwitched(EvaluationType evaluationType, String executionId) {
+        return handleIfKillSwitched(evaluationType, executionId, UnaryOperator.identity());
+    }
+
+    public Optional<ExecutorContext> handleIfKillSwitched(EvaluationType evaluationType, String executionId, UnaryOperator<ExecutorContext> whileKilling) {
+        Execution execution = executionStateStore.findByIdWithoutAcl(executionId);
+        if (execution == null || !evaluationType.isKillSwitched(execution)) {
+            return Optional.empty();
+        }
+        return handle(evaluationType, execution.getTenantId(), execution.getId(), whileKilling);
+    }
+
+    private Optional<ExecutorContext> killExecution(String tenantId, String executionId, UnaryOperator<ExecutorContext> whileKilling) {
         Optional<ExecutorContext> killing = executionStateStore.lock(executionId, execution ->
         {
             if (!execution.getState().isTerminated()) {
@@ -75,7 +93,7 @@ public class KillSwitchActionService {
                 // built from the row as loaded, then moved forward: an ExecutorContext must always
                 // carry the cycle-entry execution, which is what tells the cycle that terminated an
                 // execution apart from a later one that only observed it terminated
-                return new ExecutorContext(execution).withExecution(newExecution, "killSwitch");
+                return whileKilling.apply(new ExecutorContext(execution).withExecution(newExecution, "killSwitch"));
             }
             return null;
         });

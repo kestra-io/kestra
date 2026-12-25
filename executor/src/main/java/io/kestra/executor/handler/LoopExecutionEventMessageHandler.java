@@ -46,6 +46,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
     private final DispatchQueueInterface<Execution> executionQueue;
     private final BroadcastQueueInterface<FollowExecutionEvent> followExecutionEventQueue;
     private final KillSwitchService killSwitchService;
+    private final KillSwitchActionService killSwitchActionService;
     private final RunContextLoggerFactory runContextLoggerFactory;
 
     @Inject
@@ -59,6 +60,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
         DispatchQueueInterface<Execution> executionQueue,
         BroadcastQueueInterface<FollowExecutionEvent> followExecutionEventQueue,
         KillSwitchService killSwitchService,
+        KillSwitchActionService killSwitchActionService,
         RunContextLoggerFactory runContextLoggerFactory) {
         this.executorService = executorService;
         this.executionService = executionService;
@@ -69,6 +71,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
         this.executionQueue = executionQueue;
         this.followExecutionEventQueue = followExecutionEventQueue;
         this.killSwitchService = killSwitchService;
+        this.killSwitchActionService = killSwitchActionService;
         this.runContextLoggerFactory = runContextLoggerFactory;
     }
 
@@ -78,9 +81,11 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
             log.warn("Ignoring loop execution event for sub-execution {} as there is a kill switch on it", message.executionId());
             return Optional.empty();
         }
-        if (killSwitchService.evaluate(message.loopRun().parent().getId()) != EvaluationType.PASS) {
-            log.warn("Ignoring loop execution event for parent execution {} as there is a kill switch on it", message.loopRun().parent().getId());
-            return Optional.empty();
+        String parentExecutionId = message.loopRun().parent().getId();
+        EvaluationType parentEvaluation = killSwitchService.evaluate(parentExecutionId);
+        if (parentEvaluation != EvaluationType.PASS) {
+            log.warn("Ignoring loop execution event for parent execution {} as there is a kill switch on it", parentExecutionId);
+            return killSwitchActionService.handleIfKillSwitched(parentEvaluation, parentExecutionId);
         }
 
         if (log.isDebugEnabled()) {

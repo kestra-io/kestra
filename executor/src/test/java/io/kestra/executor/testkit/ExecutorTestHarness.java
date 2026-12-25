@@ -423,7 +423,8 @@ public final class ExecutorTestHarness {
             executionService,
             executionStateStore,
             taskOutputService,
-            killSwitchService
+            killSwitchService,
+            killSwitchActionService
         );
         this.subflowExecutionEndMessageHandler = new SubflowExecutionEndMessageHandler(
             executorService,
@@ -443,6 +444,7 @@ public final class ExecutorTestHarness {
             executionQueue,
             followExecutionEventQueue,
             killSwitchService,
+            killSwitchActionService,
             runContextLoggerFactory
         );
         this.multipleConditionEventMessageHandler = new MultipleConditionEventMessageHandler(

@@ -11,6 +11,7 @@ const ALLOWED: Record<string, {rule: CopyRule; reason: string}> = {
     "logs_view.loop.show-in-overview": {rule: "sentence-case", reason: "names the Overview tab, and en.json capitalises the UI elements it points to"},
     "logs_view.loop.show-in-overview-for": {rule: "sentence-case", reason: "names the Overview tab, and en.json capitalises the UI elements it points to"},
     "source_search.exclusion_title": {rule: "sentence-case", reason: "names the Replace all button, and en.json capitalises the UI elements it points to"},
+    "key_usages.caveat": {rule: "glossary", reason: "kv() is the Pebble function a flow calls, spelled as it is written in code"},
 }
 
 const check = (messages: Record<string, string>, placeholderKeys: string[] = []): string[] =>

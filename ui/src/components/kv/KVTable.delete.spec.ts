@@ -79,7 +79,7 @@ describe("KVTable delete prompts", () => {
             {namespace: "company.team", key: "b", description: "", updateDate: "2026-10-01T08:00:00Z"},
             {namespace: "company.other", key: "c", description: "", updateDate: "2026-10-01T08:00:00Z"},
         ])
-        useAuthStore().user = {isAllowed: (_permission: string, _action: string, namespace?: string) => namespace !== "company.other"} as Me
+        useAuthStore().user = {hasAnyActionOnAnyNamespace: () => true, isAllowed: (_permission: string, _action: string, namespace?: string) => namespace !== "company.other"} as unknown as Me
 
         for (const checkbox of wrapper.findAll("tbody input[type=\"checkbox\"]")) {
             await checkbox.setValue(true)

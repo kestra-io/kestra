@@ -3210,6 +3210,7 @@
     "pricing": "Precios",
     "license": "Licencia",
     "block_editor": {
+      "definition_load_error": "No se pudieron cargar las propiedades de este tipo.",
       "add_switch_case": "Añadir caso",
       "adding_to": "Nueva entrada en {section}",
       "add_task": "Añadir task",

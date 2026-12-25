@@ -308,7 +308,7 @@
                 }
             }
 
-            const cleanSchemaRef = typeof schemaRef === "string" ? schemaRef.replace(/-\d+$/, "") : schemaRef.const
+            const cleanSchemaRef = typeof schemaRef === "string" ? schemaRef.replace(/(-\d+)?(@.*)?$/, "") : schemaRef.const
             const lastPartOfValue = cleanSchemaRef.slice(commonPart.length)
 
             return {

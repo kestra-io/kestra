@@ -3210,6 +3210,7 @@
     "pricing": "Cennik",
     "license": "Licencja",
     "block_editor": {
+      "definition_load_error": "Nie udało się załadować właściwości tego typu.",
       "add_switch_case": "Dodaj przypadek",
       "adding_to": "Nowy wpis w {section}",
       "add_task": "Dodaj Task",

@@ -92,6 +92,8 @@ export class YamlLanguageConfigurator extends AbstractLanguageConfigurator {
         watch(validateYAML, (shouldValidate) =>
             monacoYaml.update({validate: shouldValidate ?? true}),
         )
+        // Restarts the worker, which drops the schemas and definitions it fetched.
+        watch(() => pluginsStore.schemaRevision, () => monacoYaml.update({}))
 
         const yamlCompletionProvider = yamlCompletionProviders.at(0)
         if (yamlCompletionProvider === undefined) {

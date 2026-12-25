@@ -79,6 +79,21 @@ export interface RootJsonSchema extends JsonSchemaDef {
     definitions: Record<string, JsonSchemaDef>;
 }
 
+/** The schema types whose tasks and triggers are served as `$stub` definitions, completed per type on demand. */
+const STUBBED_SCHEMA_TYPES = ["flow", "task", "trigger"]
+const OUTDATED_RELOAD_DELAY = 30_000
+
+interface StubDefinition {
+    $stub?: boolean;
+    properties?: {type?: {const?: string; enum?: string[]}};
+}
+
+function stubbedTypes(definitions: object | undefined): Set<string> {
+    return new Set((Object.values(definitions ?? {}) as StubDefinition[])
+        .filter(definition => definition.$stub)
+        .flatMap(definition => definition.properties?.type?.enum ?? definition.properties?.type?.const ?? []))
+}
+
 export function removeRefPrefix(refStr?: string): string {
     return refStr?.replace(/^#\/definitions\//, "") ?? ""
 }
@@ -253,6 +268,7 @@ export const usePluginsStore = defineStore("plugins", () => {
     const flowDefinitions = computed(() => {
         return flowSchema.value.definitions
     })
+    const flowStubTypes = computed(() => stubbedTypes(flowDefinitions.value))
     const flowRootSchema = computed(() => {
         return flowDefinitions.value?.[removeRefPrefix(flowSchema.value.$ref)]
     })
@@ -439,12 +455,69 @@ export const usePluginsStore = defineStore("plugins", () => {
         isLoading: isFlowSchemaLoading,
     })
 
+    function fetchSchemaType(type: string): Promise<unknown> {
+        if (!STUBBED_SCHEMA_TYPES.includes(type)) {
+            return PluginsAPI.schemasFromType({type: type as Parameters<typeof PluginsAPI.schemasFromType>[0]["type"]})
+        }
+        return axios.get(`${apiUrlWithoutTenants()}/plugins/schemas/${type}`, {params: {stubs: true}}).then(response => response.data)
+    }
+
     function loadSchemaType(options: {type: string}) {
-        return PluginsAPI.schemasFromType({type: options.type as Parameters<typeof PluginsAPI.schemasFromType>[0]["type"]}).then(data => {
+        return fetchSchemaType(options.type).then(data => {
             const schema = inflateCompactSchema(data as RootJsonSchema)
             schemaType.value = {...schemaType.value, [options.type]: schema}
             return schema
         })
+    }
+
+    const pendingDefinitions = new Map<string, Promise<void>>()
+
+    /** Replaces the stubs of a task or trigger in the flow schema with its definitions. */
+    function loadFlowDefinitions(type: string): Promise<void> {
+        let pending = pendingDefinitions.get(type)
+        if (!pending) {
+            pending = fetchFlowDefinitions(type).finally(() => pendingDefinitions.delete(type))
+            pendingDefinitions.set(type, pending)
+        }
+        return pending
+    }
+
+    let lastOutdatedReload = -Infinity
+
+    async function fetchFlowDefinitions(type: string): Promise<void> {
+        let data: Record<string, unknown>
+        try {
+            data = (await axios.get<Record<string, unknown>>(`${apiUrlWithoutTenants()}/plugins/schemas/definitions/${encodeURIComponent(type)}`)).data
+        } catch (e: unknown) {
+            handledIf(e, [404])
+            throw e
+        }
+
+        const known = flowDefinitions.value
+        const outdated = [...JSON.stringify(data).matchAll(/"#\/definitions\/([^"]+)"/g)]
+            .some(([, name]) => !(name in known) && !(name in data))
+        // A reference to a definition the schema lacks means the installed plugins changed since it was fetched.
+        // Reloading stubs every type again, so web servers with different plugins would otherwise have it reload without end.
+        if (outdated && Date.now() - lastOutdatedReload > OUTDATED_RELOAD_DELAY) {
+            lastOutdatedReload = Date.now()
+            await loadSchemaType({type: "flow"})
+            return fetchFlowDefinitions(type)
+        }
+
+        const {definitions} = inflateCompactSchema({definitions: data})
+        const flow = flowSchema.value
+        const completed = {...flow.definitions, ...definitions} as RootJsonSchema["definitions"]
+        // Publishing a type that is still a stub would make its form request it again, without end.
+        if (stubbedTypes(completed).has(type)) throw new Error(`No definition completes the type ${type}.`)
+        schemaType.value = {...schemaType.value, flow: {...flow, definitions: completed}}
+    }
+
+    const schemaRevision = ref(0)
+
+    /** Reloads the schemas already fetched, after the installed plugins changed. */
+    async function refreshSchemas() {
+        schemaRevision.value++
+        await Promise.all(Object.keys(schemaType.value ?? {}).map(type => loadSchemaType({type})))
     }
 
     let currentlyLoading: {cls?: string; version?: string} | undefined = undefined
@@ -626,6 +699,10 @@ export const usePluginsStore = defineStore("plugins", () => {
         forceIncludeProperties,
 
         flowSchema,
+        flowStubTypes,
+        loadFlowDefinitions,
+        refreshSchemas,
+        schemaRevision,
         isFlowSchemaLoading,
         flowSchemaLoader,
         flowDefinitions,

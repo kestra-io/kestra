@@ -33,6 +33,7 @@ import io.kestra.plugin.core.trigger.Schedule;
 import io.kestra.plugin.core.trigger.Webhook;
 import io.kestra.webserver.controllers.api.PluginController.ApiTicketingSystem;
 import io.kestra.webserver.controllers.api.PluginController.ApiTriggerPlugin;
+import io.kestra.webserver.filter.TestAuthFilter;
 import io.kestra.webserver.responses.PagedResults;
 
 import io.micronaut.core.type.Argument;
@@ -375,6 +376,67 @@ class PluginControllerTest {
             conditional = e.getResponse();
         }
         assertThat(conditional.getStatus().getCode()).isEqualTo(HttpStatus.NOT_MODIFIED.getCode());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void shouldCompleteAStubOfTheFlowSchemaWithTheDefinitionsOfItsType() {
+        // Given
+        Map<String, Object> flow = client.toBlocking().retrieve(HttpRequest.GET(PATH + "/schemas/flow?stubs=true"), Argument.mapOf(String.class, Object.class));
+        assertThat((Map<String, Object>) ((Map<String, Object>) flow.get("definitions")).get(Log.class.getName())).containsEntry("$stub", true);
+
+        // When
+        HttpResponse<Map<String, Object>> response = client.toBlocking()
+            .exchange(HttpRequest.GET(PATH + "/schemas/definitions/" + Log.class.getName()), Argument.mapOf(String.class, Object.class));
+
+        // Then
+        assertThat((Map<String, Object>) response.body().get(Log.class.getName())).containsKey("properties").doesNotContainKey("$stub");
+        HttpStatus revalidated;
+        try {
+            revalidated = client.toBlocking().exchange(
+                HttpRequest.GET(PATH + "/schemas/definitions/" + Log.class.getName()).header(HttpHeaders.IF_NONE_MATCH, response.header(HttpHeaders.ETAG))
+            ).getStatus();
+        } catch (HttpClientResponseException e) {
+            revalidated = e.getStatus();
+        }
+        assertThat(revalidated.getCode()).isEqualTo(HttpStatus.NOT_MODIFIED.getCode());
+    }
+
+    @Test
+    void shouldResolveAnAliasToItsDefinitions() {
+        Map<String, Object> definitions = client.toBlocking().retrieve(
+            HttpRequest.GET(PATH + "/schemas/definitions/io.kestra.plugin.core.flow.WaitFor"),
+            Argument.mapOf(String.class, Object.class)
+        );
+
+        assertThat(definitions).containsKey("io.kestra.plugin.core.flow.LoopUntil");
+    }
+
+    @Test
+    void shouldReturnNotFoundForDefinitionsOfAnUnknownType() {
+        HttpClientResponseException exception = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(HttpRequest.GET(PATH + "/schemas/definitions/io.kestra.plugin.Unknown"))
+        );
+
+        assertThat(exception.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
+    }
+
+    @Test
+    void shouldRequireAuthenticationForDefinitionsAsForSchemas() {
+        TestAuthFilter.ENABLED = false;
+        try {
+            for (String path : List.of("/schemas/flow", "/schemas/definitions/" + Log.class.getName())) {
+                HttpClientResponseException exception = assertThrows(
+                    HttpClientResponseException.class,
+                    () -> client.toBlocking().exchange(HttpRequest.GET(PATH + path))
+                );
+
+                assertThat(exception.getStatus().getCode()).isEqualTo(HttpStatus.UNAUTHORIZED.getCode());
+            }
+        } finally {
+            TestAuthFilter.ENABLED = true;
+        }
     }
 
     @Test

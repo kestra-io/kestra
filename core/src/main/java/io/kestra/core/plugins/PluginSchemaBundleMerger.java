@@ -13,7 +13,10 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import io.kestra.core.docs.JsonSchemaCompactor;
+import io.kestra.core.docs.JsonSchemaGenerator;
 import io.kestra.core.docs.SchemaType;
+import io.kestra.core.models.tasks.Task;
+import io.kestra.core.models.triggers.AbstractTrigger;
 
 import jakarta.annotation.Nullable;
 
@@ -28,8 +31,7 @@ final class PluginSchemaBundleMerger {
 
     // Appended to every stub's doc so the editor signals, while typing, that the type is not
     // installed; accurate whether or not auto-install is enabled on the instance.
-    private static final String STUB_NOTE =
-        "**Plugin not installed.** With plugin auto-install enabled, it is installed automatically when the flow is saved.";
+    private static final String STUB_NOTE = "**Plugin not installed.** With plugin auto-install enabled, it is installed automatically when the flow is saved.";
 
     private PluginSchemaBundleMerger() {
     }
@@ -51,16 +53,20 @@ final class PluginSchemaBundleMerger {
      * always emits the full registered subtype list at such sites and the subtype sets of distinct
      * discriminators are disjoint. Dedup is by FQCN per site, so an installed subtype is never
      * shadowed and re-merging is idempotent.
+     *
+     * <p>
+     * With {@code stubs}, the added definitions of tasks and triggers are stubs, see {@link JsonSchemaGenerator#stubOf}.
      */
-    static void mergeLightweightSubtypes(ObjectNode local, ObjectNode bundleDefinitions, Map<SchemaType, String> bundleRoots) {
+    static void mergeLightweightSubtypes(ObjectNode local, ObjectNode bundleDefinitions, Map<SchemaType, String> bundleRoots, boolean stubs) {
         JsonNode localDefsNode = local.get("definitions");
         ObjectNode localDefinitions = localDefsNode instanceof ObjectNode existing ? existing : local.putObject("definitions");
 
         List<ArrayNode> anyOfSites = new ArrayList<>();
         collectAnyOfSites(local, anyOfSites);
 
-        bundleRoots.values().forEach(bundleRootRef ->
+        bundleRoots.forEach((type, bundleRootRef) ->
         {
+            Class<?> stubBase = stubs ? baseClass(type) : null;
             ObjectNode bundleEntry = definitionEntry(bundleDefinitions, definitionKeyFromRef(bundleRootRef));
             if (bundleEntry == null || !(bundleEntry.get("anyOf") instanceof ArrayNode bundleBranches)) {
                 return;
@@ -76,7 +82,7 @@ final class PluginSchemaBundleMerger {
             ObjectNode localEntry = definitionEntry(localDefinitions, definitionKeyFromRef(bundleRootRef));
             if (localEntry != null) {
                 ArrayNode namedAnyOf = localEntry.get("anyOf") instanceof ArrayNode existing ? existing : localEntry.putArray("anyOf");
-                extendSite(namedAnyOf, bundleSubtypes, localDefinitions, bundleDefinitions);
+                extendSite(namedAnyOf, bundleSubtypes, localDefinitions, bundleDefinitions, stubBase);
             }
 
             anyOfSites.forEach(site ->
@@ -84,13 +90,66 @@ final class PluginSchemaBundleMerger {
                 if (Collections.disjoint(refKeys(site), bundleSubtypes)) {
                     return;
                 }
-                extendSite(site, bundleSubtypes, localDefinitions, bundleDefinitions);
+                extendSite(site, bundleSubtypes, localDefinitions, bundleDefinitions, stubBase);
             });
         });
     }
 
+    /**
+     * Adds a {@code $ref} branch for every catalog task and trigger missing from the subtype lists of {@code definitions}, whose
+     * receiving schema holds the stubs those branches point to.
+     *
+     * @return whether a branch was added
+     */
+    static boolean addCatalogBranches(ObjectNode definitions, ObjectNode bundleDefinitions, Map<SchemaType, String> bundleRoots) {
+        List<ArrayNode> anyOfSites = new ArrayList<>();
+        collectAnyOfSites(definitions, anyOfSites);
+
+        boolean added = false;
+        for (Map.Entry<SchemaType, String> root : bundleRoots.entrySet()) {
+            ObjectNode bundleEntry = definitionEntry(bundleDefinitions, definitionKeyFromRef(root.getValue()));
+            if (baseClass(root.getKey()) == null || bundleEntry == null || !(bundleEntry.get("anyOf") instanceof ArrayNode bundleBranches)) {
+                continue;
+            }
+            Set<String> bundleSubtypes = refKeys(bundleBranches);
+            for (ArrayNode site : anyOfSites) {
+                Set<String> listed = refKeys(site);
+                if (Collections.disjoint(listed, bundleSubtypes)) {
+                    continue;
+                }
+                for (String subtype : bundleSubtypes) {
+                    if (listed.add(subtype)) {
+                        site.add(JsonNodeFactory.instance.objectNode().put("$ref", "#/definitions/" + subtype));
+                        added = true;
+                    }
+                }
+            }
+        }
+        return added;
+    }
+
+    /** The lightweight definition of {@code fqcn} when the bundle lists it as a task or a trigger, {@code null} otherwise. */
+    @Nullable
+    static ObjectNode taskOrTriggerDefinition(String fqcn, ObjectNode bundleDefinitions, Map<SchemaType, String> bundleRoots) {
+        boolean listed = bundleRoots.entrySet().stream()
+            .filter(root -> baseClass(root.getKey()) != null)
+            .map(root -> definitionEntry(bundleDefinitions, definitionKeyFromRef(root.getValue())))
+            .anyMatch(entry -> entry != null && entry.get("anyOf") instanceof ArrayNode branches && refKeys(branches).contains(fqcn));
+        return listed ? lightweightDefinition(fqcn, definitionEntry(bundleDefinitions, fqcn)) : null;
+    }
+
+    /** The base class of the plugins of {@code type}, or {@code null} when that type is never stubbed. */
+    @Nullable
+    private static Class<?> baseClass(SchemaType type) {
+        return switch (type) {
+            case TASK -> Task.class;
+            case TRIGGER -> AbstractTrigger.class;
+            default -> null;
+        };
+    }
+
     /** Appends a {@code $ref} branch (and its lightweight definition when missing) for every bundle subtype not already listed at {@code site}. */
-    private static void extendSite(ArrayNode site, Set<String> bundleSubtypes, ObjectNode localDefinitions, ObjectNode bundleDefinitions) {
+    private static void extendSite(ArrayNode site, Set<String> bundleSubtypes, ObjectNode localDefinitions, ObjectNode bundleDefinitions, @Nullable Class<?> stubBase) {
         Set<String> existingSubtypes = refKeys(site);
         bundleSubtypes.forEach(subtypeKey ->
         {
@@ -98,10 +157,18 @@ final class PluginSchemaBundleMerger {
                 return;
             }
             if (!localDefinitions.has(subtypeKey)) {
-                localDefinitions.set(subtypeKey, lightweightDefinition(subtypeKey, definitionEntry(bundleDefinitions, subtypeKey)));
+                ObjectNode definition = lightweightDefinition(subtypeKey, definitionEntry(bundleDefinitions, subtypeKey));
+                localDefinitions.set(subtypeKey, stubBase == null ? definition : stub(stubBase, definition));
             }
             site.add(JsonNodeFactory.instance.objectNode().put("$ref", "#/definitions/" + subtypeKey));
         });
+    }
+
+    private static ObjectNode stub(Class<?> baseClass, ObjectNode definition) {
+        ObjectNode stub = JsonSchemaGenerator.stubOf(baseClass, definition.path("properties").path("type"));
+        copyText(definition, stub, "title");
+        copyText(definition, stub, "$deprecated");
+        return stub;
     }
 
     /** Collects every {@code anyOf} array node in the tree (before any mutation, so patching sites can't re-trigger traversal). */

@@ -15,6 +15,7 @@ vi.mock("../../../stores/plugins", async (importOriginal) => ({
     usePluginsStore: () => ({
         icons: {},
         allTypes: [],
+        flowStubTypes: new Set<string>(),
         load: vi.fn(() => Promise.resolve({})),
         updateDocumentation: vi.fn(),
     }),

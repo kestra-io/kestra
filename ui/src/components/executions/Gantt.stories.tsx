@@ -57,6 +57,7 @@ function executionWithState(current: StateType) {
 
 const ROUTER_ROUTES = [
     { path: "/", name: "home", component: { template: "<div/>" } },
+    { path: "/flows/edit/:namespace/:id/:tab?", name: "flows/update/edit", component: { template: "<div/>" } },
     {
         path: "/executions/:namespace/:flowId/:id/:tab?",
         name: "executions/update",

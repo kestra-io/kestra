@@ -126,23 +126,6 @@ class SubflowKillTest {
     }
 
     @Test
-    void shouldContinueWhenTheSubflowExecutionIsCancelled() {
-        // Given
-        harness.registerFlow(child);
-        FlowWithSource parent = parent("transmitFailed: true", true);
-        harness.registerFlow(parent);
-        Execution created = Executions.created(parent);
-        harness.run(created, runningChildWorker());
-
-        // When
-        cancelChild(created);
-
-        // Then
-        assertThat(executedTasks).containsExactly("after");
-        assertThat(harness).hasExecutionInState(created, State.Type.CANCELLED);
-    }
-
-    @Test
     void shouldContinueWhenTheSubflowExecutionIsCancelledAndFailuresAreNotTransmitted() {
         // Given
         harness.registerFlow(child);
@@ -214,5 +197,22 @@ class SubflowKillTest {
             .isOnKillCascade(false)
             .tenantId(tenantId)
             .build();
+    }
+
+    @Test
+    void shouldNotContinueWhenTheSubflowExecutionIsCancelled() {
+        // Given
+        harness.registerFlow(child);
+        FlowWithSource parent = parent("transmitFailed: true", true);
+        harness.registerFlow(parent);
+        Execution created = Executions.created(parent);
+        harness.run(created, runningChildWorker());
+
+        // When
+        cancelChild(created);
+
+        // Then
+        assertThat(executedTasks).containsExactly("on_error");
+        assertThat(harness).hasExecutionInState(created, State.Type.CANCELLED);
     }
 }

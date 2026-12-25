@@ -359,7 +359,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
     private ExecutorContext terminateLoop(TaskRun parentTaskRun, Task task, final ExecutorContext executor, State.Type state, TaskRunStatistic taskRunStatistic) throws InternalException {
         State.Type finalState = switch (state) {
             case FAILED -> stateFailure(task);
-            case KILLED, CANCELLED -> state;
+            case KILLED, CANCELLED -> task.isAllowFailure() ? stateFailure(task) : state;
             default -> State.Type.SUCCESS;
         };
         // as loops can run concurrently, the state might already be set by another task run

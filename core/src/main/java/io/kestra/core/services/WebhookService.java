@@ -285,13 +285,14 @@ public class WebhookService {
         return Flux.<Event<Execution>> create(emitter ->
         {
             streamingService.registerSubscriber(
+                execution.getTenantId(),
                 executionId,
                 subscriberId,
                 emitter,
                 flow
             );
         })
-            .doFinally(signalType -> streamingService.unregisterSubscriber(executionId, subscriberId));
+            .doFinally(signalType -> streamingService.unregisterSubscriber(execution.getTenantId(), executionId, subscriberId));
     }
 
     /**

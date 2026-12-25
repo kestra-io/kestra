@@ -83,8 +83,10 @@
 <script setup lang="ts">
     import {computed, onActivated, onMounted, ref, provide, onBeforeUnmount, watch, InjectionKey, inject, type Ref} from "vue"
     import {useRoute} from "vue-router"
+    import {useI18n} from "vue-i18n"
     import {apiUrl} from "override/utils/route"
     import {safePath} from "../../composables/useBaseNamespaces"
+    import {confirmOutdatedFileSave} from "../../utils/confirmOutdatedSave"
     import type * as monaco from "monaco-editor/editor/editor.api"
 
     import {EDITOR_CURSOR_INJECTION_KEY, EDITOR_WRAPPER_INJECTION_KEY} from "../no-code/injectionKeys"
@@ -108,6 +110,7 @@
     import {FILES_CLOSE_TAB_INJECTION_KEY} from "./FileExplorer.vue"
 
     const route = useRoute()
+    const {t} = useI18n()
 
     const {save} = useFlowEditorActions()
     const flowStore = useFlowStore()
@@ -173,6 +176,12 @@
             fileSize.value = undefined
         }
         if (bigFile.value || binaryFile.value) return
+
+        // read before the content: a save landing in between is then reported instead of silently overwritten
+        await namespacesStore.trackFileRevision({
+            namespace: fileNamespace.value,
+            path: props.path ?? "",
+        })
 
         const result = await namespacesStore.readFile({
             namespace: fileNamespace.value,
@@ -347,9 +356,10 @@
     const saveFileContent = async () => {
         clearTimeout(timeout.value)
         if(!namespace.value || !props.path || props.flow) return
+        const file = {namespace: namespace.value, path: props.path}
+        if (await namespacesStore.isFileOutdated(file) && !(await confirmOutdatedFileSave(t, props.path))) return
         await namespacesStore.saveOrCreateFile({
-            namespace: namespace.value,
-            path: props.path,
+            ...file,
             content: editorContent.value || "",
         })
         savedSourceNS.value = source.value

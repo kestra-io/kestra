@@ -16,7 +16,7 @@
             <header class="popup-header">
                 <div class="popup-identity">
                     <span class="popup-icon">
-                        <TaskIcon :cls="taskType" :icons="pluginsStore.icons" :loadIcon="pluginsStore.loadIcon" onlyIcon />
+                        <TaskIcon :cls="taskType" variable="--ks-topology-icon-color" :icons="pluginsStore.icons" :loadIcon="pluginsStore.loadIcon" onlyIcon />
                     </span>
                     <div class="popup-titles">
                         <div class="popup-title-row">

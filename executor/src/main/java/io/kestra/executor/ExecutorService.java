@@ -776,7 +776,7 @@ public class ExecutorService {
                                         // The failing iteration's terminal state was recorded in terminatedIterations
                                         // when the loop terminated; undo it now so the retry's real outcome
                                         // (recorded once it reaches a new terminal state) isn't double-counted.
-                                        revertLoopIterationTermination(taskRun, subExecution.getState().getCurrent());
+                                        revertLoopIterationTermination(taskRun, subExecution.getLoopRun().index(), subExecution.getState().getCurrent());
                                         Execution restarted = executionService.restart(subExecution, executor.getFlow(), null);
                                         executor.withLoopExecution(restarted, "restartLoopExecution");
                                         executor.withExecution(
@@ -1032,6 +1032,7 @@ public class ExecutorService {
                     Loop.ITERATION_COUNT_OUTPUT, iterationCount,
                     Loop.RUNNING_ITERATIONS_OUTPUT, init.limit(),
                     Loop.TERMINATED_ITERATIONS_OUTPUT, HashMap.newHashMap(6),
+                    Loop.IN_FLIGHT_ITERATIONS_OUTPUT, LoopInFlightIterations.ofRange(0, init.limit() - 1).toOutput(),
                     Loop.NEXT_OFFSET_OUTPUT, init.nextOffset()
                 )
             );
@@ -1047,7 +1048,8 @@ public class ExecutorService {
                 taskRun, Map.of(
                     Loop.ITERATION_COUNT_OUTPUT, iterationCount,
                     Loop.RUNNING_ITERATIONS_OUTPUT, init.limit(),
-                    Loop.TERMINATED_ITERATIONS_OUTPUT, HashMap.newHashMap(6)
+                    Loop.TERMINATED_ITERATIONS_OUTPUT, HashMap.newHashMap(6),
+                    Loop.IN_FLIGHT_ITERATIONS_OUTPUT, LoopInFlightIterations.ofRange(0, init.limit() - 1).toOutput()
                 )
             );
 
@@ -1096,7 +1098,7 @@ public class ExecutorService {
      * the iteration in {@link Loop#TERMINATED_ITERATIONS_OUTPUT} and corrupting the running-iteration count
      * used to compute the next iteration index.
      */
-    private void revertLoopIterationTermination(TaskRun loopTaskRun, State.Type terminatedState) throws InternalException {
+    private void revertLoopIterationTermination(TaskRun loopTaskRun, int iterationIndex, State.Type terminatedState) throws InternalException {
         Map<String, Object> outputs = taskOutputService.getOutputs(loopTaskRun);
         if (!outputs.containsKey(Loop.RUNNING_ITERATIONS_OUTPUT) || !outputs.containsKey(Loop.TERMINATED_ITERATIONS_OUTPUT)) {
             return;
@@ -1109,6 +1111,11 @@ public class ExecutorService {
 
         outputs.put(Loop.RUNNING_ITERATIONS_OUTPUT, runningIterations + 1);
         outputs.put(Loop.TERMINATED_ITERATIONS_OUTPUT, terminatedByState);
+        LoopInFlightIterations.from(outputs).ifPresent(inFlight ->
+        {
+            inFlight.add(iterationIndex);
+            outputs.put(Loop.IN_FLIGHT_ITERATIONS_OUTPUT, inFlight.toOutput());
+        });
         taskOutputService.saveOutputs(loopTaskRun, outputs);
     }
 
@@ -1387,7 +1394,7 @@ public class ExecutorService {
             if (executor.getExecution().getKind() == ExecutionKind.LOOP) {
                 loopExecutionEventQueue.emit(
                     new LoopExecutionEvent(
-                        executor.getExecution().getLoopRun(), executor.getExecution().getId(), State.Type.PAUSED, null, null
+                        executor.getExecution().getLoopRun(), executor.getExecution().getId(), State.Type.PAUSED, null, null, null
                     )
                 );
             }
@@ -1645,7 +1652,7 @@ public class ExecutorService {
 
                 if (newExecution.getKind() == ExecutionKind.LOOP) {
                     loopExecutionEventQueue.emit(
-                        new LoopExecutionEvent(newExecution.getLoopRun(), newExecution.getId(), State.Type.BREAKPOINT, null, null)
+                        new LoopExecutionEvent(newExecution.getLoopRun(), newExecution.getId(), State.Type.BREAKPOINT, null, null, null)
                     );
                 }
             }

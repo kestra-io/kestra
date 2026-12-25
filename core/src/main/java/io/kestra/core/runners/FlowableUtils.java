@@ -30,7 +30,6 @@ import io.kestra.core.utils.ListUtils;
 import io.kestra.plugin.core.flow.Dag;
 
 import static io.kestra.core.utils.Rethrow.throwConsumer;
-import static io.kestra.core.utils.Rethrow.throwFunction;
 
 public class FlowableUtils {
     private final static ObjectMapper MAPPER = JacksonMapper.ofJson(true);
@@ -92,7 +91,9 @@ public class FlowableUtils {
         // if it has any created/submitted or running, we leave
         if (
             taskRuns.stream()
-                .anyMatch(taskRun -> taskRun.getState().isCreated() || taskRun.getState().getCurrent() == State.Type.SUBMITTED || taskRun.getState().isRunning() || taskRun.getState().isRetrying())
+                .anyMatch(
+                    taskRun -> taskRun.getState().isCreated() || taskRun.getState().getCurrent() == State.Type.SUBMITTED || taskRun.getState().isRunning() || taskRun.getState().isRetrying()
+                )
         ) {
             return Collections.emptyList();
         }
@@ -133,7 +134,9 @@ public class FlowableUtils {
         // if it has any created/submitted or running, we leave
         if (
             taskRuns.stream()
-                .anyMatch(taskRun -> taskRun.getState().isCreated() || taskRun.getState().getCurrent() == State.Type.SUBMITTED || taskRun.getState().isRunning() || taskRun.getState().isRetrying())
+                .anyMatch(
+                    taskRun -> taskRun.getState().isCreated() || taskRun.getState().getCurrent() == State.Type.SUBMITTED || taskRun.getState().isRunning() || taskRun.getState().isRetrying()
+                )
         ) {
             return Collections.emptyList();
         }
@@ -475,14 +478,34 @@ public class FlowableUtils {
     }
 
     private static String valueAsString(RunContext runContext, Object values, Object value) throws IllegalVariableEvaluationException {
-        return switch (value) {
-            case String stringObj -> runContext.render(stringObj);
-            case Number number -> runContext.render(number.toString());
-            case Map<?, ?> mapObj -> serializeAsString(runContext.render((Map<String, Object>) mapObj)); //JSON or YAML map
+        return switch (renderValue(runContext, value)) {
+            case String stringObj -> stringObj;
+            case Number number -> number.toString();
+            case Boolean bool -> bool.toString();
+            case Map<?, ?> mapObj -> serializeAsString(mapObj); //JSON or YAML map
+            case Collection<?> collObj -> serializeAsString(collObj);
             case null -> throw new IllegalVariableEvaluationException(
                 "Found a null value inside the iteration values=" + serializeAsString(values)
             );
             default -> throw new IllegalVariableEvaluationException("Unknown value element type: " + value.getClass());
+        };
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Object renderValue(RunContext runContext, Object value) throws IllegalVariableEvaluationException {
+        return switch (value) {
+            case null -> null;
+            case String stringObj -> runContext.render(stringObj);
+            case Map<?, ?> mapObj -> runContext.render((Map<String, Object>) mapObj);
+            case Collection<?> collObj -> {
+                List<Object> rendered = new ArrayList<>(collObj.size());
+                for (Object item : collObj) {
+                    rendered.add(renderValue(runContext, item));
+                }
+                yield rendered;
+            }
+            case Object[] arrayObj -> renderValue(runContext, Arrays.asList(arrayObj));
+            default -> value;
         };
     }
 

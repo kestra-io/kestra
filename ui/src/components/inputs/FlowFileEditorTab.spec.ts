@@ -7,6 +7,10 @@ import FlowFileEditorTab from "./FlowFileEditorTab.vue"
 const fileMetadata = vi.fn()
 const readFile = vi.fn()
 const lazyLoadSchemaType = vi.fn()
+const saveOrCreateFile = vi.fn()
+const trackFileRevision = vi.fn()
+const isFileOutdated = vi.fn()
+const confirmOutdatedFileSave = vi.fn()
 
 vi.mock("vue-router", () => ({
     useRoute: () => ({params: {namespace: "io.kestra.test"}, query: {}}),
@@ -16,13 +20,16 @@ vi.mock("override/utils/route", () => ({
     apiUrl: () => "/api/v1/main",
 }))
 vi.mock("override/stores/namespaces", () => ({
-    useNamespacesStore: () => ({fileMetadata, readFile, saveOrCreateFile: vi.fn()}),
+    useNamespacesStore: () => ({fileMetadata, readFile, saveOrCreateFile, trackFileRevision, isFileOutdated}),
+}))
+vi.mock("../../utils/confirmOutdatedSave", () => ({
+    confirmOutdatedFileSave: (...args: unknown[]) => confirmOutdatedFileSave(...args),
 }))
 vi.mock("override/stores/misc", () => ({
     useMiscStore: () => ({configs: {pluginsHash: 0}, openCopilot: vi.fn()}),
 }))
 vi.mock("../../stores/flow", () => ({
-    useFlowStore: () => ({flow: undefined, isReadOnly: false, isCreating: false, flowYaml: "", flowYamlOrigin: "", previewSource: undefined}),
+    useFlowStore: () => ({flow: {namespace: "io.kestra.test"}, isReadOnly: false, isCreating: false, flowYaml: "", flowYamlOrigin: "", previewSource: undefined}),
 }))
 vi.mock("../../stores/plugins", () => ({
     usePluginsStore: () => ({lazyLoadSchemaType, editorPlugin: undefined, allTypes: [], updateDocumentation: vi.fn()}),
@@ -89,6 +96,10 @@ describe("FlowFileEditorTab", () => {
     beforeEach(() => {
         fileMetadata.mockReset()
         readFile.mockReset()
+        saveOrCreateFile.mockReset().mockResolvedValue(undefined)
+        trackFileRevision.mockReset().mockResolvedValue(undefined)
+        isFileOutdated.mockReset().mockResolvedValue(false)
+        confirmOutdatedFileSave.mockReset()
         readFile.mockResolvedValue({content: "file content"})
     })
 
@@ -156,6 +167,60 @@ describe("FlowFileEditorTab", () => {
 
         expect(readFile).toHaveBeenCalledWith({namespace: "io.kestra.test", path: "data.txt"})
         expect(wrapper.find("[data-test=\"file-download-warning\"]").exists()).toBe(false)
+    })
+
+    it("should note the revision of the file before reading its content", async () => {
+        fileMetadata.mockResolvedValue({size: 1024})
+
+        mountTab()
+        await flushPromises()
+
+        expect(trackFileRevision).toHaveBeenCalledExactlyOnceWith({namespace: "io.kestra.test", path: "data.txt"})
+        expect(trackFileRevision.mock.invocationCallOrder[0]).toBeLessThan(readFile.mock.invocationCallOrder[0])
+    })
+
+    async function saveEditedFile() {
+        fileMetadata.mockResolvedValue({size: 1024})
+        const wrapper = mountTab()
+        await flushPromises()
+        const editor = wrapper.findComponent({name: "KsEditor"})
+        editor.vm.$emit("update:model-value", "edited content")
+        editor.vm.$emit("save")
+        await flushPromises()
+        return editor
+    }
+
+    it("should save without asking when the file was not saved from elsewhere since it was opened", async () => {
+        await saveEditedFile()
+
+        expect(isFileOutdated).toHaveBeenCalledWith({namespace: "io.kestra.test", path: "data.txt"})
+        expect(confirmOutdatedFileSave).not.toHaveBeenCalled()
+        expect(saveOrCreateFile).toHaveBeenCalledTimes(1)
+    })
+
+    it("should not overwrite a file saved from elsewhere when the user declines, and ask again on the next save", async () => {
+        isFileOutdated.mockResolvedValue(true)
+        confirmOutdatedFileSave.mockResolvedValue(false)
+
+        const editor = await saveEditedFile()
+
+        expect(confirmOutdatedFileSave).toHaveBeenCalledExactlyOnceWith(expect.any(Function), "data.txt")
+        expect(saveOrCreateFile).not.toHaveBeenCalled()
+
+        editor.vm.$emit("save")
+        await flushPromises()
+
+        expect(confirmOutdatedFileSave).toHaveBeenCalledTimes(2)
+        expect(saveOrCreateFile).not.toHaveBeenCalled()
+    })
+
+    it("should overwrite a file saved from elsewhere once the user confirms", async () => {
+        isFileOutdated.mockResolvedValue(true)
+        confirmOutdatedFileSave.mockResolvedValue(true)
+
+        await saveEditedFile()
+
+        expect(saveOrCreateFile).toHaveBeenCalledExactlyOnceWith({namespace: "io.kestra.test", path: "data.txt", content: "edited content"})
     })
 
     // The YAML worker fetches its own schema; a second copy parsed on the main thread only slows the editor down.

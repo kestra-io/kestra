@@ -1,4 +1,5 @@
 import {computed, h, markRaw, onScopeDispose, provide, ref, Ref, watch, watchEffect} from "vue"
+import {useI18n} from "vue-i18n"
 import FlowFileEditorTab, {EditorTabProps, FILES_REFRESH_CONTENT_INJECTION_KEY, FILES_SET_DIRTY_INJECTION_KEY, FILES_UPDATE_CONTENT_INJECTION_KEY} from "../inputs/FlowFileEditorTab.vue"
 import TypeIcon from "../utils/icons/Type.vue"
 import {EditorElement, Panel, Tab, TabLive} from "../../utils/multiPanelTypes"
@@ -6,6 +7,7 @@ import {FILES_ACTIVE_PATH_INJECTION_KEY, FILES_CLOSE_TAB_INJECTION_KEY, FILES_MO
 import {useNamespacesStore} from "override/stores/namespaces"
 import {usePanelDefaultSize} from "../../composables/usePanelDefaultSize"
 import {useFlowStore} from "../../stores/flow"
+import {confirmOutdatedFileSave} from "../../utils/confirmOutdatedSave"
 import {PANEL_TAB_CLICK_INJECTION_KEY} from "../no-code/injectionKeys"
 
 export const CODE_PREFIX = "code"
@@ -202,6 +204,7 @@ export function useFilesPanels(panels: Ref<Panel[]>, namespace: Ref<string | und
     provide(FILES_REFRESH_CONTENT_INJECTION_KEY, externalContentUpdates)
 
     const namespacesStore = useNamespacesStore()
+    const {t} = useI18n()
 
     // on save all files, save all namespace files
     // and set all tabs as not dirty
@@ -228,10 +231,18 @@ export function useFilesPanels(panels: Ref<Panel[]>, namespace: Ref<string | und
                 })
             }
         }
-        if(files.length > 0){
+        // one at a time, so that two outdated files do not stack their confirmations
+        const confirmed: typeof files = []
+        for(const file of files){
+            if(await namespacesStore.isFileOutdated(file.file) && !(await confirmOutdatedFileSave(t, file.file.path))){
+                continue
+            }
+            confirmed.push(file)
+        }
+        if(confirmed.length > 0){
             // parallelize saving of files
             await Promise.all(
-                files.map(file => namespacesStore.saveOrCreateFile(file.file)
+                confirmed.map(file => namespacesStore.saveOrCreateFile(file.file)
                     // only remove the dirty flag once the file was saved, and only if nothing was typed meanwhile
                     .then(() => {
                         if (file.tab.content === file.file.content) {

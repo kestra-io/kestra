@@ -27,6 +27,11 @@ export const VALIDATE = {validateStatus: (status: number) => status === 200 || s
 // The server picks a file's next revision without locking, so two overlapping saves of one file can record a revision that was never stored.
 const pendingFileSaves = new Map<string, {content: string; save: Promise<void>; settled: Promise<void>}>()
 
+// The latest revision of each file an editor has open, so a save can tell that the file was saved from elsewhere in between.
+const openedFileRevisions = new Map<string, number | undefined>()
+
+const fileKey = (payload: {namespace: string; path: string}) => `${payload.namespace}:${slashPrefix(payload.path)}`
+
 export const useBaseNamespacesStore = () => {
     const namespace = ref<Namespace | undefined>(undefined)
     const inheritedSecrets = ref<Record<string, string[]> | undefined>(undefined)
@@ -209,12 +214,15 @@ export const useBaseNamespacesStore = () => {
     }
 
     function createFile(payload: {namespace: string; path: string; content: string}): Promise<void> {
-        const key = `${payload.namespace}:${slashPrefix(payload.path)}`
+        const key = fileKey(payload)
         const pending = pendingFileSaves.get(key)
         if (pending?.content === payload.content) {
             return pending.save
         }
-        const save = (pending?.settled ?? Promise.resolve()).then(() => postFile(payload))
+        const save = (pending?.settled ?? Promise.resolve())
+            .then(() => postFile(payload))
+            // a save from this page makes its own revision the one the open editor is based on
+            .then(() => openedFileRevisions.has(key) ? trackFileRevision(payload) : undefined)
         const settled = save.then(() => undefined, () => undefined)
         pendingFileSaves.set(key, {content: payload.content, save, settled})
         settled.then(() => {
@@ -245,6 +253,25 @@ export const useBaseNamespacesStore = () => {
             console.error(e instanceof Error ? e.message : "File not found")
             return []
         }
+    }
+
+    async function latestFileRevision(payload: {namespace: string; path: string}): Promise<number | undefined> {
+        const revisions = await fileRevisions(payload)
+        return revisions.length ? Math.max(...revisions.map(({revision}) => revision)) : undefined
+    }
+
+    /** Remembers the latest revision of a file as the one its editor is based on. Call it before reading the content, so a save landing in between is still reported. */
+    async function trackFileRevision(payload: {namespace: string; path: string}): Promise<void> {
+        openedFileRevisions.set(fileKey(payload), await latestFileRevision(payload))
+    }
+
+    /** Whether the file has a newer revision than the one its editor is based on, which a save would overwrite. */
+    async function isFileOutdated(payload: {namespace: string; path: string}): Promise<boolean> {
+        const opened = openedFileRevisions.get(fileKey(payload))
+        if (opened === undefined) return false
+
+        const latest = await latestFileRevision(payload)
+        return latest !== undefined && latest > opened
     }
 
     async function fileMetadata(payload: {namespace: string; path: string}) {
@@ -345,6 +372,8 @@ export const useBaseNamespacesStore = () => {
         fileMetadata,
         readFile,
         fileRevisions,
+        trackFileRevision,
+        isFileOutdated,
         searchFiles,
         importFileDirectory,
         moveFileDirectory,

@@ -392,8 +392,8 @@ class LoopExecutionEventMessageHandlerTest {
     }
 
     @Test
-    void shouldFailExecutionWhenRestartedMessageArrivesButExecutionIsNotPaused() throws InternalException {
-        // Given — a running (not paused) execution receives a RESTARTED loop event
+    void shouldIgnoreRestartedMessageWhenExecutionIsNotPaused() throws InternalException {
+        // Given: a running execution receives a RESTARTED loop event, as when two paused iterations resume one after the other
         var flow = flowRepository.create(GenericFlow.of(loopFlow()));
         var execution = Execution.newExecution(flow, Collections.emptyList());
         String loopTaskRunId = IdUtils.create();
@@ -405,11 +405,8 @@ class LoopExecutionEventMessageHandlerTest {
         var message = new LoopExecutionEvent(loopRun, execution.getId(), State.Type.RESTARTED, null, null);
         var maybeExecutor = handler.handle(message);
 
-        // Then — the execution is failed instead of being resumed
-        assertThat(maybeExecutor).isPresent();
-        var taskRun = maybeExecutor.get().getExecution().findTaskRunByTaskRunId(loopTaskRunId);
-        assertThat(taskRun.getState().getCurrent()).isEqualTo(State.Type.FAILED);
-        assertThat(taskRun.lastAttempt().getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        // Then
+        assertThat(maybeExecutor).isEmpty();
     }
 
     @Test

@@ -9,6 +9,9 @@ const fileMetadata = vi.fn();
 const readFile = vi.fn();
 const downloadFile = vi.fn();
 const saveOrCreateFile = vi.fn();
+const trackFileRevision = vi.fn();
+const isFileOutdated = vi.fn();
+const confirmOutdatedFileSave = vi.fn();
 
 vi.mock("vue-router", () => ({
     useRoute: () => ({params: {namespace: "io.kestra.test"}, query: {}}),
@@ -18,7 +21,10 @@ vi.mock("override/utils/route", () => ({
     apiUrl: () => "/api/v1/main",
 }));
 vi.mock("override/stores/namespaces", () => ({
-    useNamespacesStore: () => ({fileMetadata, readFile, downloadFile, saveOrCreateFile}),
+    useNamespacesStore: () => ({fileMetadata, readFile, downloadFile, saveOrCreateFile, trackFileRevision, isFileOutdated}),
+}));
+vi.mock("../../utils/confirmOutdatedSave", () => ({
+    confirmOutdatedFileSave: (...args: unknown[]) => confirmOutdatedFileSave(...args),
 }));
 vi.mock("override/stores/auth", () => ({
     useAuthStore: () => ({user: {isAllowed: () => true}}),
@@ -102,6 +108,9 @@ describe("EditorWrapper", () => {
         readFile.mockReset();
         downloadFile.mockReset();
         saveOrCreateFile.mockReset();
+        trackFileRevision.mockReset().mockResolvedValue(undefined);
+        isFileOutdated.mockReset().mockResolvedValue(false);
+        confirmOutdatedFileSave.mockReset();
         readFile.mockResolvedValue({content: "file content"});
         downloadFile.mockResolvedValue(new Blob(["file content"]));
         window.URL.createObjectURL = vi.fn(() => "blob:kestra-test");
@@ -144,6 +153,61 @@ describe("EditorWrapper", () => {
 
         expect(readFile).toHaveBeenCalledWith({namespace: "io.kestra.test", path: "data.txt"});
         expect(wrapper.find("[data-test=\"big-file-warning\"]").exists()).toBe(false);
+    });
+
+    it("should note the revision of the file before reading its content", async () => {
+        fileMetadata.mockResolvedValue({size: 1024});
+
+        mountTab();
+        await flushPromises();
+
+        expect(trackFileRevision).toHaveBeenCalledExactlyOnceWith({namespace: "io.kestra.test", path: "data.txt"});
+        expect(trackFileRevision.mock.invocationCallOrder[0]).toBeLessThan(readFile.mock.invocationCallOrder[0]);
+    });
+
+    async function saveEditedFile() {
+        fileMetadata.mockResolvedValue({size: 1024});
+        saveOrCreateFile.mockResolvedValue(undefined);
+        const wrapper = mountTab();
+        await flushPromises();
+        const editor = wrapper.findComponent({name: "EditorStub"});
+        editor.vm.$emit("update:model-value", "edited content");
+        editor.vm.$emit("save");
+        await flushPromises();
+        return editor;
+    }
+
+    it("should save without asking when the file was not saved from elsewhere since it was opened", async () => {
+        await saveEditedFile();
+
+        expect(isFileOutdated).toHaveBeenCalledWith({namespace: "io.kestra.test", path: "data.txt"});
+        expect(confirmOutdatedFileSave).not.toHaveBeenCalled();
+        expect(saveOrCreateFile).toHaveBeenCalledTimes(1);
+    });
+
+    it("should not overwrite a file saved from elsewhere when the user declines, and ask again on the next save", async () => {
+        isFileOutdated.mockResolvedValue(true);
+        confirmOutdatedFileSave.mockResolvedValue(false);
+
+        const editor = await saveEditedFile();
+
+        expect(confirmOutdatedFileSave).toHaveBeenCalledExactlyOnceWith(expect.any(Function), "data.txt");
+        expect(saveOrCreateFile).not.toHaveBeenCalled();
+
+        editor.vm.$emit("save");
+        await flushPromises();
+
+        expect(confirmOutdatedFileSave).toHaveBeenCalledTimes(2);
+        expect(saveOrCreateFile).not.toHaveBeenCalled();
+    });
+
+    it("should overwrite a file saved from elsewhere once the user confirms", async () => {
+        isFileOutdated.mockResolvedValue(true);
+        confirmOutdatedFileSave.mockResolvedValue(true);
+
+        await saveEditedFile();
+
+        expect(saveOrCreateFile).toHaveBeenCalledExactlyOnceWith({namespace: "io.kestra.test", path: "data.txt", content: "edited content"});
     });
 
     it("should send a single save when saving again while the previous save is still pending", async () => {

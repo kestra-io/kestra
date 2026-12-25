@@ -8,9 +8,17 @@ import {FILES_SAVE_ALL_INJECTION_KEY} from "../inputs/EditorButtonsWrapper.vue";
 import type {Panel, TabLive} from "../../utils/multiPanelTypes";
 
 const saveOrCreateFile = vi.fn();
+const isFileOutdated = vi.fn();
+const confirmOutdatedFileSave = vi.fn();
 
 vi.mock("override/stores/namespaces", () => ({
-    useNamespacesStore: () => ({saveOrCreateFile}),
+    useNamespacesStore: () => ({saveOrCreateFile, isFileOutdated}),
+}));
+vi.mock("vue-i18n", () => ({
+    useI18n: () => ({t: (key: string) => key}),
+}));
+vi.mock("../../utils/confirmOutdatedSave", () => ({
+    confirmOutdatedFileSave: (...args: unknown[]) => confirmOutdatedFileSave(...args),
 }));
 vi.mock("../../stores/flow", () => ({
     useFlowStore: () => ({haveChange: false}),
@@ -65,6 +73,32 @@ function editFile(path: string, content: string) {
 describe("useFilesPanels save all", () => {
     beforeEach(() => {
         saveOrCreateFile.mockReset();
+        isFileOutdated.mockReset().mockResolvedValue(false);
+        confirmOutdatedFileSave.mockReset();
+    });
+
+    it("should not overwrite a file saved from elsewhere when the user declines", async () => {
+        isFileOutdated.mockResolvedValue(true);
+        confirmOutdatedFileSave.mockResolvedValue(false);
+        const {tab, saveAll} = editFile("data.txt", "edited");
+
+        await saveAll();
+
+        expect(confirmOutdatedFileSave).toHaveBeenCalledExactlyOnceWith(expect.any(Function), "data.txt");
+        expect(saveOrCreateFile).not.toHaveBeenCalled();
+        expect(tab.dirty).toBe(true);
+    });
+
+    it("should overwrite a file saved from elsewhere once the user confirms", async () => {
+        saveOrCreateFile.mockResolvedValue(undefined);
+        isFileOutdated.mockResolvedValue(true);
+        confirmOutdatedFileSave.mockResolvedValue(true);
+        const {tab, saveAll} = editFile("data.txt", "edited");
+
+        await saveAll();
+
+        expect(saveOrCreateFile).toHaveBeenCalledWith({namespace: "io.kestra.test", path: "data.txt", content: "edited"});
+        expect(tab.dirty).toBe(false);
     });
 
     it("should give the editor the saved content as its new baseline", async () => {

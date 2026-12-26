@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   # On develop push: fire the full EE CI cross-check async (oss-updated) AND run a
-  # synchronous EE compile gate via the Kestra webhook.
+  # synchronous EE compile gate via the Kestra API.
   trigger-ee:
     runs-on: ubuntu-latest
     # Above the curl ceiling in ee-compile-check, so curl's own error wins.
@@ -46,11 +46,11 @@ jobs:
 
       # Synchronous EE compileJava gate: fails this job (and the run) on compile
       # failure and posts a compile status on the develop commit.
-      - name: EE compile check (via Kestra webhook)
+      - name: EE compile check (via the Kestra API)
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
         uses: ./.github/actions/ee-compile-check
         with:
-          webhook-url: ${{ secrets.KESTRA_CI_EEBUILD_WEBHOOK_URL }}
+          api-token: ${{ secrets.KESTRA_CI_EEBUILD_API_TOKEN }}
           ref: ${{ github.ref_name }}
           commit-sha: ${{ github.sha }}
           pr-repo: ${{ github.repository }}

@@ -13,6 +13,8 @@ import {NODE, FLOW, EXECUTION, NAMESPACE, ASSET, nodesOf, edgesOf} from "../util
 import {transformResponse} from "../utils/transform"
 import type {Types, Node, Element} from "../utils/types"
 
+const SSE_REOPEN_MIN_UPTIME_MS = 60_000
+
 const NODE_BG = {
     default:  "--ks-dependencies-node-background-default",
     faded:    "--ks-dependencies-node-background-faded",
@@ -547,6 +549,7 @@ export function useDependencies(
     const openSSE = () => {
         if (subtype !== EXECUTION) return
         closeSSE()
+        const openedAt = Date.now()
         sse.value = executionsStore.followExecutionDependencies({id: params.id as string, expandAll: true})
         sse.value.onmessage = (event: MessageEvent) => {
             if (event?.lastEventId === "end-all") closeSSE()
@@ -554,15 +557,21 @@ export function useDependencies(
             if (message.state) applyExecutionUpdate(message)
         }
         sse.value.onerror = () => {
+            // Close on error: EventSource auto-reconnects unless explicitly closed, and each
+            // reconnect leaks a server-side SSE connection. See kestra-io/kestra#16982.
+            closeSSE()
+
+            // The server ends a stream idle for an hour; reopening only a stream that held keeps reconnects rare.
+            if (Date.now() - openedAt >= SSE_REOPEN_MIN_UPTIME_MS) {
+                openSSE()
+                return
+            }
+
             coreStore.message = {
                 variant: "error",
                 title:   t("error"),
                 content: t("something_went_wrong.loading_execution"),
             }
-
-            // Close on error: EventSource auto-reconnects unless explicitly closed, and each
-            // reconnect leaks a server-side SSE connection. See kestra-io/kestra#16982.
-            closeSSE()
         }
     }
 

@@ -302,6 +302,7 @@ export type ApiLightExecution = {
     namespace: string;
     flowId: string;
     flowRevision: number;
+    lastTaskRun?: ApiLightExecutionLastTaskRun;
     labels?: Array<Label>;
     state: State;
     parentId?: string;
@@ -310,6 +311,14 @@ export type ApiLightExecution = {
     scheduleDate?: string;
     kind?: ExecutionKind;
     loopRun?: ApiLoopRun;
+};
+
+/**
+ * Summary of the execution's most recent task run, so that the executions list can show it without carrying the whole task run list --- which this DTO exists to keep out of the list payload.
+ */
+export type ApiLightExecutionLastTaskRun = {
+    taskId: string;
+    attempts: number;
 };
 
 /**
@@ -520,6 +529,12 @@ export type Asset = {
      * Declaration only: turned into RELATED relations when the asset is written, and not persisted on the asset by the platform.
      */
     related?: Array<AssetRelationRef> | null;
+    /**
+     * Assets this one depends on without being part of them.
+     *
+     * Declaration only: turned into DEPENDS_ON relations from this asset when it is written, and not persisted on the asset by the platform. For a link `partOf` cannot hold because the asset already has a parent, such as a database a team creates inside its own deployment on a server another team owns.
+     */
+    dependsOn?: Array<AssetRelationRef> | null;
     namespace?: string;
     id: string;
     type: string;
@@ -570,6 +585,10 @@ export type AssetRelationRef = {
      * The role this asset plays in the relation, for example primary or backup.
      */
     role?: string | null;
+    /**
+     * Set when the referenced asset is in a namespace the caller may not see, in which case the reference carries no id, namespace or role.
+     */
+    hidden?: boolean | null;
 };
 
 export type AssetsDeclaration = {
@@ -1775,6 +1794,7 @@ export type LoopRun = {
     value?: string;
     parents?: Array<LoopRunParent>;
     parseValues?: boolean;
+    valuesFromUri?: boolean | null;
 };
 
 export type LoopRunParent = {
@@ -2184,6 +2204,7 @@ export type Plugin = {
     secrets?: Array<PluginPluginElementMetadata>;
     taskRunners?: Array<PluginPluginElementMetadata>;
     assets?: Array<PluginPluginElementMetadata>;
+    assetExporters?: Array<PluginPluginElementMetadata>;
     apps?: Array<PluginPluginElementMetadata>;
     appBlocks?: Array<PluginPluginElementMetadata>;
     charts?: Array<PluginPluginElementMetadata>;
@@ -2478,7 +2499,7 @@ export type QueryFilter = {
     children?: Array<QueryFilter>;
 };
 
-export type QueryFilterField = 'q' | 'scope' | 'namespace' | 'flowNamespace' | 'targetNamespace' | 'targetAssetType' | 'kind' | 'executionKind' | 'policyScope' | 'enforcement' | 'labels' | 'tags' | 'metadata' | 'searchableData' | 'assetExpiry' | 'flowId' | 'flowRevision' | 'id' | 'assetId' | 'type' | 'action' | 'created' | 'updated' | 'startDate' | 'endDate' | 'expirationDate' | 'state' | 'status' | 'severity' | 'assignee' | 'email' | 'timeRange' | 'parentId' | 'origin' | 'sourceId' | 'targetId' | 'triggerExecutionId' | 'triggerId' | 'triggerState' | 'executionId' | 'taskId' | 'loopRunValue' | 'operationId' | 'operationOutcome' | 'taskRunId' | 'attemptNumber' | 'childFilter' | 'workerId' | 'existingOnly' | 'userId' | 'resources' | 'details' | 'level' | 'path' | 'parentPath' | 'version' | 'enabled' | 'username' | 'name' | 'groupList' | 'external_id' | 'expired_at' | 'instance_owner' | 'source' | 'locked' | 'lastTriggeredDate' | 'nextExecutionDate' | 'artifactId';
+export type QueryFilterField = 'q' | 'scope' | 'namespace' | 'flowNamespace' | 'targetNamespace' | 'targetAssetType' | 'kind' | 'executionKind' | 'policyScope' | 'enforcement' | 'labels' | 'tags' | 'metadata' | 'searchableData' | 'assetExpiry' | 'flowId' | 'flowRevision' | 'id' | 'assetId' | 'type' | 'action' | 'created' | 'updated' | 'startDate' | 'endDate' | 'expirationDate' | 'state' | 'status' | 'severity' | 'assignee' | 'email' | 'timeRange' | 'parentId' | 'ancestorId' | 'origin' | 'sourceId' | 'targetId' | 'triggerExecutionId' | 'triggerId' | 'triggerState' | 'executionId' | 'traceId' | 'taskId' | 'loopRunValue' | 'operationId' | 'operationOutcome' | 'taskRunId' | 'attemptNumber' | 'childFilter' | 'workerId' | 'existingOnly' | 'userId' | 'resources' | 'details' | 'level' | 'path' | 'parentPath' | 'version' | 'enabled' | 'username' | 'name' | 'groupList' | 'external_id' | 'expired_at' | 'instance_owner' | 'source' | 'locked' | 'lastTriggeredDate' | 'nextExecutionDate' | 'artifactId';
 
 export type QueryFilterLogical = 'and' | 'or';
 
@@ -2762,6 +2783,7 @@ export type TaskForExecution = {
     subflowId?: ExecutableTaskSubflowId;
     decisions?: ApprovalDecisions;
     commentRequired?: PropertyApprovalCommentRequired;
+    approval?: boolean;
 };
 
 export type TaskRun = {
@@ -2972,6 +2994,7 @@ export type ApiLightExecutionWritable = {
     namespace: string;
     flowId: string;
     flowRevision: number;
+    lastTaskRun?: ApiLightExecutionLastTaskRun;
     labels?: Array<Label>;
     state: StateWritable;
     parentId?: string;
@@ -3096,6 +3119,7 @@ export type LoopRunWritable = {
     value?: string;
     parents?: Array<LoopRunParent>;
     parseValues?: boolean;
+    valuesFromUri?: boolean | null;
 };
 
 /**
@@ -6146,7 +6170,7 @@ export type SetLabelsOnTerminatedExecutionsByIdsResponse = SetLabelsOnTerminated
 
 export type SetLabelsOnTerminatedExecutionsByQueryData = {
     /**
-     * The labels to add to the execution
+     * The labels to add or update on each execution
      */
     body: Array<Label>;
     path: {
@@ -7594,7 +7618,7 @@ export type KillExecutionResponse = KillExecutionResponses[keyof KillExecutionRe
 
 export type SetLabelsOnTerminatedExecutionData = {
     /**
-     * The labels to add to the execution
+     * The complete list of labels of the execution: existing non-system labels that are not listed are removed
      */
     body: Array<Label>;
     path: {
@@ -7951,7 +7975,11 @@ export type RestartExecutionErrors = {
      */
     403: ProblemDetail;
     /**
-     * if the execution cannot be restarted
+     * if the execution or its flow does not exist, or the flow was deleted
+     */
+    404: ProblemDetail;
+    /**
+     * if the execution cannot be restarted, or the flow is disabled
      */
     409: ProblemDetail;
     /**
@@ -7970,6 +7998,62 @@ export type RestartExecutionResponses = {
 };
 
 export type RestartExecutionResponse = RestartExecutionResponses[keyof RestartExecutionResponses];
+
+export type ResubmitTaskRunData = {
+    body?: never;
+    path: {
+        /**
+         * The execution id
+         */
+        executionId: string;
+        tenant: string;
+    };
+    query: {
+        /**
+         * The task run id
+         */
+        taskRunId: string;
+    };
+    url: '/api/v1/{tenant}/executions/{executionId}/actions/resubmit';
+};
+
+export type ResubmitTaskRunErrors = {
+    /**
+     * if the task run id is missing or blank
+     */
+    400: ProblemDetail;
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * if the execution or the task run is not found
+     */
+    404: ProblemDetail;
+    /**
+     * if the task run cannot be re-submitted
+     */
+    409: ProblemDetail;
+    /**
+     * if the task definition is not found in the flow
+     */
+    500: ProblemDetail;
+};
+
+export type ResubmitTaskRunError = ResubmitTaskRunErrors[keyof ResubmitTaskRunErrors];
+
+export type ResubmitTaskRunResponses = {
+    /**
+     * On success
+     */
+    200: Execution;
+};
+
+export type ResubmitTaskRunResponse = ResubmitTaskRunResponses[keyof ResubmitTaskRunResponses];
 
 export type ResumeExecutionData = {
     /**
@@ -8354,7 +8438,11 @@ export type UpdateTaskRunStateErrors = {
      */
     403: ProblemDetail;
     /**
-     * if the task run state cannot be changed
+     * if the execution or its flow does not exist, or the flow was deleted
+     */
+    404: ProblemDetail;
+    /**
+     * if the task run state cannot be changed, or the flow is disabled
      */
     409: ProblemDetail;
     /**
@@ -9184,6 +9272,10 @@ export type DisableFlowsByIdsData = {
 
 export type DisableFlowsByIdsErrors = {
     /**
+     * Validation errors
+     */
+    400: ProblemDetail;
+    /**
      * Authentication required
      */
     401: ProblemDetail;
@@ -9301,6 +9393,10 @@ export type EnableFlowsByIdsData = {
 };
 
 export type EnableFlowsByIdsErrors = {
+    /**
+     * Validation errors
+     */
+    400: ProblemDetail;
     /**
      * Authentication required
      */

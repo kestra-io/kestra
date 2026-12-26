@@ -786,7 +786,7 @@ public class FlowInputOutput {
             // validate and parse input value
             if (value == null) {
                 if (input.getRequired()) {
-                    resolvable.resolveWithError(InputOutputValidationException.of("Missing required input:" + input.getId()));
+                    resolvable.resolveWithError(InputOutputValidationException.of("Missing required input: " + input.getId()));
                 } else {
                     resolvable.resolveWithValue(null);
                 }

@@ -78,6 +78,22 @@ describe("useFirstFailure", () => {
         expect(message.value).toBe("Loop iteration 2 ended in FAILED in sub-execution 6NlmY8")
     })
 
+    it("hides the Java exception class name from the failure banner", async () => {
+        // Given
+        const store = useExecutionsStore()
+        vi.spyOn(store, "loadLogs").mockResolvedValue([{
+            taskRunId: "tr-1",
+            message: "Last error was: io.kestra.core.models.tasks.runners.TaskException: Command failed with exit code 1",
+        }] as never)
+
+        // When
+        const {message} = effectScope().run(() => useFirstFailure(() => failedExecution("e1")))!
+        await flush()
+
+        // Then
+        expect(message.value).toBe("Last error was: Command failed with exit code 1")
+    })
+
     it("does not borrow an error log from another task run", async () => {
         // Given
         const store = useExecutionsStore()

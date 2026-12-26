@@ -113,7 +113,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sass": "^1.106.1",
-    "sass-embedded": "^1.106.1",
+    "sass-embedded": "^2.1.0",
     "storybook": "^11.0.2",
     "tsdown": "^0.23.8",
     "typescript": "^6",

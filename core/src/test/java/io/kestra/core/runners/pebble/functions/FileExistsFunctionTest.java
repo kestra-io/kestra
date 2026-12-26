@@ -223,11 +223,34 @@ class FileExistsFunctionTest {
         assertThat(variableRenderer.render("{{ fileExists(nsfile) }}", variables)).isEqualTo("true");
     }
 
+    @Test
+    void shouldCheckNamespaceFileWhenNameContainsUriCharacters() throws IOException, IllegalVariableEvaluationException, URISyntaxException {
+        String namespace = TestsUtils.randomNamespace();
+        createNsFile("Q4 report.sql", namespace, false, "content");
+        createNsFile("a#b.txt", namespace, false, "content");
+
+        Map<String, Object> variables = Map.of(
+            "flow", Map.of(
+                "id", FLOW,
+                "namespace", namespace,
+                "tenantId", MAIN_TENANT
+            ),
+            "execution", Map.of("id", "execution")
+        );
+
+        assertThat(variableRenderer.render("{{ fileExists('Q4 report.sql') }}", variables)).isEqualTo("true");
+        assertThat(variableRenderer.render("{{ fileExists('a#b.txt') }}", variables)).isEqualTo("true");
+        assertThat(variableRenderer.render("{{ fileExists('a') }}", variables)).isEqualTo("false");
+    }
+
     private URI createNsFile(String namespace, boolean nsInAuthority, String value) throws IOException, URISyntaxException {
-        String filePath = "file.txt";
+        return createNsFile("file.txt", namespace, nsInAuthority, value);
+    }
+
+    private URI createNsFile(String filePath, String namespace, boolean nsInAuthority, String value) throws IOException, URISyntaxException {
         Namespace namespaceStorage = namespaceFactory.of(MAIN_TENANT, namespace);
         namespaceStorage.putFile(Path.of("/" + filePath), new ByteArrayInputStream(value.getBytes()));
-        return URI.create("nsfile://" + (nsInAuthority ? namespace : "") + "/" + filePath);
+        return new URI("nsfile", nsInAuthority ? namespace : "", "/" + filePath, null);
     }
 
     private URI createFile() throws IOException {

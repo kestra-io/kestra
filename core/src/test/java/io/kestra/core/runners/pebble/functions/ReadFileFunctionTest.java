@@ -117,6 +117,27 @@ class ReadFileFunctionTest {
     }
 
     @Test
+    void shouldReadNamespaceFileWhenNameContainsUriCharacters() throws IllegalVariableEvaluationException, IOException, URISyntaxException {
+        String namespace = TestsUtils.randomNamespace();
+        Map<String, String> files = Map.of(
+            "Q4 report.sql", "select 42 as total;",
+            "a#b.txt", "content of a#b.txt",
+            "a", "content of a",
+            "pct%25.txt", "content of pct%25.txt",
+            "pct%.txt", "content of pct%.txt",
+            "nsfile report.sql", "content of nsfile report.sql"
+        );
+        for (Map.Entry<String, String> file : files.entrySet()) {
+            upsertNsFile(file.getKey(), false, namespace, file.getValue());
+        }
+
+        for (Map.Entry<String, String> file : files.entrySet()) {
+            String render = variableRenderer.render("{{ read('" + file.getKey() + "') }}", getVariables(namespace));
+            assertThat(render).isEqualTo(file.getValue());
+        }
+    }
+
+    @Test
     void readNamespaceFileFromURI() throws IllegalVariableEvaluationException, IOException, URISyntaxException {
         String namespace = TestsUtils.randomNamespace();
         String filePath = "file.txt";
@@ -400,6 +421,6 @@ class ReadFileFunctionTest {
     private URI upsertNsFile(String filePath, boolean nsInAuthority, String namespace, String value) throws IOException, URISyntaxException {
         Namespace namespaceStorage = namespaceFactory.of(MAIN_TENANT, namespace);
         namespaceStorage.putFile(Path.of("/" + filePath), new ByteArrayInputStream(value.getBytes()));
-        return URI.create("nsfile://" + (nsInAuthority ? namespace : "") + "/" + filePath);
+        return new URI("nsfile", nsInAuthority ? namespace : "", "/" + filePath, null);
     }
 }

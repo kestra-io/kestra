@@ -507,7 +507,6 @@
             } else {
                 executionsStore.resetExecutionState()
                 executionsStore.execution = newExecution
-                // Re-subscribe directly via the store instead of reloading the page.
                 executionsStore.followExecution({id: newExecution.id}, t)
             }
 

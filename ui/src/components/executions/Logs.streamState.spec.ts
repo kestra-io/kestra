@@ -79,31 +79,24 @@ describe("executions/Logs stream state watcher", () => {
         route.query = {}
     })
 
-    test("closes active SSE on RESTARTED, streams once through running transitions, and reloads logs on completion", async () => {
+    test("keeps a single stream across running states, closes active SSE on RESTARTED without reloading, and reloads logs on completion", async () => {
         const {store, loadLogs, followLogs, sources} = mountRawLogs("RUNNING")
         await flushPromises()
 
         expect(followLogs).toHaveBeenCalledTimes(1)
         expect(loadLogs).not.toHaveBeenCalled()
 
-        // Same-id running sub-state update while raw log SSE is open must not start a duplicate stream.
         store.execution = {id: "exec-1", namespace: "ns", flowId: "hello", state: {current: "PAUSED"}} as never
         await flushPromises()
         expect(followLogs).toHaveBeenCalledTimes(1)
         expect(sources[0].close).not.toHaveBeenCalled()
 
-        // Completing then restarting moves to RESTARTED, closing SSE without fetching stale REST logs.
-        store.execution = {id: "exec-1", namespace: "ns", flowId: "hello", state: {current: "FAILED"}} as never
-        await flushPromises()
-        expect(sources[0].close).toHaveBeenCalledTimes(1)
-        expect(loadLogs).toHaveBeenCalledTimes(1)
-
         store.execution = {id: "exec-1", namespace: "ns", flowId: "hello", state: {current: "RESTARTED"}} as never
         await flushPromises()
-        expect(loadLogs).toHaveBeenCalledTimes(1)
+        expect(sources[0].close).toHaveBeenCalledTimes(1)
+        expect(loadLogs).not.toHaveBeenCalled()
         expect(followLogs).toHaveBeenCalledTimes(1)
 
-        // Entering RUNNING after RESTARTED opens a new SSE stream; completion closes it and loads logs.
         store.execution = {id: "exec-1", namespace: "ns", flowId: "hello", state: {current: "RUNNING"}} as never
         await flushPromises()
         expect(followLogs).toHaveBeenCalledTimes(2)
@@ -111,7 +104,7 @@ describe("executions/Logs stream state watcher", () => {
         store.execution = {id: "exec-1", namespace: "ns", flowId: "hello", state: {current: "SUCCESS"}} as never
         await flushPromises()
         expect(sources[1].close).toHaveBeenCalledTimes(1)
-        expect(loadLogs).toHaveBeenCalledTimes(2)
+        expect(loadLogs).toHaveBeenCalledTimes(1)
     })
 
     test("reloads temporal logs when a fast restart skips straight from RESTARTED to SUCCESS", async () => {

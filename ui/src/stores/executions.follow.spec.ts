@@ -350,7 +350,7 @@ describe("executions store follow stream", () => {
         expect(store.flow).toMatchObject(flow)
     })
 
-    it("clears execution-scoped state synchronously when switching to a different execution id, without wiping newly loaded data", async () => {
+    it("keeps caches on same-id updates, clears execution caches on new id, and clears stale flow only when flow or revision changes", async () => {
         const store = useExecutionsStore()
         store.execution = {id: "exec-1", namespace: "ns", flowId: "flow", flowRevision: 1, state: {current: "FAILED"}} as never
 
@@ -361,7 +361,6 @@ describe("executions store follow stream", () => {
         store.scopedIterations = {loop: {id: "iter-1"} as never}
         store.taskRunSelections.set("t1", "tr-1")
 
-        // Same id (e.g. restart in place): keep execution-scoped caches intact.
         store.execution = {id: "exec-1", namespace: "ns", flowId: "flow", flowRevision: 1, state: {current: "RESTARTED"}} as never
         expect(store.flow).toEqual(initialFlow)
         expect(store.flowGraph).toBeDefined()
@@ -369,7 +368,6 @@ describe("executions store follow stream", () => {
         expect(store.scopedIterations).toEqual({loop: {id: "iter-1"}})
         expect(store.taskRunSelections.size).toBe(1)
 
-        // Different id, same flow/revision (e.g. replay on original revision): clear execution caches, keep matching flow.
         store.execution = {id: "exec-2", namespace: "ns", flowId: "flow", flowRevision: 1, state: {current: "CREATED"}} as never
         expect(store.flow).toEqual(initialFlow)
         expect(store.flowGraph).toBeUndefined()
@@ -377,7 +375,6 @@ describe("executions store follow stream", () => {
         expect(store.scopedIterations).toEqual({})
         expect(store.taskRunSelections.size).toBe(0)
 
-        // Different flow revision (e.g. replay on latest revision): clear stale flow too, before subsequent loads populate the new flow.
         store.flowGraph = {nodes: [], edges: [], clusters: []} as never
         store.execution = {id: "exec-3", namespace: "ns", flowId: "flow", flowRevision: 2, state: {current: "CREATED"}} as never
         expect(store.flow).toBeUndefined()

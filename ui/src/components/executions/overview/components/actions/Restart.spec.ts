@@ -490,13 +490,11 @@ describe("Restart (in-place restart and SPA replay)", () => {
             .mockResolvedValueOnce(restartedSecond) as unknown as typeof executionsStore.restartExecution
         executionsStore.replayExecution = vi.fn().mockResolvedValue(replayedExecution) as typeof executionsStore.replayExecution
 
-        // 1. Restart exec1
         await wrapper.get("button").trigger("click")
         await wrapper.get("[data-test='restart-execute']").trigger("click")
         await flushPromises()
         expect(followExecution).toHaveBeenLastCalledWith({id: "exec1"}, expect.any(Function))
 
-        // 2. Replay exec1 -> exec2
         await wrapper.setProps({isReplay: true, execution: {...baseExecution, state: {current: "FAILED"}}})
         await wrapper.get("button").trigger("click")
         await flushPromises()
@@ -507,7 +505,6 @@ describe("Restart (in-place restart and SPA replay)", () => {
             params: {namespace: "tests", flowId: "flow1", id: "exec2", tenant: "main"},
         })
 
-        // 3. Restart exec2
         await wrapper.setProps({isReplay: false, execution: {...replayedExecution, state: {current: "FAILED"}}})
         executionsStore.execution = {...replayedExecution, state: {current: "FAILED"}} as never
         await wrapper.get("button").trigger("click")
@@ -521,7 +518,7 @@ describe("Restart (in-place restart and SPA replay)", () => {
         expect(executionsStore.execution).toEqual(restartedSecond)
     })
 
-    it("ignores duplicate submissions while a restart request is in flight", async () => {
+    it("ignores rapid duplicate submissions before dialog unmounts while a restart request is in flight", async () => {
         let resolveRestart!: (value: unknown) => void
         const {wrapper, executionsStore} = setupRestartMount()
         const restartExecution = vi.fn(() => new Promise((resolve) => {
@@ -531,11 +528,9 @@ describe("Restart (in-place restart and SPA replay)", () => {
 
         await wrapper.get("button").trigger("click")
         const confirmButton = wrapper.get("[data-test='restart-execute']")
-        // Rapid double-click before nextTick unmounts the closed dialog must only submit once.
         void confirmButton.trigger("click")
         await confirmButton.trigger("click")
 
-        // The dialog closes immediately on submit; the trigger button remains mounted and disabled until the request settles.
         expect(wrapper.find("[data-test='restart-execute']").exists()).toBe(false)
         expect(wrapper.get("button").attributes("disabled")).toBeDefined()
         expect(restartExecution).toHaveBeenCalledTimes(1)

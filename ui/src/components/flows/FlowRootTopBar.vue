@@ -8,7 +8,7 @@
             <span :class="{'body-color': isDeleted}">
                 {{ routeInfo.title }}
                 <Badge v-if="routeInfo.beta" :label="$t('plugins.beta')" />
-                <Badge v-if="isDraft" :label="$t('draft')" :tooltip="draftTooltip" tooltipPlacement="right" :tooltipShowAfter="300" />
+                <Badge v-if="isDraft" :label="$t('draft')" :tooltip="draftTooltip" tooltipPlacement="bottom" :tooltipShowAfter="300" />
             </span>
         </template>
         <template #actions>

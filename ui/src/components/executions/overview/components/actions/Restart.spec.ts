@@ -1,5 +1,5 @@
-import {afterEach, describe, expect, it, vi} from "vitest"
-import {mount, type VueWrapper} from "@vue/test-utils"
+import {afterAll, afterEach, beforeEach, describe, expect, it, vi} from "vitest"
+import {flushPromises, mount, type VueWrapper} from "@vue/test-utils"
 import {createPinia, setActivePinia} from "pinia"
 import {createI18n} from "vue-i18n"
 import KestraDesignSystem from "@kestra-io/design-system"
@@ -10,19 +10,41 @@ import {useExecutionsStore} from "../../../../../stores/executions"
 import {useFlowStore} from "../../../../../stores/flow"
 import Restart from "./Restart.vue"
 
+const {routerPush, routerResolve, currentRoute, toastSuccess} = vi.hoisted(() => ({
+    routerPush: vi.fn(),
+    routerResolve: vi.fn(() => ({href: ""})),
+    currentRoute: {value: {params: {tenant: "main"} as Record<string, unknown>}},
+    toastSuccess: vi.fn(),
+}))
+
 vi.mock("vue-router", () => ({
     useRoute: () => ({query: {}, params: {}, name: "executions/update"}),
-    useRouter: () => ({push: vi.fn(), resolve: vi.fn(() => ({href: ""})), currentRoute: {value: {params: {}}}}),
+    useRouter: () => ({push: routerPush, resolve: routerResolve, currentRoute}),
 }))
 
 vi.mock("../../../../../utils/toast", () => {
-    const toast = () => ({success: vi.fn(), error: vi.fn(), confirm: vi.fn()})
+    const toast = () => ({success: toastSuccess, error: vi.fn(), confirm: vi.fn()})
     return {useToast: toast, makeToast: toast}
 })
 
+const originalLocation = window.location
 const mounted: VueWrapper[] = []
 
-afterEach(() => mounted.splice(0).forEach((wrapper) => wrapper.unmount()))
+beforeEach(() => {
+    routerPush.mockClear()
+    routerResolve.mockClear()
+    toastSuccess.mockClear()
+    currentRoute.value = {params: {tenant: "main"}}
+})
+
+afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+    Object.defineProperty(window, "location", {value: originalLocation, configurable: true, writable: true})
+})
+
+afterAll(() => {
+    Object.defineProperty(window, "location", {value: originalLocation, configurable: true, writable: true})
+})
 
 function mountRestart(state: string) {
     setActivePinia(createPinia())
@@ -254,5 +276,269 @@ describe("Restart (confirmation)", () => {
         const confirm = wrapper.find("[data-test=restart-confirm]")
         expect(confirm.text()).toBe("Are you sure you want to restart execution exec1? It reruns the failed tasks on revision 3, the revision this execution ran on.")
         expect(confirm.findAll("code").map((node) => node.text())).toEqual(["exec1", "3"])
+    })
+})
+
+describe("Restart (in-place restart and SPA replay)", () => {
+    const baseExecution = {
+        id: "exec1",
+        namespace: "tests",
+        flowId: "flow1",
+        flowRevision: 1,
+        state: {current: "FAILED"},
+    }
+
+    function setupRestartMount(options: {
+        isReplay?: boolean
+        errorHandler?: (err: unknown) => void
+    } = {}) {
+        setActivePinia(createPinia())
+        const executionsStore = useExecutionsStore()
+        const flowStore = useFlowStore()
+        flowStore.revisions = [{revision: 1}] as typeof flowStore.revisions
+        flowStore.loadRevisions = vi.fn()
+        executionsStore.loadFlowForExecution = vi.fn().mockResolvedValue({inputs: []})
+
+        const reload = vi.fn()
+        const locationMock = {href: "http://localhost/executions/tests/flow1/exec1/gantt", reload}
+        Object.defineProperty(window, "location", {value: locationMock, configurable: true, writable: true})
+
+        const followExecution = vi.spyOn(executionsStore, "followExecution").mockImplementation(() => undefined)
+
+        const wrapper = i18nMount(Restart, {
+            locales: en,
+            props: {
+                isReplay: options.isReplay ?? false,
+                execution: baseExecution,
+            },
+            global: {
+                ...(options.errorHandler ? {config: {errorHandler: options.errorHandler}} : {}),
+                stubs: {KsDialog: {template: "<div><slot /><slot name='footer' /></div>"}},
+            },
+        })
+        mounted.push(wrapper)
+
+        return {wrapper, executionsStore, reload, locationMock, followExecution}
+    }
+
+    it("refreshes the execution in store, clears stale execution-scoped state, and re-follows SSE without reloading on restart", async () => {
+        const {wrapper, executionsStore, reload, followExecution} = setupRestartMount()
+        const restartedExecution = {...baseExecution, state: {current: "RESTARTED"}}
+        const currentFlow = {id: "flow1", namespace: "tests", revision: 1} as never
+        executionsStore.execution = baseExecution as never
+        executionsStore.flow = currentFlow
+        executionsStore.logs = [{message: "old failure log"}] as never
+        executionsStore.flowGraph = {nodes: [], edges: [], clusters: []} as never
+        executionsStore.subflowsExecutions = {sub: {id: "sub-exec"} as never}
+        executionsStore.scopedIterations = {loop: {id: "iter-exec"} as never}
+        executionsStore.taskRunSelections.set("task-1", "tr-old")
+        executionsStore.restartExecution = vi.fn().mockResolvedValue(restartedExecution) as typeof executionsStore.restartExecution
+
+        await wrapper.get("button").trigger("click")
+        await wrapper.get("[data-test='restart-execute']").trigger("click")
+        await flushPromises()
+
+        expect(reload).not.toHaveBeenCalled()
+        expect(routerPush).not.toHaveBeenCalled()
+        expect(executionsStore.execution).toEqual(restartedExecution)
+        expect(executionsStore.flow).toEqual(currentFlow)
+        expect(executionsStore.logs).toEqual([])
+        expect(executionsStore.flowGraph).toBeUndefined()
+        expect(executionsStore.subflowsExecutions).toEqual({})
+        expect(executionsStore.scopedIterations).toEqual({})
+        expect(executionsStore.taskRunSelections.size).toBe(0)
+        expect(followExecution).toHaveBeenCalledWith({id: "exec1"}, expect.any(Function))
+        expect(toastSuccess).toHaveBeenCalledOnce()
+    })
+
+    it("navigates with router.push instead of assigning window.location.href on replay", async () => {
+        const {wrapper, executionsStore, locationMock, followExecution} = setupRestartMount({isReplay: true})
+        executionsStore.replayExecution = vi.fn().mockResolvedValue({
+            id: "replayed-id",
+            namespace: "tests",
+            flowId: "flow1",
+            state: {current: "CREATED"},
+        }) as typeof executionsStore.replayExecution
+
+        await wrapper.get("button").trigger("click")
+        await flushPromises()
+        await wrapper.get("[data-test='replay-confirm']").trigger("click")
+        await flushPromises()
+
+        expect(locationMock.href).toBe("http://localhost/executions/tests/flow1/exec1/gantt")
+        expect(routerPush).toHaveBeenCalledWith({
+            name: "executions/update",
+            params: {
+                namespace: "tests",
+                flowId: "flow1",
+                id: "replayed-id",
+                tenant: "main",
+            },
+        })
+        expect(followExecution).not.toHaveBeenCalled()
+        expect(toastSuccess).toHaveBeenCalledOnce()
+    })
+
+    it("does not navigate, follow, or mutate execution state when the API call fails", async () => {
+        const capturedErrors: unknown[] = []
+        const {wrapper, executionsStore, reload, followExecution} = setupRestartMount({
+            errorHandler: (err) => capturedErrors.push(err),
+        })
+        executionsStore.execution = baseExecution as never
+        executionsStore.logs = [{message: "old failure log"}] as never
+        executionsStore.flowGraph = {nodes: [], edges: [], clusters: []} as never
+        executionsStore.restartExecution = vi.fn().mockRejectedValue(new Error("boom")) as typeof executionsStore.restartExecution
+
+        await wrapper.get("button").trigger("click")
+        await wrapper.get("[data-test='restart-execute']").trigger("click")
+        await flushPromises()
+
+        expect(capturedErrors).toHaveLength(1)
+        expect(reload).not.toHaveBeenCalled()
+        expect(routerPush).not.toHaveBeenCalled()
+        expect(followExecution).not.toHaveBeenCalled()
+        expect(toastSuccess).not.toHaveBeenCalled()
+        expect(executionsStore.execution).toEqual(baseExecution)
+        expect(executionsStore.logs).toEqual([{message: "old failure log"}])
+        expect(executionsStore.flowGraph).toBeDefined()
+        expect(wrapper.get("button").attributes("disabled")).toBeUndefined()
+    })
+
+    it("still updates the store and re-follows SSE if unmounted while a restart request is in flight", async () => {
+        let resolveRestart!: (value: unknown) => void
+        const {wrapper, executionsStore, followExecution} = setupRestartMount()
+        const restartedExecution = {...baseExecution, state: {current: "RESTARTED"}}
+        executionsStore.execution = baseExecution as never
+        executionsStore.restartExecution = vi.fn(() => new Promise((resolve) => {
+            resolveRestart = resolve
+        })) as unknown as typeof executionsStore.restartExecution
+
+        await wrapper.get("button").trigger("click")
+        await wrapper.get("[data-test='restart-execute']").trigger("click")
+        wrapper.unmount()
+
+        resolveRestart(restartedExecution)
+        await flushPromises()
+
+        expect(executionsStore.execution).toEqual(restartedExecution)
+        expect(followExecution).toHaveBeenCalledTimes(1)
+        expect(followExecution).toHaveBeenCalledWith({id: "exec1"}, expect.any(Function))
+        expect(toastSuccess).toHaveBeenCalledOnce()
+    })
+
+    it("still navigates with router.push if unmounted while a replay request is in flight", async () => {
+        let resolveReplay!: (value: unknown) => void
+        const {wrapper, executionsStore} = setupRestartMount({isReplay: true})
+        executionsStore.replayExecution = vi.fn(() => new Promise((resolve) => {
+            resolveReplay = resolve
+        })) as unknown as typeof executionsStore.replayExecution
+
+        await wrapper.get("button").trigger("click")
+        await flushPromises()
+        await wrapper.get("[data-test='replay-confirm']").trigger("click")
+        wrapper.unmount()
+
+        resolveReplay({id: "replayed-id", namespace: "tests", flowId: "flow1", state: {current: "CREATED"}})
+        await flushPromises()
+
+        expect(routerPush).toHaveBeenCalledWith({
+            name: "executions/update",
+            params: {
+                namespace: "tests",
+                flowId: "flow1",
+                id: "replayed-id",
+                tenant: "main",
+            },
+        })
+        expect(toastSuccess).toHaveBeenCalledOnce()
+    })
+
+    it("supports restarting twice in a row on the same execution without reloading", async () => {
+        const {wrapper, executionsStore, reload, followExecution} = setupRestartMount()
+        const restartedOnce = {...baseExecution, state: {current: "RESTARTED"}}
+        const restartedTwice = {...baseExecution, state: {current: "RESTARTED"}}
+        executionsStore.execution = baseExecution as never
+        executionsStore.restartExecution = vi.fn()
+            .mockResolvedValueOnce(restartedOnce)
+            .mockResolvedValueOnce(restartedTwice) as unknown as typeof executionsStore.restartExecution
+
+        await wrapper.get("button").trigger("click")
+        await wrapper.get("[data-test='restart-execute']").trigger("click")
+        await flushPromises()
+
+        await wrapper.setProps({execution: {...baseExecution, state: {current: "FAILED"}}})
+        await wrapper.get("button").trigger("click")
+        await wrapper.get("[data-test='restart-execute']").trigger("click")
+        await flushPromises()
+
+        expect(reload).not.toHaveBeenCalled()
+        expect(executionsStore.restartExecution).toHaveBeenCalledTimes(2)
+        expect(followExecution).toHaveBeenCalledTimes(2)
+        expect(followExecution).toHaveBeenNthCalledWith(1, {id: "exec1"}, expect.any(Function))
+        expect(followExecution).toHaveBeenNthCalledWith(2, {id: "exec1"}, expect.any(Function))
+        expect(executionsStore.execution).toEqual(restartedTwice)
+    })
+
+    it("supports restart, then replay, then restart on the new execution without reloading", async () => {
+        const {wrapper, executionsStore, reload, locationMock, followExecution} = setupRestartMount()
+        const restartedFirst = {...baseExecution, state: {current: "RESTARTED"}}
+        const replayedExecution = {id: "exec2", namespace: "tests", flowId: "flow1", flowRevision: 1, state: {current: "CREATED"}}
+        const restartedSecond = {...replayedExecution, state: {current: "RESTARTED"}}
+        executionsStore.execution = baseExecution as never
+        executionsStore.restartExecution = vi.fn()
+            .mockResolvedValueOnce(restartedFirst)
+            .mockResolvedValueOnce(restartedSecond) as unknown as typeof executionsStore.restartExecution
+        executionsStore.replayExecution = vi.fn().mockResolvedValue(replayedExecution) as typeof executionsStore.replayExecution
+
+        await wrapper.get("button").trigger("click")
+        await wrapper.get("[data-test='restart-execute']").trigger("click")
+        await flushPromises()
+        expect(followExecution).toHaveBeenLastCalledWith({id: "exec1"}, expect.any(Function))
+
+        await wrapper.setProps({isReplay: true, execution: {...baseExecution, state: {current: "FAILED"}}})
+        await wrapper.get("button").trigger("click")
+        await flushPromises()
+        await wrapper.get("[data-test='replay-confirm']").trigger("click")
+        await flushPromises()
+        expect(routerPush).toHaveBeenCalledWith({
+            name: "executions/update",
+            params: {namespace: "tests", flowId: "flow1", id: "exec2", tenant: "main"},
+        })
+
+        await wrapper.setProps({isReplay: false, execution: {...replayedExecution, state: {current: "FAILED"}}})
+        executionsStore.execution = {...replayedExecution, state: {current: "FAILED"}} as never
+        await wrapper.get("button").trigger("click")
+        await wrapper.get("[data-test='restart-execute']").trigger("click")
+        await flushPromises()
+
+        expect(reload).not.toHaveBeenCalled()
+        expect(locationMock.href).toBe("http://localhost/executions/tests/flow1/exec1/gantt")
+        expect(followExecution).toHaveBeenCalledTimes(2)
+        expect(followExecution).toHaveBeenLastCalledWith({id: "exec2"}, expect.any(Function))
+        expect(executionsStore.execution).toEqual(restartedSecond)
+    })
+
+    it("ignores rapid duplicate submissions before dialog unmounts while a restart request is in flight", async () => {
+        let resolveRestart!: (value: unknown) => void
+        const {wrapper, executionsStore} = setupRestartMount()
+        const restartExecution = vi.fn(() => new Promise((resolve) => {
+            resolveRestart = resolve
+        }))
+        executionsStore.restartExecution = restartExecution as unknown as typeof executionsStore.restartExecution
+
+        await wrapper.get("button").trigger("click")
+        const confirmButton = wrapper.get("[data-test='restart-execute']")
+        void confirmButton.trigger("click")
+        await confirmButton.trigger("click")
+
+        expect(wrapper.find("[data-test='restart-execute']").exists()).toBe(false)
+        expect(wrapper.get("button").attributes("disabled")).toBeDefined()
+        expect(restartExecution).toHaveBeenCalledTimes(1)
+
+        resolveRestart({...baseExecution, state: {current: "RESTARTED"}})
+        await flushPromises()
+
+        expect(wrapper.get("button").attributes("disabled")).toBeUndefined()
+        expect(restartExecution).toHaveBeenCalledTimes(1)
     })
 })

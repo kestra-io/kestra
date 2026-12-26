@@ -8,9 +8,10 @@ import {useFlowStore} from "../../stores/flow"
 import ReplayWithOverrides from "./ReplayWithOverrides.vue"
 import type {ExecutionTaskRun} from "./executionTaskRun"
 
-const {taskRunOutputs, replayExecution} = vi.hoisted(() => ({
+const {taskRunOutputs, replayExecution, routerPush} = vi.hoisted(() => ({
     taskRunOutputs: vi.fn(),
     replayExecution: vi.fn(),
+    routerPush: vi.fn(),
 }))
 
 vi.mock("@kestra-io/kestra-sdk/executions", () => ({replayExecution}))
@@ -18,7 +19,7 @@ vi.mock("@kestra-io/kestra-sdk/outputs", () => ({taskRunOutputs}))
 
 vi.mock("vue-router", async (importOriginal) => ({
     ...await importOriginal<typeof import("vue-router")>(),
-    useRouter: () => ({resolve: vi.fn(() => ({href: ""})), currentRoute: {value: {params: {}}}}),
+    useRouter: () => ({push: routerPush, resolve: vi.fn(() => ({href: ""})), currentRoute: {value: {params: {tenant: "main"}}}}),
 }))
 
 vi.mock("../../utils/toast", () => {
@@ -48,8 +49,9 @@ const flow = {
     ],
 }
 
-async function openDialog() {
-    Object.defineProperty(window, "location", {value: {href: ""}, writable: true})
+async function openDialog(config: {errorHandler?: (err: unknown) => void} = {}) {
+    routerPush.mockClear()
+    Object.defineProperty(window, "location", {value: {href: "http://localhost/executions/company.stores/inventory_batch/exec1/gantt"}, configurable: true, writable: true})
     setActivePinia(routedPinia())
     const flowStore = useFlowStore()
     flowStore.loadFlow = vi.fn().mockResolvedValue(flow) as typeof flowStore.loadFlow
@@ -64,6 +66,7 @@ async function openDialog() {
             attemptIndex: 0,
         },
         global: {
+            ...(config.errorHandler ? {config: {errorHandler: config.errorHandler}} : {}),
             stubs: {
                 KsDropdownItem: {template: "<button><slot /></button>"},
                 KsDialog: {template: "<div><slot /><slot name='footer' /></div>"},
@@ -87,18 +90,42 @@ describe("ReplayWithOverrides", () => {
         expect((wrapper.find("input[aria-label='outputs.fetch_store.values.store_code']").element as HTMLInputElement).value).toBe("KR-0412 ")
     })
 
-    it("replays with the whole outputs of the task run, the changed value replaced", async () => {
+    it("replays with the whole outputs of the task run, the changed value replaced, and navigates with router.push", async () => {
         const {wrapper} = await openDialog()
         expect(wrapper.find("[data-test='replay-confirm']").attributes("disabled")).toBeDefined()
 
         await wrapper.find("input[aria-label='outputs.fetch_store.values.store_code']").setValue("KR-0412")
         await wrapper.find("[data-test='replay-confirm']").trigger("click")
+        await flushPromises()
 
         expect(replayExecution).toHaveBeenCalledWith({
             executionId: "exec1",
             taskRunId: "tr-save",
             outputs: {"tr-fetch": {values: {store_code: "KR-0412", qty_delta: -12}}},
         })
+        expect(window.location.href).toBe("http://localhost/executions/company.stores/inventory_batch/exec1/gantt")
+        expect(routerPush).toHaveBeenCalledWith({
+            name: "executions/update",
+            params: {
+                namespace: "company.stores",
+                flowId: "inventory_batch",
+                id: "replayed",
+                tenant: "main",
+            },
+        })
+    })
+
+    it("does not navigate when the replay request fails", async () => {
+        const capturedErrors: unknown[] = []
+        const {wrapper} = await openDialog({errorHandler: (err) => capturedErrors.push(err)})
+        replayExecution.mockRejectedValueOnce(new Error("boom"))
+
+        await wrapper.find("input[aria-label='outputs.fetch_store.values.store_code']").setValue("KR-0412")
+        await wrapper.find("[data-test='replay-confirm']").trigger("click")
+        await flushPromises()
+
+        expect(capturedErrors).toHaveLength(1)
+        expect(routerPush).not.toHaveBeenCalled()
     })
 
     it("blocks the replay while a value does not match the type of the current one", async () => {

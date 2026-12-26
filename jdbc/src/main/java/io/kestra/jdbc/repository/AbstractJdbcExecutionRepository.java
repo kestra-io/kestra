@@ -64,7 +64,8 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
         Executions.Fields.LABELS, "labels",
         Executions.Fields.START_DATE, "start_date",
         Executions.Fields.END_DATE, "end_date",
-        Executions.Fields.TRIGGER_EXECUTION_ID, "trigger_execution_id"
+        Executions.Fields.TRIGGER_EXECUTION_ID, "trigger_execution_id",
+        Executions.Fields.PARENT_ID, "parent_id"
     );
 
     @Override

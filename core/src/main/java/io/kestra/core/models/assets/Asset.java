@@ -306,6 +306,7 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     @Override
     public Asset toDeleted() {
         this.deleted = true;
+        this.updated = Instant.now();
         return this;
     }
 

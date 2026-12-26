@@ -98,6 +98,18 @@ class AssetTest {
     }
 
     @Test
+    void shouldStampTheDeletionTimeWhenDeleting() {
+        Instant createdAt = Instant.now().minus(3, ChronoUnit.DAYS);
+        Custom asset = Custom.builder().namespace("io.kestra").id("my-asset").type("EC2").created(createdAt).updated(createdAt).build();
+
+        Asset deleted = asset.toDeleted();
+
+        assertThat(deleted.isDeleted()).isTrue();
+        assertThat(deleted.getCreated()).isEqualTo(createdAt);
+        assertThat(deleted.getUpdated()).isAfter(createdAt);
+    }
+
+    @Test
     void shouldKeepIncomingTypeWhenThereIsNoPreviousAsset() {
         // Given
         Custom incoming = Custom.builder().namespace("io.kestra").id("my-asset").type("EC2").build();

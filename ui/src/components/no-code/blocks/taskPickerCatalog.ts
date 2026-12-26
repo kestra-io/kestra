@@ -127,12 +127,22 @@ function qualifyAmbiguousLabels(entries: (PickerEntry & {subGroup: string})[]): 
 export function filterPickerEntries(entries: PickerEntry[], search: string): PickerEntry[] {
     const needle = search.trim().toLowerCase()
     if (!needle) return entries
-    return entries.filter(
-        entry =>
-            entry.label.toLowerCase().includes(needle) ||
-            entry.fqcn.toLowerCase().includes(needle) ||
-            entry.group.toLowerCase().includes(needle),
-    )
+    return entries
+        .filter(
+            entry =>
+                entry.label.toLowerCase().includes(needle) ||
+                entry.fqcn.toLowerCase().includes(needle) ||
+                entry.group.toLowerCase().includes(needle),
+        )
+        .sort((a, b) => pickerMatchRank(a, needle) - pickerMatchRank(b, needle))
+}
+
+function pickerMatchRank(entry: PickerEntry, needle: string): number {
+    const name = entry.name.toLowerCase()
+    const label = entry.label.toLowerCase()
+    if (name === needle || label === needle) return 0
+    if (name.startsWith(needle) || label.startsWith(needle)) return 1
+    return 2
 }
 
 export function groupPickerEntriesByApp(entries: PickerEntry[]): PickerAppGroup[] {

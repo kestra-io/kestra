@@ -57,7 +57,7 @@
             :pageSize="currentSize"
             @page-changed="onPageChanged"
             @sort-change="({prop, order}: {prop: string | null; order: string | null}) => { if (!props.embed) router.push({query: {...route.query, sort: `${prop}:${order === 'ascending' ? 'asc' : 'desc'}`}}) }"
-            @row-dblclick="(row: Execution) => router.push({name: dblClickRouteName, params: executionParams(row)})"
+            @row-dblclick="(row: Execution) => { if (!openRow) router.push({name: dblClickRouteName, params: executionParams(row)}) }"
             @row-click="onRowClick"
             :mobileColumns="mobileColumns"
             :selectionMapper="selectionMapper"
@@ -96,6 +96,7 @@
                         />
                     </template>
                 </KSFilter>
+                <slot name="afterFilter" />
             </template>
 
             <template v-if="showStatChart('counts')" #top>
@@ -218,6 +219,7 @@
             </template>
 
             <KsTableColumn
+                v-if="!hidden?.includes('id')"
                 prop="id"
                 sortable="custom"
                 :sortOrders="['ascending', 'descending']"
@@ -226,6 +228,7 @@
                 <template #default="scope">
                     <RouterLink
                         data-test="executions-update-link"
+                        :data-value="scope.row?.id"
                         :to="{
                             name: 'executions/update',
                             params: {
@@ -254,7 +257,9 @@
             >
                 <template #default="scope">
                     <template v-if="col.prop === 'state.startDate'">
-                        <KsDateAgo :inverted="!isMobile" :date="scope.row?.state?.startDate" />
+                        <span data-test="executions-start-date">
+                            <KsDateAgo :inverted="!isMobile && !relativeDates" :date="scope.row?.state?.startDate" />
+                        </span>
                     </template>
                     <template v-else-if="col.prop === 'state.endDate'">
                         <KsDateAgo :inverted="true" :date="scope.row?.state?.endDate" />
@@ -319,10 +324,8 @@
                     </template>
                     <template v-else-if="col.prop === 'taskRunList.taskId'">
                         <code class="code-text">
-                            {{ scope.row?.taskRunList?.slice(-1)[0]?.taskId }}
-                            {{
-                                scope.row?.taskRunList?.slice(-1)[0]?.attempts?.length > 1 ? `(${scope.row?.taskRunList?.slice(-1)[0]?.attempts?.length})` : ""
-                            }}
+                            {{ scope.row?.lastTaskRun?.taskId }}
+                            {{ scope.row?.lastTaskRun?.attempts > 1 ? `(${scope.row.lastTaskRun.attempts})` : "" }}
                         </code>
                     </template>
                     <template v-else-if="col.prop === 'trigger'">
@@ -365,7 +368,7 @@
 
         <template #default>
             <i18n-t keypath="bulk change state" tag="p" scope="global">
-                <template #executionCount><code>{{ bulkActionCount }}</code></template>
+                <template #executionCount><code data-test="executions-bulk-count">{{ bulkActionCount }}</code></template>
             </i18n-t>
 
             <KsSelect
@@ -409,7 +412,7 @@
 
         <template #default>
             <i18n-t keypath="unqueue title multiple" tag="p" scope="global">
-                <template #count><code>{{ bulkActionCount }}</code></template>
+                <template #count><code data-test="executions-bulk-count">{{ bulkActionCount }}</code></template>
             </i18n-t>
             <p>{{ $t("unqueue multiple note") }}</p>
 
@@ -454,7 +457,7 @@
 
         <template #default>
             <i18n-t keypath="bulk replay" tag="p" scope="global">
-                <template #executionCount><code>{{ bulkActionCount }}</code></template>
+                <template #executionCount><code data-test="executions-bulk-count">{{ bulkActionCount }}</code></template>
             </i18n-t>
         </template>
 
@@ -482,7 +485,7 @@
 
         <template #default>
             <i18n-t keypath="bulk restart" tag="p" scope="global">
-                <template #executionCount><code>{{ bulkActionCount }}</code></template>
+                <template #executionCount><code data-test="executions-bulk-count">{{ bulkActionCount }}</code></template>
             </i18n-t>
         </template>
 
@@ -534,7 +537,7 @@
     import ChartLineVariant from "vue-material-design-icons/ChartLineVariant.vue"
     import Counter from "vue-material-design-icons/Counter.vue"
 
-    import {KsId, type KsBreadcrumbItem} from "@kestra-io/design-system"
+    import {KsId, type KsBreadcrumbItem, type KsDataTableMobileColumns} from "@kestra-io/design-system"
     import {State} from "@kestra-io/design-system"
     import {KsExecutionStatus} from "@kestra-io/design-system"
     import Labels from "../layout/Labels.vue"
@@ -564,6 +567,7 @@
     import {useExecutionsQueryScope} from "../../composables/useExecutionsQueryScope"
     import {hasInvalidLabelKeys, type ExecutionLabelInput} from "../../utils/executionLabels"
     import {useToast} from "../../utils/toast"
+    import {operationExecutionsRoute} from "../../utils/notificationRoute"
     import {storageKeys} from "../../utils/constants"
     import {usePageSize} from "../../composables/usePageSize"
     import * as Utils from "../../utils/utils"
@@ -617,6 +621,11 @@
         columnsStorageKey?: string | undefined;
         defaultColumns?: string[];
         childFilter?: "MAIN" | "CHILD";
+        /** Replaces opening the execution: a plain click on a row calls it, at every width. */
+        openRow?: (row: Execution) => void;
+        mobileColumns?: KsDataTableMobileColumns;
+        /** Shows the start date as time elapsed at every width, the exact date staying in its tooltip. */
+        relativeDates?: boolean;
     }>(), {
         embed: false,
         filter: true,
@@ -638,6 +647,9 @@
         columnsStorageKey: undefined,
         defaultColumns: () => [],
         childFilter: undefined,
+        openRow: undefined,
+        mobileColumns: undefined,
+        relativeDates: false,
     })
 
     const emit = defineEmits<{
@@ -733,6 +745,7 @@
         },
         {
             label: t("task id"),
+            // Reads `lastTaskRun`; the prop is kept as-is because it is the key persisted in the user's column preferences.
             prop: "taskRunList.taskId",
             default: false,
             description: t("filter.table_column.executions.task-id"),
@@ -758,10 +771,17 @@
             : storageKeys.DISPLAY_EXECUTIONS_COLUMNS),
     )
 
-    const allColumns = computed(() => [
-        ...optionalColumns.value,
-        ...getExtraColumns(route.name as string).map(col => ({...col, label: t(col.label)})),
-    ])
+    const allColumns = computed(() => {
+        const columns = [
+            ...optionalColumns.value,
+            ...getExtraColumns(route.name as string).map(col => ({...col, label: t(col.label)})),
+        ]
+        const rank = (prop: string) => {
+            const index = props.defaultColumns.indexOf(prop)
+            return index === -1 ? props.defaultColumns.length : index
+        }
+        return columns.sort((a, b) => rank(a.prop) - rank(b.prop))
+    })
 
     const {visibleColumns: displayColumns, orderedVisibleColumns, updateVisibleColumns: updateDisplayColumns} = useTableColumns({
         columns: allColumns.value,
@@ -781,10 +801,11 @@
     const isMobile = useIsMobile()
 
     const mobileColumns = computed(() => {
-        const shown = new Set(["id", ...visibleColumns.value.map((column) => column.prop)])
+        if (props.mobileColumns) return props.mobileColumns
+        const shown = new Set([...(props.hidden?.includes("id") ? [] : ["id"]), ...visibleColumns.value.map((column) => column.prop)])
         const inFlow = routeFamily(route.name) === "flows/update"
         const pick = (prop: string) => shown.has(prop) && !(inFlow && (prop === "flowId" || prop === "namespace")) ? prop : undefined
-        const title = pick("flowId") ?? "id"
+        const title = pick("flowId") ?? pick("id") ?? visibleColumns.value[0]?.prop ?? "id"
         return {
             leading: pick("state.current"),
             title,
@@ -795,7 +816,9 @@
     })
 
     const onRowClick = (row: Execution, column: {type?: string} | null | undefined, event: Event) => {
-        if (isMobile.value && isPlainRowActivation(column, event)) router.push({name: dblClickRouteName.value, params: executionParams(row)})
+        if (!isPlainRowActivation(column, event)) return
+        if (props.openRow) props.openRow(row)
+        else if (isMobile.value) router.push({name: dblClickRouteName.value, params: executionParams(row)})
     }
 
     const isColumnSortable = (prop: string) => {
@@ -1146,6 +1169,13 @@
         return 0
     }
 
+    const reportBulkSuccess = (message: string, response: ApiAsyncOperationResponse | BulkResponse) => {
+        const operationId = "operationId" in response ? response.operationId : undefined
+        toast.success(message, undefined, operationId ? {
+            action: {label: t("view executions"), onClick: () => router.push(operationExecutionsRoute(operationId))},
+        } : undefined)
+    }
+
     type BulkActionFn = (options: Record<string, unknown>) => Promise<ApiAsyncOperationResponse | BulkResponse>
 
     const genericConfirmCallback = (queryAction: string, byIdAction: string, success: string, params?: Record<string, unknown>) => {
@@ -1180,9 +1210,15 @@
                 ...params,
             }),
             byIds: () => actionMap[byIdAction]({executionsId: selection.value, ...actionOptions.value, ...params}),
-            success: (response) => {
+            report: (response) => {
                 const count = affectedCount(response)
-                return t(success, {executionCount: count}, count)
+                const message = t(success, {executionCount: count}, count)
+                // Deleted executions can no longer be listed.
+                if (queryAction === "queryDeleteExecution") {
+                    toast.success(message)
+                } else {
+                    reportBulkSuccess(message, response)
+                }
             },
         })
     }
@@ -1322,7 +1358,7 @@
                 executionsId: selection.value,
                 executionLabels: filtered.labels,
             }),
-            success: (response) => t("Set labels done", {executionCount: affectedCount(response)}),
+            report: (response) => reportBulkSuccess(t("Set labels done", {executionCount: affectedCount(response)}), response),
         }),
         )
         isOpenLabelsModal.value = false

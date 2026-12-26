@@ -27,6 +27,13 @@ public class Services {
     }
 
     /**
+     * Whether the current process is a separate worker, where {@link #additionalService(Class)} is not available.
+     */
+    public boolean isWorker() {
+        return isWorker;
+    }
+
+    /**
      * Provides access to the {@link TracerFactory} bean.
      */
     public TracerFactory tracerFactory() {

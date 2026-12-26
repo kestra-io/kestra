@@ -549,6 +549,7 @@ class ExecutionCommandMessageHandlerTest {
         var updated = lockedExecution("exec-1", State.Type.RESTARTED);
         var flow = mock(FlowWithSource.class);
         stubLock(existing, flow);
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(true);
         var command = Restart.from(existing, 3).withOperationId("op");
         when(executionService.restart(existing, flow, 3, true)).thenReturn(updated);
 
@@ -561,11 +562,41 @@ class ExecutionCommandMessageHandlerTest {
     }
 
     @Test
+    void shouldEmitFailedOutcomeWhenRestartingAnExecutionOfADeletedFlow() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.FAILED);
+        stubLock(existing, mock(FlowWithSource.class));
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(false);
+        var command = Restart.from(existing, null).withOperationId("op");
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(executionService, never()).restart(any(), any(), any(), anyBoolean());
+        verify(asyncOperationService).emitProcessedIfAsync(command, "tenant", "exec-1", Outcome.FAILED, "Flow 'ns.flow-id' was not found.");
+    }
+
+    @Test
+    void shouldEmitFailedOutcomeWhenRestartingAnExecutionOfADisabledFlow() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.FAILED);
+        stubLock(existing, mock(FlowWithSource.class));
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(true);
+        when(flowService.isDisabled("tenant", "ns", "flow-id", Optional.empty())).thenReturn(true);
+        var command = Restart.from(existing, null).withOperationId("op");
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(executionService, never()).restart(any(), any(), any(), anyBoolean());
+        verify(asyncOperationService).emitProcessedIfAsync(command, "tenant", "exec-1", Outcome.FAILED, "Flow 'ns.flow-id' is disabled.");
+    }
+
+    @Test
     void shouldEmitFailedOutcomeWhenRestartIsBlockedByFailedChecks() throws Exception {
         var existing = lockedExecution("exec-1", State.Type.FAILED);
         var flow = mock(FlowWithSource.class);
         stubLock(existing, flow);
         var command = Restart.from(existing, null).withOperationId("op");
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(true);
         when(flowService.getFailedChecks(eq(flow), any()))
             .thenReturn(List.of(Check.builder().when("{{ false }}").message("The size can't be more than 100").behavior(Check.Behavior.FAIL_EXECUTION).build()));
 
@@ -669,6 +700,7 @@ class ExecutionCommandMessageHandlerTest {
         var flow = mock(FlowWithSource.class);
         stubLock(existing, flow);
         var command = ChangeTaskRunState.from(existing, "taskrun-1", State.Type.SUCCESS).withOperationId("op");
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(true);
         when(executionService.changeTaskRunState(existing, flow, "taskrun-1", State.Type.SUCCESS)).thenReturn(updated);
 
         Optional<ExecutorContext> result = handler.handle(command);
@@ -708,6 +740,35 @@ class ExecutionCommandMessageHandlerTest {
 
         assertThat(result).isEmpty();
         verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.FAILED), contains("not submitted"));
+    }
+
+    @Test
+    void shouldEmitFailedOutcomeWhenChangingATaskRunStateOfADeletedFlow() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.FAILED);
+        stubLock(existing, mock(FlowWithSource.class));
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(false);
+        var command = ChangeTaskRunState.from(existing, "taskrun-1", State.Type.SUCCESS).withOperationId("op");
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(executionService, never()).changeTaskRunState(any(), any(), any(), any());
+        verify(asyncOperationService).emitProcessedIfAsync(command, "tenant", "exec-1", Outcome.FAILED, "Flow 'ns.flow-id' was not found.");
+    }
+
+    @Test
+    void shouldEmitFailedOutcomeWhenChangingATaskRunStateOfADisabledFlow() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.FAILED);
+        stubLock(existing, mock(FlowWithSource.class));
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(true);
+        when(flowService.isDisabled("tenant", "ns", "flow-id", Optional.empty())).thenReturn(true);
+        var command = ChangeTaskRunState.from(existing, "taskrun-1", State.Type.SUCCESS).withOperationId("op");
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(executionService, never()).changeTaskRunState(any(), any(), any(), any());
+        verify(asyncOperationService).emitProcessedIfAsync(command, "tenant", "exec-1", Outcome.FAILED, "Flow 'ns.flow-id' is disabled.");
     }
 
     @Test

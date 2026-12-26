@@ -133,6 +133,7 @@
     "playground actions": "Actions du Playground",
     "bulk actions": "Actions en masse",
     "view metrics": "Voir les métriques",
+    "view executions": "Voir les exécutions",
     "remove this item": "Supprimer cet élément",
     "add label": "Ajouter un label",
     "remove label": "Supprimer le label",
@@ -321,7 +322,7 @@
     "healthcheck date": "Date du HealthCheck",
     "last execution status": "Statut de la dernière exécution",
     "jump to": "Aller à",
-    "jump to...": "Aller à...",
+    "jump to...": "Aller à",
     "global_search": {
       "open_flow": "Ouvrir le flow",
       "flow_executions": "Exécutions du flow",
@@ -558,14 +559,13 @@
       "comment required": "Un commentaire est requis pour cette décision.",
       "inputs invalid": "Certains inputs sont invalides : {errors}",
       "review done": "Votre avis a été enregistré",
+      "deadline": "Date limite",
+      "not reviewer": "Vous ne pouvez ni approuver ni refuser cette demande.",
       "reviewed": {
-        "title": "Demande d'approbation de l'exécution {id}",
         "explanation": "Cette demande d'approbation n'attend plus de révision.",
         "decision": "Décision",
-        "by": "Décidé par",
-        "on": "Décidé le",
-        "cancelled by": "Annulé par",
-        "cancelled on": "Annulé le",
+        "by": "Décidé par {name}",
+        "cancelled by": "Annulé par {name}",
         "decisions": {
           "approved": "Approuvé",
           "denied": "Refusé",
@@ -578,8 +578,7 @@
       "cancel confirm": "Voulez-vous vraiment annuler la demande d'approbation de l'exécution {id} ? Aucune branche de décision ne sera exécutée.",
       "cancel done": "La demande d'approbation a été annulée",
       "banner": {
-        "pausing": "Cette exécution est en pause. La demande d'approbation pourra être examinée dès que toutes les tâches onWait seront terminées.",
-        "paused": "Cette exécution est en attente d'une révision. Approuvez-la ou refusez-la pour continuer."
+        "pausing": "Cette exécution est en pause. La demande d'approbation pourra être examinée dès que toutes les tâches onWait seront terminées."
       }
     },
     "resume from breakpoint done": "L'exécution est reprise depuis le point d'arrêt",
@@ -634,8 +633,8 @@
       "graph-orientation": "Orientation du graph",
       "zoom-in": "Zoomer",
       "zoom-out": "Dézoomer",
-      "zoom-reset": "Zoom par défaut",
       "zoom-fit": "Voir tout",
+      "minimap": "Aperçu de l'ensemble du graphe. Cliquez ou faites glisser pour déplacer la vue.",
       "invalid": "Erreur de graphe",
       "invalid_description": "Une erreur s'est produite lors du chargement du graphique. Veuillez vérifier le code source pour les erreurs.",
       "load_error": "Impossible de charger le graphe de topologie. Veuillez réessayer.",
@@ -768,6 +767,13 @@
     "task runs duration (in minutes)": "Durée totale des exécutions de Task (en minutes)",
     "since {date}": "depuis le {date}",
     "usage period": "Période d'utilisation",
+    "usage tasks": "Définitions de Task",
+    "usage task runners": "Définitions du Task runner",
+    "usage hint namespaces": "y compris les namespaces parents",
+    "usage hint flows": "hors tutoriels",
+    "usage hint tasks": "défini sur plusieurs flows",
+    "usage hint task runners": "défini sur plusieurs flows",
+    "usage hint triggers": "défini sur plusieurs flows",
     "email": "E-mail",
     "password": "Mot de passe",
     "confirm password": "Confirmer le mot de passe",
@@ -804,7 +810,7 @@
     "variable_explorer": {
       "task_outputs": "Outputs de la task",
       "title": "Input/Output",
-      "search_placeholder": "Rechercher une Key ou une value...",
+      "search_placeholder": "Rechercher une Key ou une value",
       "tasks_outputs": "Tasks outputs",
       "expression": "Expression",
       "searchable": "Recherchable",
@@ -880,7 +886,7 @@
       "detail": {
         "category": "Type de catégorie",
         "links": "Liens et ressources",
-        "openInEditor": "Ouvrir dans Modifier Flow",
+        "openInEditor": "Ouvrir dans l'éditeur de flow",
         "openInAppsEditor": "Ouvrir dans l'éditeur d'applications",
         "openInDashboardEditor": "Ouvrir dans l'éditeur de tableau de bord"
       },
@@ -917,7 +923,7 @@
       "documentation_sections": "Sections de la documentation",
       "dynamic": "dynamique",
       "filter_all": "Tout",
-      "filter_properties": "Filtrer les propriétés…",
+      "filter_properties": "Filtrer les propriétés",
       "filter_required": "Obligatoire",
       "intro_callout_prefix": "Cliquez sur le ",
       "intro_callout_suffix": " d'un task dans l'éditeur pour ouvrir sa documentation de plugin ici.",
@@ -926,7 +932,7 @@
       "intro_no_matches_sub": "Aucune fonction, filtre ou propriété ne correspond à votre recherche.",
       "intro_no_matches_title": "Aucun résultat pour \"{q}\"",
       "intro_result_count": "{count} résultats",
-      "intro_search_placeholder": "Rechercher dans la référence…",
+      "intro_search_placeholder": "Rechercher dans la référence",
       "intro_start_here": "Par où commencer",
       "intro_step1_cta": "Voir la référence flow",
       "intro_step1_desc_mid": " au sein d'un ",
@@ -965,7 +971,7 @@
       "min_length": "Longueur min",
       "minimum": "Minimum",
       "unit": "Unité",
-      "validation_regexp": "RegExp de validation",
+      "validation_regexp": "Regex de validation",
       "possible_values": "Valeurs possibles",
       "sub_type": "Sous-type",
       "required": "Obligatoire"
@@ -993,7 +999,7 @@
     },
     "triggers_tabs_add": "Ajouter",
     "triggers_tabs_manage": "Gérer",
-    "triggers_add_search_placeholder": "Rechercher des triggers...",
+    "triggers_add_search_placeholder": "Rechercher des triggers",
     "triggers_add_filter_core": "Coeur",
     "triggers_add_filter_realtime": "Temps réel",
     "triggers_add_filter_all": "Tous",
@@ -1190,6 +1196,7 @@
     "delete_all_logs": "Êtes-vous sûr de vouloir supprimer tous les journaux ?",
     "delete_log": "Êtes-vous sûr de vouloir supprimer le log ?",
     "copied": "Copié",
+    "copy_failed": "Impossible de copier dans le presse-papiers. Vérifiez que le navigateur autorise l'accès au presse-papiers et réessayez.",
     "tags": "Tags",
     "disabled flow title": "Ce flow est désactivé",
     "disabled flow desc": "Ce flow est désactivé, veuillez le réactiver pour l'exécuter.",
@@ -1224,15 +1231,15 @@
     "cancel": "Annuler",
     "errorLogs": "Logs d'erreurs",
     "product_tour": "Visite du produit",
-    "executions replayed": "<code>{executionCount}</code> exécution(s) rejouée(s)",
-    "executions state changed": "L'état de <code>{executionCount}</code> exécution(s) a été modifié",
-    "executions resumed": "<code>{executionCount}</code> exécution(s) reprise(s)",
-    "executions paused": "<code>{executionCount}</code> exécution(s) en pause",
-    "executions unqueue": "<code>{executionCount}</code> exécution(s) non mise(s) en file d'attente",
-    "executions force run": "<code>{executionCount}</code> exécution(s) forcée(s)",
-    "executions restarted": "<code>{executionCount}</code> exécution(s) redémarrée(s)",
-    "executions killed": "<code>{executionCount}</code> exécution(s) tuée(s)",
-    "executions deleted": "<code>{executionCount}</code> exécution(s) supprimée(s)",
+    "executions replayed": "{executionCount} exécution(s) rejouée(s)",
+    "executions state changed": "L'état de {executionCount} exécution(s) a été modifié",
+    "executions resumed": "{executionCount} exécution(s) reprise(s)",
+    "executions paused": "{executionCount} exécution(s) en pause",
+    "executions unqueue": "{executionCount} exécution(s) retirée(s) de la file d'attente",
+    "executions force run": "{executionCount} exécution(s) exécutée(s) de force",
+    "executions restarted": "{executionCount} exécution(s) redémarrée(s)",
+    "executions killed": "{executionCount} exécution(s) arrêtée(s)",
+    "executions deleted": "{executionCount} exécution(s) supprimée(s)",
     "execution not found": "L'exécution {executionId} est introuvable.",
     "seeing old revision": "Vous visualisez une ancienne revision : {revision}",
     "export": "Exporter",
@@ -1510,6 +1517,7 @@
         "dataFilters": "Filtre de données",
         "dataFiltersKPI": "Filtre de données KPI",
         "logExporters": "Exportateur de logs",
+        "assetExporters": "Exportateur d'Asset",
         "secrets": "Secret",
         "assets": "Type d'Asset",
         "additionalPlugins": "Plugin additionnel"
@@ -1666,7 +1674,7 @@
         "localization": {
           "label": "Langue et région",
           "fields": {
-            "time_zone": "Fuseau Horaire",
+            "time_zone": "Fuseau horaire",
             "date_format": "Format de Date"
           },
           "descriptions": {
@@ -2304,7 +2312,7 @@
           "week": "semaines"
         }
       },
-      "expression_placeholder": "Votre {field} ici...",
+      "expression_placeholder": "Votre {field} ici",
       "nav": {
         "back": "Retour",
         "breadcrumb_aria": "Chemin du champ",
@@ -2366,6 +2374,7 @@
     "charts": "Graphiques",
     "dataFilters": "Filtres de données",
     "logExporters": "Exportateurs de Logs",
+    "assetExporters": "Exportateurs d'assets",
     "empty": {
       "secrets": {
         "title": "Vous n'avez pas encore de Secrets !",
@@ -2590,7 +2599,7 @@
       },
       "copilot": {
         "title": "Copilot IA",
-        "placeholder": "Dites-moi quoi construire…",
+        "placeholder": "Dites-moi quoi construire",
         "send": "Envoyer",
         "stop": "Arrêter",
         "usage": {
@@ -2770,7 +2779,7 @@
       "clear_history": "Effacer l'historique",
       "context": "Contexte",
       "context_error": "Le contexte de cette exécution n'a pas pu être chargé.",
-      "context_intro": "Tout ce qu'une expression Pebble peut lire à l'endroit où cette exécution s'est arrêtée. Cliquez sur une valeur pour l'évaluer dans le champ d'expression.",
+      "context_intro": "Tout ce qu'une expression Pebble peut lire là où cette exécution s'est arrêtée. Survolez une value pour copier son expression ou la value elle-même.",
       "flow_triggers": {
         "would_start": "Démarrerait {count} Flow | Démarrerait {count} Flows",
         "none_would_start": "Aucun flow ne démarrerait",
@@ -2813,7 +2822,8 @@
         "reuses_last_run": "réutilise la précédente exécution playground",
         "reuses_execution": "réutilise l'exécution {id} ({state})",
         "change": "Modifier",
-        "set": "Définir"
+        "set": "Définir",
+        "edit_inputs": "Modifier les inputs"
       },
       "last_run": {
         "title": "Dernière exécution",
@@ -2832,6 +2842,7 @@
         "picker_hint_no_task": "Les tâches précédant celle que vous exécutez proviennent de l'exécution que vous choisissez.",
         "use": "Utiliser",
         "reusable": "Réutilisable",
+        "none_reusable": "Aucune des exécutions de cette page ne peut être réutilisée.",
         "blocker": {
           "noSource": "Choisissez une exécution pour réutiliser ses données.",
           "stillRunning": "L'exécution {id} n'est pas terminée, ses résultats ne peuvent donc pas encore être réutilisés.",
@@ -2852,6 +2863,7 @@
         "mark_reused": "Réutilisé depuis {id}",
         "mark_failed": "Échoué",
         "mark_running": "En cours d'exécution",
+        "mark_skipped": "Ignoré",
         "group_playground": "Ce playground",
         "group_executions": "Exécutions terminées de ce flow",
         "group_none": "Ou",
@@ -2876,6 +2888,7 @@
         "force": "Arbre",
         "layered": "DAG",
         "system": "Système",
+        "tools": "Outils",
         "last_update": "Dernière mise à jour",
         "status": {
           "fresh": "Nouveau",
@@ -2883,12 +2896,15 @@
           "failed": "Échec",
           "unknown": "Non suivi"
         },
+        "status_filter": "Filtrer par statut",
+        "status_filter_option": "{label} ({count})",
         "kind": {
           "produces": "Produit",
           "consumed_by": "Consommé par",
           "upstream_of": "En amont de",
-          "part_of": "Fait partie de",
-          "related": "Associé"
+          "contains": "Contient",
+          "related": "Associé",
+          "required_by": "Requis par"
         },
         "summary": {
           "fresh": "Tous les {n} assets sont à jour",
@@ -2915,8 +2931,8 @@
       },
       "search": {
         "placeholders": {
-          "default": "Rechercher par flow ou namespace...",
-          "asset": "Rechercher par asset, flow ou namespace..."
+          "default": "Rechercher par flow ou namespace",
+          "asset": "Rechercher par asset, flow ou namespace"
         },
         "namespace": {
           "select": "Sélectionner un namespace",
@@ -2924,6 +2940,9 @@
         },
         "flow": {
           "display": "Inclure les dépendances de flow"
+        },
+        "tool": {
+          "select": "Filtrer par outil"
         },
         "no_results": "Aucun résultat trouvé pour {term}"
       }
@@ -2948,7 +2967,7 @@
     "delete revision confirm": "Êtes-vous sûr de vouloir supprimer la révision {revision} ?",
     "delete revision error": "Erreur lors de la suppression de la révision {revision} avec l'erreur {error}",
     "no_history": "Aucun historique disponible",
-    "export_as": "Exporter en .{format}",
+    "export_as": "Exporter en {format}",
     "publish_and_execute": "Publier et exécuter",
     "publish_and_execute_blocked": "Corrigez les erreurs avant de publier et d'exécuter.",
     "welcome_copilot": {
@@ -3137,7 +3156,7 @@
       "replace_apply_skipped": "{count} flow ignoré ({reasons}) | {count} flows ignorés ({reasons})",
       "replace_apply_success": "{count} flow mis à jour | {count} flows mis à jour",
       "replace_aria": "Remplacer par",
-      "replace_placeholder": "Remplacer…",
+      "replace_placeholder": "Remplacer",
       "replace_preview_failed": "Échec du calcul de l'aperçu du remplacement",
       "replace_scope_hint": "Le remplacement ne s'applique qu'aux flows. Les trois autres types sont en recherche uniquement.",
       "replace_skip_reason": {
@@ -3160,7 +3179,7 @@
       "search_aria": "Rechercher la source du flow",
       "search_failed": "La recherche a échoué",
       "search_in": "Rechercher dans",
-      "search_placeholder": "Rechercher dans le code source des flows, les chemins de fichiers, les clés KV et secrets…",
+      "search_placeholder": "Rechercher dans le code source des flows, les chemins de fichiers, les clés KV et secrets",
       "searching_namespace": "Recherche dans {namespace}",
       "secret_match_notice": "Les valeurs des secrets ne sont jamais lues par la recherche. Seuls les noms de clé sont comparés.",
       "select_all_in_flow": "Sélectionner toutes les correspondances dans {namespace} / {id}",
@@ -3229,7 +3248,7 @@
         "open": "Ouvrir {name}",
         "paste": "Coller",
         "save": "Enregistrer le brouillon",
-        "search_placeholder": "Saisir une commande ou rechercher une task…",
+        "search_placeholder": "Saisir une commande ou rechercher une task",
         "title": "Menu de commandes"
       },
       "configure": "Configurer",
@@ -3241,7 +3260,7 @@
       "declared_outputs": "Outputs déclarés",
       "delete": "Supprimer",
       "depends_on_label": "Dépend de",
-      "depends_on_placeholder": "Sélectionner des tasks…",
+      "depends_on_placeholder": "Sélectionner des tasks",
       "depth_pill": "Profondeur {depth}",
       "drag_reorder": "Faites glisser pour réorganiser",
       "drop_forbidden": "Impossible de déposer ici",
@@ -3249,7 +3268,7 @@
       "empty_add_hint": "ou appuyez sur / pour rechercher des tasks",
       "empty_add_lead": "Cliquez pour ajouter {label}",
       "execution_context": "Contexte d'exécution",
-      "filter_data": "Filtrer les données disponibles…",
+      "filter_data": "Filtrer les données disponibles",
       "flow_inputs": "Inputs du flow",
       "footer": {
         "canvas": "Canevas",
@@ -3298,7 +3317,7 @@
         "remove": "Supprimer {label}",
         "remove_from": "Supprimer {name} de {field}",
         "replace": "Remplacer…",
-        "search_placeholder": "Rechercher…",
+        "search_placeholder": "Rechercher",
         "secret_summary": "{label} depuis Secret",
         "stored_value": "Valeur enregistrée",
         "summary_overflow": "+{count}",
@@ -3316,7 +3335,7 @@
         "title": "Impossible d'enregistrer le flow"
       },
       "schema_default_tooltip": "Valeur par défaut utilisée lorsque le champ n'est pas défini",
-      "search_task_placeholder": "Rechercher ou décrire une tâche…",
+      "search_task_placeholder": "Rechercher ou décrire une tâche",
       "shortcuts": {
         "add_after": "Insérer un bloc après la sélection",
         "add_before": "Insérer un bloc avant la sélection",
@@ -3420,6 +3439,19 @@
       "timeline": "Chronologie"
     },
     "search_in_flow_source": "Rechercher « {query} » dans le code source du flux",
-    "flows_matched_query": "{count} flux avec « {query} » dans l’id ou le namespace. | {count} flux avec « {query} » dans l’id ou le namespace."
+    "flows_matched_query": "{count} flux avec « {query} » dans l’id ou le namespace. | {count} flux avec « {query} » dans l’id ou le namespace.",
+    "subflowPanel": {
+      "emptyTitle": "Aucun subflow ouvert",
+      "emptyDescription": "Fais un Cmd/Ctrl+clic sur l'ID d'un subflow dans le code, ou utilise Ouvrir sur un nœud de subflow dans la topologie, pour lire sa définition ici.",
+      "pinned": "Épinglé · rev {revision}",
+      "latest": "Dernier",
+      "latestRevision": "Dernière · rév {revision}",
+      "copyFlowId": "Copier l'ID du flow",
+      "forbiddenTitle": "Vous n'avez pas la permission de lire ce Flow.",
+      "notFoundTitle": "Ce Flow n'existe pas.",
+      "revisionNotFoundTitle": "La révision {revision} de ce Flow n'existe pas.",
+      "closeTab": "Fermer l'onglet",
+      "errorTitle": "Le Flow n'a pas pu être chargé."
+    }
   }
 }

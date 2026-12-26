@@ -1,7 +1,6 @@
 import {describe, expect, it, vi} from "vitest"
 import {mount} from "@vue/test-utils"
 import {defineComponent} from "vue"
-import "../../utils/global"
 import TaskRunLoopProgress from "./TaskRunLoopProgress.vue"
 import {State} from "@kestra-io/design-system"
 

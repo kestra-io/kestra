@@ -144,7 +144,10 @@ describe("violatedKeys", () => {
 
 type Selection = {anchor: number; head: number}
 type UserChange = {offset: number; length: number; text: string}
-type PaintedDecoration = {range: {startLineNumber: number; endLineNumber: number}}
+type PaintedDecoration = {
+    range: {startLineNumber: number; endLineNumber: number}
+    options?: {hoverMessage?: {value: string; supportThemeIcons?: boolean}}
+}
 type RangeEdit = {
     range: {startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number}
     text: string
@@ -270,6 +273,7 @@ function editorDouble(initial: string) {
         selections: () => selections,
         decorationCount: () => painted.length,
         decoratedLines: () => painted.map((decoration) => decoration.range.startLineNumber),
+        hoverMessages: () => painted.map((decoration) => decoration.options?.hoverMessage),
         undoDepth: () => undoStack.length,
         attachCount: () => registrations,
         select(next: Selection[]) {
@@ -550,6 +554,19 @@ describe("useReadOnlyYamlKeys", () => {
         guard(double, false)
 
         expect(double.decorationCount()).toBe(0)
+    })
+
+    it("opens the hover message with the lock icon KsEditor keys its plain notice style on", () => {
+        const double = editorDouble(FLOW)
+        withComposable(() => useReadOnlyYamlKeys({
+            editor: ref(double.editor) as unknown as ReadOnlyYamlKeysOptions["editor"],
+            expected: ref({id: "my_flow", namespace: "company.team"}),
+            enabled: computed(() => true),
+            hoverMessage: ref("`id` is locked."),
+        }))
+
+        const notice = {value: "$(lock) `id` is locked.", supportThemeIcons: true}
+        expect(double.hoverMessages()).toEqual([notice, notice])
     })
 
     it("repaints the locked lines after refusing a line join", () => {

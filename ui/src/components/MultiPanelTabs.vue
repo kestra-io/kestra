@@ -10,6 +10,7 @@
         <template v-else>
             <KsSplitterPanel
                 v-for="{panel, panelIndex} in renderedPanels"
+                data-test="multi-panel"
                 min="10%"
                 :key="`${panelIndex}:${maximizedPanelIndex === panelIndex}`"
                 :size="panelSizes[panelIndex] ?? panel.size"
@@ -89,13 +90,13 @@
                                 @dragleave.prevent
                                 :data-tab-id="tab.uid"
                                 @click="handleTabClick(panelIndex, panel, tab)"
-                                @mouseup="middleMouseClose($event, panelIndex, tab)"
+                                @mouseup="middleMouseClose($event, tab)"
                             >
                                 <component :is="tab.button.icon" class="tab-icon" />
                                 <span class="tab-title">{{ tab.button.label }}</span>
                                 <CircleMediumIcon v-if="tab.dirty" class="dirty-icon" data-test="tab-dirty" />
                                 <CloseIcon
-                                    @click.stop="destroyTab(panelIndex, tab)"
+                                    @click.stop="destroyTab(tab)"
                                     class="tab-icon close-icon"
                                     :title="$t('close')"
                                     data-test="tab-close"
@@ -107,26 +108,25 @@
                         </template>
                     </div>
                     <div class="buttons-container">
-                        <button
-                            type="button"
+                        <KsIconButton
                             class="maximize_panel"
                             :title="maximizedPanelIndex === panelIndex ? $t('multi_panel_editor.exit_fullscreen') : $t('multi_panel_editor.fullscreen')"
-                            :aria-label="maximizedPanelIndex === panelIndex ? $t('multi_panel_editor.exit_fullscreen') : $t('multi_panel_editor.fullscreen')"
+                            :ariaLabel="maximizedPanelIndex === panelIndex ? $t('multi_panel_editor.exit_fullscreen') : $t('multi_panel_editor.fullscreen')"
                             :aria-pressed="maximizedPanelIndex === panelIndex"
                             data-test="panel-maximize"
                             @click="toggleMaximize(panelIndex)"
                         >
                             <FullscreenExit v-if="maximizedPanelIndex === panelIndex" />
                             <Fullscreen v-else />
-                        </button>
-                        <button
+                        </KsIconButton>
+                        <KsIconButton
                             v-if="panel.tabs.filter(t => !t.potential).length > 1"
-                            @click="splitPanel(panelIndex)"
                             class="split_right"
                             :disabled="!canAddPanel"
                             :title="canAddPanel ? $t('multi_panel_editor.split_panel') : $t('multi_panel_editor.split_panel_no_room')"
-                            :aria-label="$t('multi_panel_editor.split_panel')"
+                            :ariaLabel="$t('multi_panel_editor.split_panel')"
                             data-test="panel-split"
+                            @click="splitPanel(panelIndex)"
                         >
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <path
@@ -136,7 +136,7 @@
                                     fill="currentColor"
                                 />
                             </svg>
-                        </button>
+                        </KsIconButton>
 
                         <KsDropdown data-test="multi-panel-tabs-move-right-dropdown" trigger="click" placement="bottom-end">
                             <KsButton data-test="multi-panel-tabs-panel-actions" :icon="DotsVertical" link class="tab-icon panel-actions-button" :aria-label="$t('panel actions')" />
@@ -162,7 +162,7 @@
                                             {{ $t("multi_panel_editor.move_left") }}
                                         </span>
                                     </KsDropdownItem>
-                                    <KsDropdownItem data-test="multi-panel-tabs-close-all-tabs-item" v-if="panel.tabs.length > 1" :icon="Close" @click="closeAllTabs(panelIndex)">
+                                    <KsDropdownItem data-test="multi-panel-tabs-close-all-tabs-item" v-if="panel.tabs.length > 1" :icon="Close" @click="closeAllTabs(panel)">
                                         <span class="small-text">
                                             {{ $t("multi_panel_editor.close_all_tabs") }}
                                         </span>
@@ -240,6 +240,7 @@
 
 <script setup lang="ts">
     import {nextTick, ref, watch, provide, inject, computed, defineComponent, h, markRaw, onMounted, onBeforeUnmount, useTemplateRef, type Component} from "vue"
+    import {useDiscardGuard} from "@kestra-io/design-system"
 
     import {VISIBLE_PANELS_INJECTION_KEY, PANEL_MAXIMIZED_INJECTION_KEY, PANEL_TAB_CLICK_INJECTION_KEY} from "./no-code/injectionKeys"
     import {useKeyShortcuts} from "../utils/useKeyShortcuts"
@@ -608,30 +609,68 @@
         cleanUp()
     }
 
-    function closeAllTabs(panelIndex: number){
-        const panel = panels.value[panelIndex]
-        panel.tabs.forEach(tab => {
-            trackTabClose(tab)
+    let hasPendingDirtyTabs = false
+    const {guardedClose} = useDiscardGuard(() => hasPendingDirtyTabs)
+
+    type CanCloseTab = (tab: TabLive) => boolean
+
+    const requiresCloseConfirmation = (tab: TabLive) => Boolean(tab.dirty && tab.confirmDiscardOnClose)
+
+    function confirmCloseDirtyTabs(tabs: TabLive[], close: (canClose: CanCloseTab) => void) {
+        const targetedTabs = new Set(tabs)
+        const dirtyTabs = new Set(tabs.filter(requiresCloseConfirmation))
+        hasPendingDirtyTabs = dirtyTabs.size > 0
+        guardedClose(() => close(tab => targetedTabs.has(tab) && (!requiresCloseConfirmation(tab) || dirtyTabs.has(tab))))
+        hasPendingDirtyTabs = false
+    }
+
+    function closePanelTabs(panel: Panel<TabLive>, canClose: CanCloseTab, onClose?: (tab: TabLive) => void) {
+        panel.tabs = panel.tabs.filter(tab => {
+            if (!canClose(tab)) return true
+            onClose?.(tab)
+            return false
         })
-
-        panels.value[panelIndex].tabs = []
-    }
-
-    function closeAllPanels(){
-        panels.value = []
-    }
-
-    function destroyTab(panelIndex:number, tab: Tab){
-        trackTabClose(tab)
-
-        const panel = panels.value[panelIndex]
-        const tabIndex = panel.tabs.findIndex((t) => t.uid === tab.uid)
-        panel.tabs.splice(tabIndex, 1)
-        if (panel.activeTab.uid === tab.uid) {
-            panel.activeTab = panel.tabs[tabIndex - 1] ?? panel.tabs[0]
+        if (panel.tabs.length && !panel.tabs.includes(panel.activeTab)) {
+            panel.activeTab = panel.tabs[0]
         }
-        emit("removeTab", tab.uid)
     }
+
+    function closeAllTabs(panel: Panel<TabLive>) {
+        confirmCloseDirtyTabs(panel.tabs, canClose => {
+            if (!panels.value.includes(panel)) return
+
+            closePanelTabs(panel, canClose, trackTabClose)
+        })
+    }
+
+    function closeAllPanels() {
+        confirmCloseDirtyTabs(panels.value.flatMap(panel => panel.tabs), canClose => {
+            if (panels.value.every(panel => panel.tabs.every(canClose))) {
+                panels.value = []
+                return
+            }
+            panels.value.forEach(panel => closePanelTabs(panel, canClose))
+        })
+    }
+
+    function destroyTab(tab: TabLive, beforeClose?: () => void) {
+        confirmCloseDirtyTabs([tab], () => {
+            const panel = panels.value.find(candidate => candidate.tabs.includes(tab))
+            if (!panel) return
+
+            beforeClose?.()
+            trackTabClose(tab)
+
+            const tabIndex = panel.tabs.indexOf(tab)
+            panel.tabs.splice(tabIndex, 1)
+            if (panel.activeTab.uid === tab.uid) {
+                panel.activeTab = panel.tabs[tabIndex - 1] ?? panel.tabs[0]
+            }
+            emit("removeTab", tab.uid)
+        })
+    }
+
+    defineExpose({destroyTab})
 
     watch(panels, () => {
         for (let index = panels.value.length - 1; index >= 0; index--) {
@@ -726,10 +765,10 @@
         leftPanelDragover.value = false
     }
 
-    function middleMouseClose(event:MouseEvent, panelIndex:number, tab: Tab) {
+    function middleMouseClose(event: MouseEvent, tab: TabLive) {
         if (event.button === 1) {
             event.preventDefault()
-            destroyTab(panelIndex, tab)
+            destroyTab(tab)
         }
     }
 
@@ -874,26 +913,11 @@
         align-items: center;
         padding-top: var(--ks-spacing-2);
         gap: var(--ks-spacing-1);
+        --ks-button-adjacent-margin: 0;
 
-        button.split_right,
-        button.maximize_panel{
-            border: none;
-            color: var(--ks-text-dim);
-            background-color: transparent;
-            padding: 0 var(--ks-spacing-2);
-            line-height: 16px;
-            cursor: pointer;
-            svg {
-                height: 16px;
-                width: 16px;
-            }
-            &:hover:not(:disabled) {
-                color: var(--ks-text-primary);
-            }
-            &:disabled {
-                color: var(--ks-icon-inactive);
-                cursor: not-allowed;
-            }
+        .split_right,
+        .maximize_panel {
+            --ks-icon-button-color: var(--ks-text-dim);
         }
         .buttons-container{
             display: flex;
@@ -1047,15 +1071,6 @@
         flex: 1;
         display: flex;
         justify-content: center;
-    }
-
-    .kel-splitter-panel{
-        transition: none;
-        &.dragging {
-            opacity: 0.5;
-            background-color: var(--ks-bg-hover-elevated);
-            transition: opacity 0.2s ease;
-        }
     }
 
     .panel-dragover {

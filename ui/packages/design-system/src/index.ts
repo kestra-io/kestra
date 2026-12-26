@@ -75,6 +75,7 @@ import KsTopologyDetails from "./components/Data/KsTopologyDetails.vue"
 import KsDateAgo from "./components/Data/KsDateAgo.vue"
 import KsDataTable from "./components/Data/KsDataTable/KsDataTable.vue"
 export type {SortItem, KsDataTableInstance} from "./components/Data/KsDataTable/KsDataTable.vue"
+export type {KsDataTableMobileColumns} from "./components/Data/KsDataTable/mobileColumns"
 import KsCascaderPanel from "./components/Form/KsCascaderPanel.vue"
 import KsChangeReview from "./components/Data/KsChangeReview.vue"
 export type {KsChangeReviewTone, KsChangeReviewSegment, KsChangeReviewTab} from "./components/Data/KsChangeReview.vue"
@@ -237,7 +238,7 @@ export {Comparators} from "./components/Data/KsDataTable/filter/utils/filterType
 export {ALL_TIME_RANGE} from "./components/Data/KsDataTable/filter/utils/constants"
 export {normalizeRelativeDate} from "./components/Data/KsDataTable/filter/utils/relativeDates"
 export type {InputInstance, FormItemRule, FormRules, FormInstance, CascaderOption, CascaderProps} from "element-plus"
-export {TooltipType, ChartRenderer, ChartFeature, categoryLabel} from "./utils/chart"
+export {TooltipType, ChartRenderer, ChartFeature} from "./utils/chart"
 export {designSystemLocale, setDesignSystemLocale, registerDesignSystemI18n} from "./i18n"
 
 let i18nRegistration: Promise<void> = Promise.resolve()

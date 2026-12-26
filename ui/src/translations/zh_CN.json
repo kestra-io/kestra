@@ -133,6 +133,7 @@
     "playground actions": "游乐场操作",
     "bulk actions": "批量操作",
     "view metrics": "查看指标",
+    "view executions": "查看执行",
     "remove this item": "移除此项",
     "add label": "添加label",
     "remove label": "移除标签",
@@ -321,7 +322,7 @@
     "healthcheck date": "HealthCheck 日期",
     "last execution status": "上次执行状态",
     "jump to": "跳转到",
-    "jump to...": "跳转到...",
+    "jump to...": "跳转到",
     "global_search": {
       "open_flow": "打开 flow",
       "flow_executions": "flow 执行",
@@ -558,14 +559,13 @@
       "comment required": "此决定需要评论。",
       "inputs invalid": "某些输入无效：{errors}",
       "review done": "您的评论已记录",
+      "deadline": "截止时间",
+      "not reviewer": "你无法批准或拒绝此请求。",
       "reviewed": {
-        "title": "执行 {id} 的审批请求",
         "explanation": "此审批请求不再等待审核。",
         "decision": "决策",
-        "by": "由",
-        "on": "已决定",
-        "cancelled by": "已取消，取消者：",
-        "cancelled on": "已取消于",
+        "by": "由 {name} 决定",
+        "cancelled by": "由 {name} 取消",
         "decisions": {
           "approved": "已批准",
           "denied": "拒绝",
@@ -578,8 +578,7 @@
       "cancel confirm": "您确定要取消执行 {id} 的审批请求吗？没有决策分支会运行。",
       "cancel done": "审批请求已取消",
       "banner": {
-        "pausing": "此 Execution 正在暂停。所有 onWait Task 完成后即可审核批准请求。",
-        "paused": "此 Execution 正在等待审核。批准或拒绝以继续。"
+        "pausing": "此 Execution 正在暂停。所有 onWait Task 完成后即可审核批准请求。"
       }
     },
     "resume from breakpoint done": "执行已从断点恢复",
@@ -634,8 +633,8 @@
       "graph-orientation": "图表方向",
       "zoom-in": "放大",
       "zoom-out": "缩小",
-      "zoom-reset": "重置缩放",
       "zoom-fit": "适应屏幕",
+      "minimap": "整个图表的概览。点击或拖动以移动视图。",
       "invalid": "图形错误",
       "invalid_description": "加载图表时发生错误。请检查源代码中的错误。",
       "load_error": "无法加载拓扑图。请重试。",
@@ -768,6 +767,13 @@
     "task runs duration (in minutes)": "总 Task 运行持续时间（分钟）",
     "since {date}": "自 {date} 起",
     "usage period": "使用期限",
+    "usage tasks": "Task 定义",
+    "usage task runners": "Task runner 定义",
+    "usage hint namespaces": "包括父级 namespace",
+    "usage hint flows": "不包括教程",
+    "usage hint tasks": "跨 Flow 定义",
+    "usage hint task runners": "跨 Flow 定义",
+    "usage hint triggers": "跨 Flow 定义",
     "email": "电子邮件",
     "password": "密码",
     "confirm password": "确认密码",
@@ -804,7 +810,7 @@
     "variable_explorer": {
       "task_outputs": "Task outputs",
       "title": "输入/输出",
-      "search_placeholder": "搜索 Key 或 value...",
+      "search_placeholder": "搜索 Key 或 value",
       "tasks_outputs": "Tasks outputs",
       "expression": "表达式",
       "searchable": "可搜索的",
@@ -880,7 +886,7 @@
       "detail": {
         "category": "类别类型",
         "links": "链接与资源",
-        "openInEditor": "在编辑 Flow 中打开",
+        "openInEditor": "在 flow 编辑器中打开",
         "openInAppsEditor": "在 Apps 编辑器中打开",
         "openInDashboardEditor": "在仪表板编辑器中打开"
       },
@@ -917,7 +923,7 @@
       "documentation_sections": "文档章节",
       "dynamic": "动态",
       "filter_all": "全部",
-      "filter_properties": "筛选属性…",
+      "filter_properties": "筛选属性",
       "filter_required": "必填",
       "intro_callout_prefix": "点击编辑器中某个task的",
       "intro_callout_suffix": "，即可在此打开其plugin文档。",
@@ -926,7 +932,7 @@
       "intro_no_matches_sub": "没有函数、过滤器或属性与您的搜索匹配。",
       "intro_no_matches_title": "“{q}”没有匹配结果",
       "intro_result_count": "{count} 个结果",
-      "intro_search_placeholder": "搜索参考文档…",
+      "intro_search_placeholder": "搜索参考文档",
       "intro_start_here": "从这里开始",
       "intro_step1_cta": "查看 flow 参考",
       "intro_step1_desc_mid": "中需要唯一的",
@@ -993,7 +999,7 @@
     },
     "triggers_tabs_add": "添加",
     "triggers_tabs_manage": "管理",
-    "triggers_add_search_placeholder": "搜索 triggers...",
+    "triggers_add_search_placeholder": "搜索 triggers",
     "triggers_add_filter_core": "核心",
     "triggers_add_filter_realtime": "实时",
     "triggers_add_filter_all": "全部",
@@ -1190,6 +1196,7 @@
     "delete_all_logs": "确定要删除所有日志吗？",
     "delete_log": "您确定要删除这个log吗？",
     "copied": "已复制",
+    "copy_failed": "无法复制到剪贴板。请检查浏览器是否允许访问剪贴板，然后重试。",
     "tags": "标签",
     "disabled flow title": "此流程已禁用",
     "disabled flow desc": "此流程已禁用，请启用以执行。",
@@ -1224,15 +1231,15 @@
     "cancel": "取消",
     "errorLogs": "错误 logs",
     "product_tour": "产品导览",
-    "executions replayed": "<code>{executionCount}</code> 个 Execution 已重放",
-    "executions state changed": "<code>{executionCount}</code> 次执行的状态已更改",
-    "executions resumed": "<code>{executionCount}</code> 个 execution 已恢复",
-    "executions paused": "<code>{executionCount}</code> 个执行已暂停",
-    "executions unqueue": "<code>{executionCount}</code> 个未排队的 Execution",
-    "executions force run": "<code>{executionCount}</code> 次强制执行",
-    "executions restarted": "<code>{executionCount}</code> 个执行已重启",
-    "executions killed": "<code>{executionCount}</code> 个 execution 已终止",
-    "executions deleted": "已删除 <code>{executionCount}</code> 个 execution",
+    "executions replayed": "已重放 {executionCount} 个 execution",
+    "executions state changed": "{executionCount} 个执行的状态已更改",
+    "executions resumed": "已恢复 {executionCount} 个 execution",
+    "executions paused": "已暂停 {executionCount} 个执行",
+    "executions unqueue": "{executionCount} 个执行已出队",
+    "executions force run": "已强制运行 {executionCount} 个 execution",
+    "executions restarted": "已重启 {executionCount} 个 execution",
+    "executions killed": "已终止 {executionCount} 个 execution",
+    "executions deleted": "已删除 {executionCount} 次执行",
     "execution not found": "执行 {executionId} 未找到。",
     "seeing old revision": "你正在查看旧修订版：{revision}",
     "export": "导出",
@@ -1510,6 +1517,7 @@
         "dataFilters": "数据筛选",
         "dataFiltersKPI": "KPI 数据筛选",
         "logExporters": "日志导出器",
+        "assetExporters": "Asset 导出器",
         "secrets": "秘密",
         "assets": "Asset 类型",
         "additionalPlugins": "额外 plugin"
@@ -2304,7 +2312,7 @@
           "week": "周"
         }
       },
-      "expression_placeholder": "您的{field}在这里...",
+      "expression_placeholder": "您的{field}在这里",
       "nav": {
         "back": "返回",
         "breadcrumb_aria": "字段路径",
@@ -2366,6 +2374,7 @@
     "charts": "图表",
     "dataFilters": "数据过滤器",
     "logExporters": "日志导出器",
+    "assetExporters": "Asset 导出器",
     "empty": {
       "secrets": {
         "title": "您还没有 Secrets！",
@@ -2590,7 +2599,7 @@
       },
       "copilot": {
         "title": "AI 副驾驶",
-        "placeholder": "告诉我构建什么…",
+        "placeholder": "告诉我构建什么",
         "send": "发送",
         "stop": "停止",
         "usage": {
@@ -2770,7 +2779,7 @@
       "clear_history": "清除历史记录",
       "context": "上下文",
       "context_error": "无法加载此运行的上下文。",
-      "context_intro": "Pebble 表达式在此运行停止处可以读取的所有内容。点击某个值即可在表达式框中对其求值。",
+      "context_intro": "Pebble 表达式在本次运行停止处可读取的所有内容。将鼠标悬停在 value 上可复制其表达式或该 value 本身。",
       "flow_triggers": {
         "would_start": "将启动 {count} 个 Flow",
         "none_would_start": "没有 Flow 会启动",
@@ -2813,7 +2822,8 @@
         "reuses_last_run": "复用上一次 Playground 运行结果",
         "reuses_execution": "复用 execution {id} ({state})",
         "change": "更改",
-        "set": "设置"
+        "set": "设置",
+        "edit_inputs": "编辑 input"
       },
       "last_run": {
         "title": "上次运行",
@@ -2832,6 +2842,7 @@
         "picker_hint_no_task": "所运行 task 之前的 task 均来自你所选择的 execution。",
         "use": "使用",
         "reusable": "可复用",
+        "none_reusable": "此页面上的执行均无法复用。",
         "blocker": {
           "noSource": "选择要复用数据的 execution。",
           "stillRunning": "Execution {id} 尚未结束，因此其结果暂无法复用。",
@@ -2852,6 +2863,7 @@
         "mark_reused": "复用于 {id}",
         "mark_failed": "失败",
         "mark_running": "运行中",
+        "mark_skipped": "已跳过",
         "group_playground": "此 playground",
         "group_executions": "此 flow 已完成的 execution",
         "group_none": "或",
@@ -2876,6 +2888,7 @@
         "force": "树形图",
         "layered": "DAG",
         "system": "系统",
+        "tools": "工具",
         "last_update": "上次更新",
         "status": {
           "fresh": "新鲜",
@@ -2883,12 +2896,15 @@
           "failed": "失败",
           "unknown": "未跟踪"
         },
+        "status_filter": "按状态过滤",
+        "status_filter_option": "{label} ({count})",
         "kind": {
           "produces": "生成",
           "consumed_by": "被消耗",
           "upstream_of": "上游",
-          "part_of": "部分",
-          "related": "相关"
+          "contains": "包含",
+          "related": "相关",
+          "required_by": "被以下项依赖"
         },
         "summary": {
           "fresh": "所有 {n} 个 Asset 都是最新的",
@@ -2915,8 +2931,8 @@
       },
       "search": {
         "placeholders": {
-          "default": "按flow或namespace搜索...",
-          "asset": "按资产、flow或namespace搜索..."
+          "default": "按flow或namespace搜索",
+          "asset": "按资产、flow或namespace搜索"
         },
         "namespace": {
           "select": "选择一个namespace",
@@ -2924,6 +2940,9 @@
         },
         "flow": {
           "display": "包含flow依赖项"
+        },
+        "tool": {
+          "select": "按工具筛选"
         },
         "no_results": "未找到与 {term} 相关的结果"
       }
@@ -2948,7 +2967,7 @@
     "delete revision confirm": "您确定要删除修订版 {revision} 吗？",
     "delete revision error": "删除修订版 {revision} 时出错，错误信息 {error}",
     "no_history": "无可用历史记录",
-    "export_as": "导出为.{format}",
+    "export_as": "导出为{format}",
     "publish_and_execute": "发布并执行",
     "publish_and_execute_blocked": "在发布和执行之前修复错误。",
     "welcome_copilot": {
@@ -3137,7 +3156,7 @@
       "replace_apply_skipped": "{count} 个 flow 已跳过 ({reasons}) | {count} 个 flow 已跳过 ({reasons})",
       "replace_apply_success": "{count} 个 flow 已更新",
       "replace_aria": "替换为",
-      "replace_placeholder": "替换…",
+      "replace_placeholder": "替换",
       "replace_preview_failed": "计算替换预览失败",
       "replace_scope_hint": "替换仅适用于 flow。其他三种类型仅支持搜索。",
       "replace_skip_reason": {
@@ -3160,7 +3179,7 @@
       "search_aria": "搜索 flow 源码",
       "search_failed": "搜索失败",
       "search_in": "搜索范围",
-      "search_placeholder": "搜索 flow 源码、文件路径、KV 和 secret 键…",
+      "search_placeholder": "搜索 flow 源码、文件路径、KV 和 secret 键",
       "searching_namespace": "正在搜索 {namespace}",
       "secret_match_notice": "搜索从不读取 secret 的值，仅比较键名。",
       "select_all_in_flow": "选择 {namespace} / {id} 中的所有匹配项",
@@ -3229,7 +3248,7 @@
         "open": "打开 {name}",
         "paste": "粘贴",
         "save": "保存草稿",
-        "search_placeholder": "输入命令或搜索 task…",
+        "search_placeholder": "输入命令或搜索 task",
         "title": "命令菜单"
       },
       "configure": "配置",
@@ -3241,7 +3260,7 @@
       "declared_outputs": "声明的 output",
       "delete": "删除",
       "depends_on_label": "依赖于",
-      "depends_on_placeholder": "选择 tasks…",
+      "depends_on_placeholder": "选择 tasks",
       "depth_pill": "深度 {depth}",
       "drag_reorder": "拖动以重新排序",
       "drop_forbidden": "无法放置到此处",
@@ -3249,7 +3268,7 @@
       "empty_add_hint": "或按 / 搜索 task",
       "empty_add_lead": "点击添加 {label}",
       "execution_context": "执行上下文",
-      "filter_data": "筛选可用数据…",
+      "filter_data": "筛选可用数据",
       "flow_inputs": "flow input",
       "footer": {
         "canvas": "画布",
@@ -3298,7 +3317,7 @@
         "remove": "移除 {label}",
         "remove_from": "从 {field} 中移除 {name}",
         "replace": "替换…",
-        "search_placeholder": "搜索…",
+        "search_placeholder": "搜索",
         "secret_summary": "来自 Secret 的 {label}",
         "stored_value": "已保存的值",
         "summary_overflow": "+{count}",
@@ -3316,7 +3335,7 @@
         "title": "无法保存 flow"
       },
       "schema_default_tooltip": "字段未设置时使用的默认值",
-      "search_task_placeholder": "搜索或描述一个 task…",
+      "search_task_placeholder": "搜索或描述一个 task",
       "shortcuts": {
         "add_after": "在选中项后插入一个块",
         "add_before": "在选定内容前插入块",
@@ -3420,6 +3439,19 @@
       "timeline": "时间线"
     },
     "search_in_flow_source": "在流程源码中搜索 \"{query}\"",
-    "flows_matched_query": "ID 或命名空间中包含 \"{query}\" 的 {count} 个流程。 | ID 或命名空间中包含 \"{query}\" 的 {count} 个流程。"
+    "flows_matched_query": "ID 或命名空间中包含 \"{query}\" 的 {count} 个流程。 | ID 或命名空间中包含 \"{query}\" 的 {count} 个流程。",
+    "subflowPanel": {
+      "emptyTitle": "没有打开的 subflow",
+      "emptyDescription": "在代码中按住 Cmd/Ctrl 并点击 subflow ID，或在拓扑结构中对 subflow 节点使用“打开”，即可在此处查看其定义。",
+      "pinned": "已固定 · 修订版 {revision}",
+      "latest": "最新",
+      "latestRevision": "最新 · 修订版 {revision}",
+      "copyFlowId": "复制 Flow ID",
+      "forbiddenTitle": "您没有读取此Flow的权限。",
+      "notFoundTitle": "此 Flow 不存在。",
+      "revisionNotFoundTitle": "此 Flow 的 Revision {revision} 不存在。",
+      "closeTab": "关闭标签页",
+      "errorTitle": "无法加载 Flow。"
+    }
   }
 }

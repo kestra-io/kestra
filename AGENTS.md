@@ -49,7 +49,7 @@ Monorepo built with Java (backend) and Vue (frontend), using Gradle as the build
 
 ## Tech Stack
 - **Backend:** Java 25, Micronaut Framework, Lombok
-- **Frontend:** Vue 3, TypeScript, Vite, Element Plus, Pinia
+- **Frontend:** Vue 3, TypeScript, Vite, Pinia, and the `Ks*` design system in `ui/packages/design-system`
 - **Build:** Gradle, multi-project. The version is pinned in `gradle/wrapper/gradle-wrapper.properties`, and `settings.gradle` is the list of modules
 - **Testing:** JUnit 5, Mockito, AssertJ, Vitest, Playwright
 
@@ -108,6 +108,7 @@ public class MyService {
 
 ### Java Language Features
 - Use java records for simple data carriers
+- A map key that other code reads or writes (task outputs, asset metadata, trigger variables, event payloads) is a named constant on the class that owns it (`Approval.DECISION_OUTPUT`), never a string literal repeated at each call site
 
 ### Naming Conventions
 - Follow Java naming-convention best practices for Classes, Methods, Variables, Constants.
@@ -169,6 +170,7 @@ See [Comments](#comments) for when a Javadoc block is worth writing at all. Once
 - A dashboard chart export must use the chart's declared columns for its header, in declaration order, whether or not there are rows
 - Always validate input parameters with `@Valid`
 - Use `@ExecuteOn(TaskExecutors.IO)` for blocking operations
+- An SSE stream's idle timeout ends the stream rather than failing it: `.timeout(Duration.ofHours(1), Flux.empty())`, not `.timeout(Duration.ofHours(1))`, which raises a `TimeoutException` (kestra-io/kestra#23477, #23521)
 - Return meaningful error responses in controllers
 
 ## Worker Constraints
@@ -261,8 +263,7 @@ The full rules, the component catalogue, the token reference and the frontend be
 ## Frontend Code Style (Vue 3)
 
 **File Organization:**
-- Use 2-space indentation for Vue, JSON, YAML, CSS
-- Use 4-space indentation for JavaScript/TypeScript
+- Use 4-space indentation for Vue, JavaScript and TypeScript, and 2 spaces for JSON, YAML, CSS and Markdown (see `.editorconfig`)
 - Follow Vue 3 Composition API patterns
 - Organize imports: Vue/framework → third-party → local modules
 
@@ -270,7 +271,7 @@ The full rules, the component catalogue, the token reference and the frontend be
 - Components: `PascalCase` files (e.g., `MyComponent.vue`)
 - Variables/functions: `camelCase`
 - Constants: `UPPER_SNAKE_CASE`
-- CSS classes: Follow Element Plus conventions
+- CSS classes: `kebab-case`, scoped to the component; never style the design system's `kel-*` classes (see `ui/AGENTS.md`)
 
 **TypeScript:**
 - Use strict TypeScript configuration

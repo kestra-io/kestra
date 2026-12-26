@@ -93,7 +93,7 @@ public class DefaultRunContext extends RunContext {
     private Storage storage;
     private Map<String, Object> pluginConfiguration;
     private List<String> secretOutputs;
-    private String traceParent;
+    private volatile String traceParent;
 
     // those are only used to validate dynamic properties inside the RunContextProperty
     private Task task;
@@ -746,7 +746,7 @@ public class DefaultRunContext extends RunContext {
                             Optional.ofNullable(task).map(Task::getAssets).map(AssetsDeclaration::getEnableAuto)
                                 .or(() -> Optional.ofNullable(trigger).map(AbstractTrigger::getAssets).map(TriggerAssetsDeclaration::getEnableAuto))
                                 .flatMap(throwFunction(enableAuto -> render(enableAuto).as(Boolean.class)))
-                                .orElse(false)
+                                .orElse(true)
                         ),
                         Optional.ofNullable(assetEmitContext).map(AssetEmitContext::taskRunId).orElse(null)
                     );

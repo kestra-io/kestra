@@ -1,5 +1,7 @@
 package io.kestra.core.runners.pebble;
 
+import java.io.IOException;
+import java.io.Writer;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -8,12 +10,14 @@ import io.kestra.core.runners.VariableRenderer;
 
 import io.pebbletemplates.pebble.error.ParserException;
 import io.pebbletemplates.pebble.error.PebbleException;
+import io.pebbletemplates.pebble.extension.NodeVisitor;
 import io.pebbletemplates.pebble.lexer.Token;
 import io.pebbletemplates.pebble.node.ForNode;
 import io.pebbletemplates.pebble.node.MacroNode;
 import io.pebbletemplates.pebble.node.NamedArgumentNode;
 import io.pebbletemplates.pebble.node.RenderableNode;
 import io.pebbletemplates.pebble.node.SetNode;
+import io.pebbletemplates.pebble.node.expression.Expression;
 import io.pebbletemplates.pebble.parser.Parser;
 import io.pebbletemplates.pebble.template.EvaluationContextImpl;
 import io.pebbletemplates.pebble.template.Macro;
@@ -62,7 +66,7 @@ public final class ProtectedVariables {
         public RenderableNode parse(Token token, Parser parser) {
             ForNode node = (ForNode) super.parse(token, parser);
             checkNotProtected(node.getIterationVariable(), token, parser);
-            return node;
+            return new BudgetedForNode(node);
         }
     }
 
@@ -71,7 +75,8 @@ public final class ProtectedVariables {
         public RenderableNode parse(Token token, Parser parser) {
             SetNode node = (SetNode) super.parse(token, parser);
             checkNotProtected(node.getName(), token, parser);
-            return node;
+            // String interpolation builds its concatenation directly, outside the operators charged by RenderBudgetExtension.
+            return new SetNode(node.getLineNumber(), node.getName(), new ChargedExpression(node.getValue()));
         }
     }
 
@@ -114,9 +119,71 @@ public final class ProtectedVariables {
                         .ifPresent(name -> {
                             throw new PebbleException(null, errorMessage(name), null, self.getName());
                         });
-                    return macro.call(self, context, args);
+                    // A macro builds its output in a writer of its own, and its arguments may come from string interpolation.
+                    RenderBudget.chargeAllIfNotJustCharged(args.values());
+                    return RenderBudget.charge(macro.call(self, context, args));
                 }
             };
+        }
+    }
+
+    private record ChargedExpression(Expression<?> delegate) implements Expression<Object> {
+        @Override
+        public Object evaluate(PebbleTemplateImpl self, EvaluationContextImpl context) {
+            return RenderBudget.chargeIfNotJustCharged(delegate.evaluate(self, context));
+        }
+
+        @Override
+        public int getLineNumber() {
+            return delegate.getLineNumber();
+        }
+
+        @Override
+        public void accept(NodeVisitor visitor) {
+            delegate.accept(visitor);
+        }
+    }
+
+    // A loop inside a macro or a filter tag writes to a plain buffer that only Kestra's own output writers would bound.
+    private static final class BudgetedForNode extends ForNode {
+        private BudgetedForNode(ForNode node) {
+            super(node.getLineNumber(), node.getIterationVariable(), node.getIterable(), node.getBody(), node.getElseBody());
+        }
+
+        @Override
+        public void render(PebbleTemplateImpl self, Writer writer, EvaluationContextImpl context) throws IOException {
+            boolean bounded = writer instanceof OutputWriter || writer instanceof ChargingWriter;
+            super.render(self, bounded ? writer : new ChargingWriter(writer), context);
+        }
+    }
+
+    private static final class ChargingWriter extends Writer {
+        private final Writer delegate;
+
+        private ChargingWriter(Writer delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public void write(char[] buffer, int offset, int length) throws IOException {
+            RenderBudget.chargeSize(length);
+            delegate.write(buffer, offset, length);
+        }
+
+        @Override
+        public void write(String value, int offset, int length) throws IOException {
+            RenderBudget.chargeSize(length);
+            delegate.write(value, offset, length);
+        }
+
+        @Override
+        public void flush() throws IOException {
+            delegate.flush();
+        }
+
+        @Override
+        public void close() throws IOException {
+            delegate.close();
         }
     }
 }

@@ -14,8 +14,11 @@ import {useNamespacesStore} from "override/stores/namespaces"
 import {useMiscStore} from "override/stores/misc"
 import {NODE, FLOW, EXECUTION, NAMESPACE, ASSET, nodesOf, edgesOf} from "../utils/types"
 import {transformResponse} from "../utils/transform"
-import {edgeKindToken} from "../utils/relationKind"
-import type {Types, Node, Element, ElementsResult} from "../utils/types"
+import {drawnElements, edgeKindToken} from "../utils/relationKind"
+import {useStatusFilter} from "./useStatusFilter"
+import type {AssetLifecycle, Types, Node, Element, ElementsResult} from "../utils/types"
+
+const SSE_REOPEN_MIN_UPTIME_MS = 60_000
 
 const NODE_BG = {
     default:  "--ks-dependencies-node-background-default",
@@ -148,7 +151,7 @@ export function useDependencies(
     const isolateGroup = (key?: string): void => {
         // Only undefined means "no group": the ungrouped bucket is a real group keyed by the empty string.
         if (key === undefined) { isolatedIDs.value = null; return }
-        const match = nodesOf(elements.value.data)
+        const match = nodesOf(visibleData.value)
             .filter((node) => (membersOf.value?.(node) ?? [laneOf.value?.(node.id) ?? ""]).includes(key))
             .map((node) => node.id)
         isolatedIDs.value = match.length ? new Set(match) : null
@@ -174,6 +177,8 @@ export function useDependencies(
     })
 
     const elements = ref<ElementsResult>({data: [], count: 0})
+    const {shownStatuses, statusFilterOptions, visibleData, showDefaultStatuses, knownStatuses, showAddedStatuses} =
+        useStatusFilter(() => elements.value.data, initialNodeID, () => onShownStatusesChange())
     const graphTruncated = computed(() => elements.value.truncated ?? false)
     const expandingNodeID = ref<string | undefined>(undefined)
 
@@ -182,14 +187,14 @@ export function useDependencies(
         const accessor = groupOf.value
         if (!accessor) return undefined
 
-        const byID = new Map(nodesOf(elements.value.data).map((node) => [node.id, accessor(node)]))
+        const byID = new Map(nodesOf(visibleData.value).map((node) => [node.id, accessor(node)]))
         return (id: string) => byID.get(id)
     })
 
     function neighborIDs(anchorID: string | undefined): Set<string> {
         if (!anchorID) return new Set()
         const neighbors = new Set<string>([anchorID])
-        edgesOf(elements.value.data).forEach((edge) => {
+        edgesOf(visibleData.value).forEach((edge) => {
             if (edge.source === anchorID || edge.target === anchorID) {
                 neighbors.add(edge.source)
                 neighbors.add(edge.target)
@@ -201,7 +206,7 @@ export function useDependencies(
     function connectedEdgeIDs(anchorID: string | undefined): Set<string> {
         if (!anchorID) return new Set()
         const ids = new Set<string>()
-        edgesOf(elements.value.data).forEach((edge) => {
+        edgesOf(visibleData.value).forEach((edge) => {
             if (edge.source === anchorID || edge.target === anchorID) ids.add(edge.id)
         })
         return ids
@@ -217,18 +222,19 @@ export function useDependencies(
     // base style so selection colours survive while another node is hovered.
     const graphNodes: ComputedRef<KsGraphNode[]> = computed(() => {
         void miscStore.theme // recompute cssVar calls when theme switches
-        const edgeCounts   = buildEdgeCounts(elements.value.data)
+        const edgeCounts   = buildEdgeCounts(visibleData.value)
         const hasSelection = selectedNodeID.value !== undefined
         const hasFilter    = shownNodeIDs.value !== null
         const iconColor = cssVar("--ks-text-primary")
 
-        return nodesOf(elements.value.data)
+        return nodesOf(visibleData.value)
             .map((node) => {
                 const isSelected = node.id === selectedNodeID.value
                 const isNeighbor = hasSelection && selectedNeighborIDs.value.has(node.id) && !isSelected
                 const isFaded    = hasSelection && !isSelected && !isNeighbor
                 const isDimmed   = hasFilter && !shownNodeIDs.value!.has(node.id)
                 const isAsset    = node.metadata.subtype === ASSET
+                const lifecycle  = isAsset ? (node.metadata as {lifecycle?: AssetLifecycle}).lifecycle : undefined
 
                 const execState  = subtype === EXECUTION
                     ? (node.metadata as {state?: string}).state
@@ -255,6 +261,9 @@ export function useDependencies(
                     bgColor     = inScope ? (execColor ?? cssVar(scopeBG)) : cssVar(NODE_BG.faded)
                     borderColor = inScope ? (execColor ?? cssVar(scopeBorder)) : cssVar(NODE_BORDER.faded)
                     opacity     = 0.75
+                } else if (lifecycle?.retired) {
+                    bgColor     = cssVar(NODE_BG.faded)
+                    borderColor = cssVar(NODE_BORDER.faded)
                 } else if (isAsset) {
                     bgColor     = execColor ?? cssVar(NODE_BG.assets)
                     borderColor = execColor ?? cssVar(NODE_BORDER.assets)
@@ -288,7 +297,7 @@ export function useDependencies(
                     // Asset ids are long, so the asset graph reveals labels on hover only.
                     label: {
                         show:            subtype !== ASSET,
-                        formatter:       node.flow,
+                        formatter:       lifecycle ? `${node.flow}\n${lifecycle.label}` : node.flow,
                         position:        "bottom",
                         color:           labelColor,
                         fontSize:        10,
@@ -305,11 +314,11 @@ export function useDependencies(
 
         // For EXECUTION subtype, selected edges take the selected node's state color.
         const selectedState = subtype === EXECUTION
-            ? (nodesOf(elements.value.data).find((node) => node.id === selectedNodeID.value)?.metadata as {state?: string} | undefined)?.state
+            ? (nodesOf(visibleData.value).find((node) => node.id === selectedNodeID.value)?.metadata as {state?: string} | undefined)?.state
             : undefined
         const selectedColor = selectedState ? State.getStateColor(selectedState) : undefined
 
-        return edgesOf(elements.value.data)
+        return edgesOf(visibleData.value)
             .map((edge) => {
                 const isSelected   = selectedEdgeIDs.value.has(edge.id)
                 const isFaded      = hasSelection && !isSelected
@@ -374,7 +383,7 @@ export function useDependencies(
     }
 
     const selectNode = (id: Node["id"]): void => {
-        if (!nodesOf(elements.value.data).some((node) => node.id === id)) return
+        if (!nodesOf(visibleData.value).some((node) => node.id === id)) return
         selectedNodeID.value = id
     }
 
@@ -513,7 +522,7 @@ export function useDependencies(
         try {
             if (fetchAssetDependencies) {
                 const result = await fetchAssetDependencies()
-                elements.value = {data: result.data, count: result.count, truncated: result.truncated}
+                elements.value = {data: drawnElements(result.data), count: result.count, truncated: result.truncated}
             } else if (subtype === NAMESPACE) {
                 const {data} = await namespacesStore.loadDependencies({namespace: params.id as string})
                 const nodes = data.nodes ?? []
@@ -535,6 +544,8 @@ export function useDependencies(
         } catch {
             elements.value = {data: [], count: 0}
         }
+
+        showDefaultStatuses()
 
         isLoading.value   = false
         isRendering.value = false
@@ -575,6 +586,7 @@ export function useDependencies(
     const openSSE = () => {
         if (subtype !== EXECUTION) return
         closeSSE()
+        const openedAt = Date.now()
         sse.value = executionsStore.followExecutionDependencies({id: params.id as string, expandAll: true})
         sse.value.onmessage = (event: MessageEvent) => {
             if (event?.lastEventId === "end-all") closeSSE()
@@ -582,15 +594,21 @@ export function useDependencies(
             if (message.state) applyExecutionUpdate(message)
         }
         sse.value.onerror = () => {
+            // Close on error: EventSource auto-reconnects unless explicitly closed, and each
+            // reconnect leaks a server-side SSE connection. See kestra-io/kestra#16982.
+            closeSSE()
+
+            // The server ends a stream idle for an hour; reopening only a stream that held keeps reconnects rare.
+            if (Date.now() - openedAt >= SSE_REOPEN_MIN_UPTIME_MS) {
+                openSSE()
+                return
+            }
+
             coreStore.message = {
                 variant: "error",
                 title:   t("error"),
                 content: t("something_went_wrong.loading_execution"),
             }
-
-            // Close on error: EventSource auto-reconnects unless explicitly closed, and each
-            // reconnect leaks a server-side SSE connection. See kestra-io/kestra#16982.
-            closeSSE()
         }
     }
 
@@ -629,15 +647,31 @@ export function useDependencies(
         applyView(chart)
     }
 
+    // The force view freezes its snapshot after the first render, so showing other statuses must re-freeze it.
+    const onShownStatusesChange = async (): Promise<void> => {
+        isolateGroup(activeGroup.value)
+        if (selectedNodeID.value && !nodesOf(visibleData.value).some((node) => node.id === selectedNodeID.value)) {
+            selectedNodeID.value = undefined
+        }
+        if (chartNodes.value === null) return
+        await nextTick()
+        chartNodes.value = withCapturedPositions(graphNodes.value)
+        chartEdges.value = graphEdges.value
+        capturedPositions.value = new Map()
+        captureAndFocusWhenReady()
+    }
+
     const expandNode = async (nodeID: string): Promise<void> => {
         if (!expandAssetNode || expandingNodeID.value) return
         expandingNodeID.value = nodeID
         try {
             const result = await expandAssetNode(nodeID)
+            const statusesBefore = knownStatuses()
             const known = new Set(elements.value.data.map((el) => el.data.id))
-            const additions = result.data.filter((el) => !known.has(el.data.id))
+            const fresh = drawnElements(result.data)
+            const additions = fresh.filter((el) => !known.has(el.data.id))
             // Peers come back without hub metadata, so only the expanded node may be refreshed.
-            const expanded = result.data.find((fresh) => fresh.data.id === nodeID)
+            const expanded = fresh.find((el) => el.data.id === nodeID)
             const refreshed = expanded
                 ? elements.value.data.map((el) => (el.data.id === nodeID ? expanded : el))
                 : elements.value.data
@@ -647,6 +681,8 @@ export function useDependencies(
                 count: elements.value.count + nodesOf(additions).length,
                 truncated: elements.value.truncated,
             }
+
+            showAddedStatuses(statusesBefore)
 
             // The force view freezes its snapshot after the first render, so a merge must re-freeze it.
             if (additions.length > 0 && chartNodes.value !== null) {
@@ -664,8 +700,11 @@ export function useDependencies(
     }
 
     return {
-        /** Returns the raw Element[] used by the Table component. */
-        getElements: () => elements.value.data,
+        /** The statuses of the graph's assets, and the ones it shows. */
+        statusFilterOptions,
+        shownStatuses,
+        /** Returns the Element[] the graph and the Table show, without the assets of a hidden status. */
+        getElements: () => visibleData.value,
         /** Live computed nodes and edges, reflecting selection, filter and theme changes. */
         graphNodes,
         graphEdges,
@@ -705,7 +744,7 @@ export function useDependencies(
             clearSelection,
             fit: fitGraph,
             highlightShown: (nodeIDs: string[]) => {
-                const allNodeCount = nodesOf(elements.value.data).length
+                const allNodeCount = nodesOf(visibleData.value).length
                 tableFilterIDs.value = nodeIDs.length >= allNodeCount ? null : new Set(nodeIDs)
             },
             exportAsImage: (type: "jpeg" | "png", nodeID?: string) => {

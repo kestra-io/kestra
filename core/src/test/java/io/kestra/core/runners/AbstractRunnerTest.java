@@ -314,6 +314,11 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
+    void flowTriggerPublishedRevisionUnderDraft() throws Exception {
+        flowTriggerCaseTest.triggerPublishedRevisionUnderDraft();
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/flow-trigger-paused-listen.yaml", "flows/valids/flow-trigger-paused-flow.yaml" })
     void flowTriggerOnPaused() throws Exception {
         multipleConditionTriggerCaseTest.flowTriggerOnPaused();
@@ -679,6 +684,12 @@ public abstract class AbstractRunnerTest {
     @ExecuteFlow("flows/valids/loop-outputs-empty.yaml")
     protected void loopOutputsEmpty(Execution execution) throws Exception {
         loopCaseTest.loopOutputsEmpty(execution);
+    }
+
+    @Test
+    @ExecuteFlow("flows/valids/loop-outputs-failed-iterations.yaml")
+    protected void loopOutputsFailedIterations(Execution execution) throws Exception {
+        loopCaseTest.loopOutputsFailedIterations(execution);
     }
 
     @Test

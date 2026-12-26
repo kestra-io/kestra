@@ -7,17 +7,17 @@
                 <span v-if="!hideCount" class="block-section-count" :class="{'block-section-count--active': count > 0}">{{ count }}</span>
             </div>
 
-            <button
+            <KsButton
+                size="small"
                 class="block-section-add"
-                type="button"
+                :icon="actionIcon ?? Plus"
                 :data-test="addTest"
                 :aria-label="addLabel"
                 :title="addLabel"
                 @click="emit('add', $event)"
             >
-                <component :is="actionIcon ?? Plus" class="block-section-add-ico" />
                 <span class="block-section-add-label">{{ addLabel }}</span>
-            </button>
+            </KsButton>
         </header>
 
         <div class="block-section-body">
@@ -125,44 +125,12 @@
     }
 
     .block-section-add {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--ks-spacing-1);
         flex-shrink: 0;
-        font-size: var(--ks-font-size-sm);
-        font-weight: 500;
-        color: var(--ks-text-secondary);
-        background: transparent;
-        border: 1px solid var(--ks-border-default);
-        border-radius: var(--ks-radius-base);
-        padding: var(--ks-spacing-1) var(--ks-spacing-3);
-        cursor: pointer;
-        transition: color 0.12s, border-color 0.12s, background-color 0.12s;
-
-        &:hover {
-            color: var(--ks-text-primary);
-            border-color: var(--ks-border-strong);
-            background: var(--ks-btn-secondary-bg-hover);
-        }
-
-        &:focus-visible {
-            outline: 2px solid var(--ks-border-focus);
-            outline-offset: 1px;
-        }
-    }
-
-    .block-section-add-ico {
-        display: flex;
-        font-size: var(--ks-font-size-sm);
     }
 
     @container (max-width: 280px) {
         .block-section-add-label {
             display: none;
-        }
-
-        .block-section-add {
-            padding: var(--ks-spacing-1) var(--ks-spacing-2);
         }
     }
 

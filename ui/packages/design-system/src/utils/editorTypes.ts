@@ -6,6 +6,7 @@ export type EditorOptions = monaco.editor.IStandaloneEditorConstructionOptions &
     renderSideBySide?: boolean
     useInlineViewWhenSpaceIsLimited?: boolean
     renderOverviewRuler?: boolean
+    hideUnchangedRegions?: monaco.editor.IDiffEditorBaseOptions["hideUnchangedRegions"]
 }
 
 export type KsEditorOptions = {
@@ -51,7 +52,7 @@ export interface KsEditorRunGlyph {
     label: string
     disabled?: boolean
     /** How the last run went: sets the icon beside the run button and the tone of `markLabel`, which is written after the code of the line. */
-    mark?: "ran" | "reused" | "failed" | "running"
+    mark?: "ran" | "reused" | "failed" | "running" | "skipped"
     markLabel?: string
 }
 

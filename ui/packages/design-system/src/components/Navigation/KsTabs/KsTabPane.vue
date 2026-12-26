@@ -31,7 +31,7 @@
 
     /**
      * Element Plus renders the clickable tab in the tab list and gives it none of the pane's attributes, so
-     * `data-test` would end up on the content panel. A test needs it on the element it clicks.
+     * `data-test` would end up on the content panel. A test needs it, and the tab's value, on the element it clicks.
      */
     async function nameTab() {
         await nextTick()
@@ -41,8 +41,11 @@
             .find(element => element.id === `tab-${props.name}` && element.closest(".kel-tabs") === tabs)
         if (dataTest.value) {
             tab?.setAttribute("data-test", dataTest.value)
+            // Tabs made in a loop share one data-test, so each also carries its own value.
+            tab?.setAttribute("data-value", String(props.name))
         } else {
             tab?.removeAttribute("data-test")
+            tab?.removeAttribute("data-value")
         }
     }
 

@@ -112,7 +112,7 @@
 }
 
 .username-requirements {
-  .kel-text {
+  .username-hint {
     color: var(--ks-text-dim);
     font-size: var(--ks-font-size-xs);
   }

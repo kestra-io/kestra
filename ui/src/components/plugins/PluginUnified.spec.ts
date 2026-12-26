@@ -67,4 +67,10 @@ describe("PluginUnified", () => {
         expect(wrapper.find(".plugin-unified__summary").text())
             .toBe("Integrate dbt data transformations into Kestra orchestration pipelines.")
     })
+
+    test("titles each element section with its capitalized label", async () => {
+        const wrapper = await mountUnified({group: "io.kestra.plugin.dbt", subgroup: "io.kestra.plugin.dbt.cli"})
+
+        expect(wrapper.findAll(".section h2").map((heading) => heading.text())).toEqual(["Tasks"])
+    })
 })

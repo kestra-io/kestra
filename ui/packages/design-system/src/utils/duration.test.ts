@@ -45,6 +45,11 @@ describe("humanDuration", () => {
         expect(humanDuration(65)).toBe("1m, 5s")
     })
 
+    test("uses short units for Swedish instead of unspaced full words", () => {
+        localStorage.setItem("lang", "sv")
+        expect(humanDuration(3725)).toBe("1tim, 2min")
+    })
+
     test("uses short units for Turkish instead of unspaced full words", () => {
         localStorage.setItem("lang", "tr")
         expect(humanDuration(3725)).toBe("1sa, 2dk")

@@ -248,6 +248,34 @@ describe("Duration", () => {
         expect(label()).toBe("6.00s")
     })
 
+    it("should hold the label and drop the live bar while stopped, then count on once it runs again", async () => {
+        vi.useFakeTimers()
+        vi.setSystemTime(10_000)
+
+        const histories = [
+            {date: 0, state: "CREATED"},
+            {date: 1_000, state: "RUNNING"},
+        ]
+        const wrapper = i18nMount(Duration, {
+            messages,
+            props: {histories, interval: 100, stoppedAt: 4_000},
+            global: {stubs: {KsPopover: {template: "<div><slot name=\"reference\" /><slot /></div>"}}},
+        })
+        const label = () => wrapper.find("[data-test='duration-value']").text()
+
+        expect(label()).toBe("4.00s")
+        expect(wrapper.find(".split-bar-running-live").exists()).toBe(false)
+        await vi.advanceTimersByTimeAsync(1_000)
+        expect(label()).toBe("4.00s")
+
+        await wrapper.setProps({stoppedAt: undefined})
+        expect(label()).toBe("11.00s")
+        expect(wrapper.find(".split-bar-running-live").exists()).toBe(true)
+
+        await vi.advanceTimersByTimeAsync(1_000)
+        expect(label()).toBe("12.00s")
+    })
+
     it("should not show a state history button when there is no history to show", () => {
         const wrapper = mountDuration([])
 

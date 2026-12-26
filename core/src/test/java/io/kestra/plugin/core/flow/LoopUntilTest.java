@@ -142,6 +142,29 @@ class LoopUntilTest {
     }
 
     @Test
+    void shouldSkipADisabledChildWhenEndingAnIteration() throws Exception {
+        // a disabled task never gets a task run, so waiting for it would end the loop without checking the condition
+        LoopUntil loop = loop("{{ false }}", frequency(Property.ofValue(3), null), true, child("a"), disabledChild("b"));
+        TaskRun loopTaskRun = loopTaskRun(Instant.now());
+        Execution execution = execution(loopTaskRun, childTaskRun("a", State.Type.SUCCESS));
+
+        assertThat(loop.childTaskRunExecuted(execution, loopTaskRun)).isTrue();
+        assertThat(loop.nextExecutionDate(runContext(1, Map.of()), execution, loopTaskRun)).isNotNull();
+        assertThat(loop.resolveState(runContext(1, Map.of()), execution, loopTaskRun)).isEmpty();
+        assertThat(loop.resolveState(runContext(3, Map.of()), execution, loopTaskRun)).contains(State.Type.FAILED);
+    }
+
+    @Test
+    void shouldEndInSuccessWithoutIteratingWhenEveryChildIsDisabled() throws Exception {
+        LoopUntil loop = loop("{{ false }}", frequency(Property.ofValue(3), null), true, disabledChild("a"));
+        TaskRun loopTaskRun = loopTaskRun(Instant.now());
+        Execution execution = execution(loopTaskRun);
+
+        assertThat(loop.childTaskRunExecuted(execution, loopTaskRun)).isFalse();
+        assertThat(loop.resolveState(runContext(1, Map.of()), execution, loopTaskRun)).contains(State.Type.SUCCESS);
+    }
+
+    @Test
     void shouldIncrementTheIterationCountFromThePreviousOutput() throws Exception {
         LoopUntil loop = loop("{{ false }}", frequency(null, null), false, child("a"));
 
@@ -171,6 +194,10 @@ class LoopUntilTest {
 
     private static Task child(String id) {
         return Return.builder().id(id).type(Return.class.getName()).format(Property.ofValue(id)).build();
+    }
+
+    private static Task disabledChild(String id) {
+        return Return.builder().id(id).type(Return.class.getName()).format(Property.ofValue(id)).disabled(true).build();
     }
 
     private static TaskRun loopTaskRun(Instant createdAt) {

@@ -92,7 +92,7 @@
         "@storybook/addon-vitest": "^11.0.2",
         "@storybook/vue3-vite": "^11.0.2",
         "@tsdown/css": "0.23.8",
-        "@types/node": "^26.6.11",
+        "@types/node": "^26.6.12",
         "@types/nprogress": "^0.2.3",
         "@types/path-browserify": "^1.0.3",
         "@types/semver": "^7.8.0",

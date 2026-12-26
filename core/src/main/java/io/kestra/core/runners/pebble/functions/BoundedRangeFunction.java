@@ -1,5 +1,7 @@
 package io.kestra.core.runners.pebble.functions;
 
+import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -45,15 +47,37 @@ public final class BoundedRangeFunction implements Function {
         if (start instanceof Number startNumber && end instanceof Number endNumber) {
             long incrementValue = increment instanceof Number number ? number.longValue() : 1L;
             if (incrementValue != 0) {
-                long requestedSize = Math.abs(endNumber.longValue() - startNumber.longValue()) / Math.abs(incrementValue) + 1;
+                BigInteger requestedSize = BigInteger.valueOf(endNumber.longValue())
+                    .subtract(BigInteger.valueOf(startNumber.longValue()))
+                    .abs()
+                    .divide(BigInteger.valueOf(incrementValue).abs())
+                    .add(BigInteger.ONE);
                 RenderLimits.ensureAtMost(
                     requestedSize,
                     MAX_RANGE_SIZE,
                     "The range function cannot produce more than %d elements, but this call would produce %d."
                 );
+                if (increment == null || increment instanceof Number) {
+                    return numberRange(startNumber.longValue(), endNumber.longValue(), incrementValue, requestedSize.longValue());
+                }
             }
         }
 
         return delegate.execute(args, self, context, lineNumber);
+    }
+
+    // Pebble's loop overflows and never ends when the range stops within one increment of Long.MAX_VALUE or Long.MIN_VALUE.
+    private static List<Long> numberRange(long start, long end, long increment, long size) {
+        List<Long> results = new ArrayList<>();
+        if (increment > 0 ? start > end : start < end) {
+            return results;
+        }
+
+        long value = start;
+        for (long i = 0; i < size; i++) {
+            results.add(value);
+            value += increment;
+        }
+        return results;
     }
 }

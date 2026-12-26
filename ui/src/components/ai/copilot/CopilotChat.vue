@@ -3,7 +3,7 @@
         <!-- Thread controls: start a new chat; the Recents list (switch / rename / delete) is EE-only,
              rendered by the CopilotThreadControls override (a no-op in OSS). -->
         <div class="copilot-topbar">
-            <KsButton v-if="!isFreshChat" size="small" class="copilot-topbar-pill" data-test="copilot-new-chat" @click="onNewChat">
+            <KsButton v-if="!isFreshChat && !miscStore.copilotPromptReadonly" size="small" class="copilot-topbar-pill" data-test="copilot-new-chat" @click="onNewChat">
                 {{ $t("ai.copilot.newChat") }}
                 <Plus :size="16" />
             </KsButton>
@@ -62,6 +62,7 @@
                     :providers="providers"
                     :usage="usage"
                     :disabled="!canSend"
+                    :readonly="Boolean(miscStore.copilotPromptReadonly)"
                     :disabledReason="disabledReason"
                     :describedBy="describedBy"
                     :streaming="streaming"
@@ -70,7 +71,7 @@
                     @submit="onSubmit"
                     @stop="onStop"
                 />
-                <div class="copilot-suggestions">
+                <div v-if="!miscStore.copilotPromptReadonly" class="copilot-suggestions">
                     <KsButton
                         v-for="suggestion in suggestions"
                         :key="suggestion.label"
@@ -168,6 +169,7 @@
                     :providers="providers"
                     :usage="usage"
                     :disabled="!canSend"
+                    :readonly="Boolean(miscStore.copilotPromptReadonly)"
                     :disabledReason="disabledReason"
                     :describedBy="describedBy"
                     :streaming="streaming"
@@ -552,17 +554,38 @@
     )
 
     async function onSubmit(prompt: string): Promise<void> {
-        if (noProviderConfigured.value) return
+        const trackTourTurn = Boolean(miscStore.copilotPromptReadonly)
+        if (noProviderConfigured.value) {
+            if (trackTourTurn) miscStore.copilotTurnResult = {error: true}
+            return
+        }
         // A new turn drops the editor's diff preview even before it resolves: `sendChat` already nulls
         // `pendingConfirmation` (self-clearing `pendingConfirmationFlowSource`), but a past draft card
         // stays in the transcript forever with no such reset, so it must be cleared here explicitly.
         mirrorEditorPreview(undefined)
-        await sendChat({
-            prompt,
-            mode: mode.value,
-            additionalContext: scopeToContext(activeScope.value, editorFlowSource.value),
-            providerId: selectedProvider.value,
-        })
+        if (trackTourTurn) {
+            miscStore.copilotTurnRunning = true
+            miscStore.copilotTurnResult = null
+        }
+        try {
+            await sendChat({
+                prompt,
+                mode: mode.value,
+                additionalContext: scopeToContext(activeScope.value, editorFlowSource.value),
+                providerId: selectedProvider.value,
+            })
+        } finally {
+            if (trackTourTurn) {
+                miscStore.copilotTurnRunning = false
+                const failed = Boolean(unavailable.value || error.value || errorDetail.value || notice.value)
+                const latestFlowDraft = [...messages.value].reverse().find(
+                    (m) => m.type === "ARTEFACT_DRAFT" && m.draft?.kind === "FLOW",
+                )?.draft
+                miscStore.copilotTurnResult = failed
+                    ? {error: true}
+                    : {draftYaml: latestFlowDraft?.yaml, draftId: latestFlowDraft?.draftId}
+            }
+        }
 
         // The provider refused the turn: hand the prompt back so nothing the user wrote is lost.
         if (unavailable.value && !composerText.value) {
@@ -690,6 +713,7 @@
         }
 
         // Seeded before the provider wait, so a slow `/ai/providers` never hides the prompt.
+        if (miscStore.copilotPromptReadonly) mode.value = "EDIT"
         composerText.value = seeded
 
         if (sendInitialMessage) {

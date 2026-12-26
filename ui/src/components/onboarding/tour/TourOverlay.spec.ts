@@ -5,7 +5,7 @@ import {createPinia, setActivePinia} from "pinia"
 import {defineComponent, h} from "vue"
 
 import {i18nMount} from "../../../../tests/unit/i18nMount"
-import {TOUR_FLOW_ID, TOUR_NAMESPACE} from "./tourFlows"
+import {TOUR_FLOW_ID, TOUR_NAMESPACE, tourFlowSource} from "./tourFlows"
 import {TOUR_SCENES} from "./tourScenes"
 
 const mocks = vi.hoisted(() => ({
@@ -13,6 +13,12 @@ const mocks = vi.hoisted(() => ({
     trackOnboarding: vi.fn(),
     eligible: vi.fn(),
     autoStartEligible: undefined as ReturnType<typeof vi.fn> | undefined,
+    miscStore: undefined as {
+        configs: Record<string, unknown>;
+        copilotPromptReadonly: boolean;
+        copilotTurnRunning: boolean;
+        copilotTurnResult: {draftYaml?: string; draftId?: string; error?: boolean} | null;
+    } | undefined,
 }))
 
 vi.mock("override/components/onboarding/tour/useTourVariant", async () => {
@@ -31,7 +37,16 @@ vi.mock("override/components/onboarding/tour/useTourVariant", async () => {
         }),
     }
 })
-vi.mock("override/stores/misc", () => ({useMiscStore: () => ({configs: {}})}))
+vi.mock("override/stores/misc", async () => {
+    const {reactive} = await import("vue")
+    mocks.miscStore = reactive({
+        configs: {},
+        copilotPromptReadonly: false,
+        copilotTurnRunning: false,
+        copilotTurnResult: null,
+    })
+    return {useMiscStore: () => mocks.miscStore}
+})
 vi.mock("../../../composables/useOnboardingAnalytics", () => ({
     useOnboardingAnalytics: () => ({trackOnboarding: mocks.trackOnboarding}),
 }))
@@ -87,7 +102,22 @@ describe("TourOverlay", () => {
             restoreEditorPanels: vi.fn(),
             showDocsPanel: vi.fn(),
             openEditorWith: vi.fn().mockResolvedValue(undefined),
+            clearCopilotPromptLock: vi.fn(),
+            openCopilotDock: vi.fn(),
+            closeContextDrawer: vi.fn(),
+            canUseCopilot: vi.fn().mockResolvedValue(false),
+            prepareCopilotPrompt: vi.fn(() => {
+                if (mocks.miscStore) mocks.miscStore.copilotPromptReadonly = true
+            }),
+            openCopilot: vi.fn().mockResolvedValue(undefined),
+            generateFlow: vi.fn().mockResolvedValue(undefined),
+            sendAndAwaitCopilotTurn: vi.fn().mockResolvedValue(null),
         })
+        if (mocks.miscStore) {
+            mocks.miscStore.copilotPromptReadonly = false
+            mocks.miscStore.copilotTurnRunning = false
+            mocks.miscStore.copilotTurnResult = null
+        }
         mocks.trackOnboarding.mockReset()
         mocks.eligible.mockReset().mockResolvedValue(true)
         mocks.autoStartEligible = undefined
@@ -262,7 +292,6 @@ describe("TourOverlay", () => {
         expect(store.isGuidedActive).toBe(true)
         expect(store.state.currentStepId).toBe("add_task")
         expect(mocks.actions.removeReportFlow).not.toHaveBeenCalled()
-        expect(mocks.actions.showDocsPanel).toHaveBeenCalledTimes(1)
         expect(mocks.actions.openEditorWith).toHaveBeenCalledTimes(1)
     })
 
@@ -402,6 +431,107 @@ describe("TourOverlay", () => {
 
             expect(store.isGuidedActive).toBe(true)
             expect(mocks.autoStartEligible).not.toHaveBeenCalled()
+        })
+    })
+
+    describe("copilot scenes", () => {
+        const mountOnScene = async (stepId: "copilot" | "flow_generated" | "add_task") => {
+            const store = useProductTourStore()
+            store.startGuided({id: "product_tour", scenes: TOUR_SCENES})
+            store.setTourState({introSeen: true})
+            store.setStep(stepId)
+
+            wrapper = i18nMount(TourOverlay, {global: {plugins: [router]}, attachTo: document.body})
+            await flushPromises()
+            return store
+        }
+
+        it("renders fallback copy when AI Copilot is unavailable", async () => {
+            mocks.actions.canUseCopilot.mockResolvedValue(false)
+            await mountOnScene("copilot")
+
+            expect(document.body.textContent).toContain("onboarding.tour.scenes.copilot.fallback.body")
+            expect(document.body.textContent).toContain("onboarding.tour.scenes.copilot.fallback.next")
+        })
+
+        it("falls back to the ready-made flow when Copilot returns an invalid draft", async () => {
+            mocks.actions.canUseCopilot.mockResolvedValue(true)
+            mocks.actions.sendAndAwaitCopilotTurn.mockResolvedValue({draftYaml: "id: other"})
+            const store = await mountOnScene("copilot")
+
+            expect(document.body.textContent).toContain("onboarding.tour.scenes.copilot.body")
+            await click("[data-test=tour-next]")
+
+            expect(mocks.actions.generateFlow).toHaveBeenCalledWith(undefined)
+            expect(store.state.currentStepId).toBe("flow_generated")
+        })
+
+        it("uses the Copilot-generated flow when it matches what the tour needs", async () => {
+            const generated = tourFlowSource.generated("docker")
+            mocks.actions.canUseCopilot.mockResolvedValue(true)
+            mocks.actions.sendAndAwaitCopilotTurn.mockResolvedValue({draftYaml: generated})
+            const store = await mountOnScene("copilot")
+
+            await click("[data-test=tour-next]")
+
+            expect(mocks.actions.generateFlow).toHaveBeenCalledWith(generated)
+            expect(store.state.currentStepId).toBe("flow_generated")
+        })
+
+        it("injects the typo into a valid add_task Copilot draft and falls back on an invalid one", async () => {
+            const fixed = tourFlowSource.withFixedNotify("docker")
+            mocks.actions.canUseCopilot.mockResolvedValue(true)
+            mocks.actions.sendAndAwaitCopilotTurn.mockResolvedValue({draftYaml: fixed})
+            const store = await mountOnScene("add_task")
+
+            await click("[data-test=tour-next]")
+
+            expect(mocks.actions.openEditorWith).toHaveBeenLastCalledWith(
+                expect.stringContaining("vars.revenu }}"),
+            )
+            expect(store.state.currentStepId).toBe("editor_help")
+
+            store.setStep("add_task")
+            await flushPromises()
+            mocks.actions.openEditorWith.mockClear()
+            mocks.actions.sendAndAwaitCopilotTurn.mockResolvedValue({draftYaml: "id: wrong"})
+
+            await click("[data-test=tour-next]")
+
+            expect(mocks.actions.openEditorWith).toHaveBeenLastCalledWith(
+                tourFlowSource.withBrokenNotify("docker"),
+            )
+        })
+
+        it("does not generate the flow or advance if the tour is skipped during a Copilot turn", async () => {
+            let resolveTurn!: (value: {draftYaml: string}) => void
+            mocks.actions.canUseCopilot.mockResolvedValue(true)
+            mocks.actions.sendAndAwaitCopilotTurn.mockReturnValue(new Promise((resolve) => {
+                resolveTurn = resolve
+            }))
+            const store = await mountOnScene("copilot")
+
+            await click("[data-test=tour-next]")
+            await click("[data-test=tour-skip]")
+            expect(store.state.status).toBe("skipped")
+
+            resolveTurn({draftYaml: tourFlowSource.generated("docker")})
+            await flushPromises()
+
+            expect(mocks.actions.generateFlow).not.toHaveBeenCalled()
+            expect(store.state.currentStepId).toBe("copilot")
+        })
+
+        it("ignores a late copilotTurnResult once the prompt lock has been cleared", async () => {
+            const store = await mountOnScene("flow_generated")
+            if (mocks.miscStore) {
+                mocks.miscStore.copilotPromptReadonly = false
+                mocks.miscStore.copilotTurnResult = {draftYaml: tourFlowSource.generated("docker")}
+            }
+            await flushPromises()
+
+            expect(mocks.actions.applySource).not.toHaveBeenCalled()
+            expect(store.state.currentStepId).toBe("flow_generated")
         })
     })
 })

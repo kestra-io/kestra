@@ -164,4 +164,21 @@ describe("CopilotComposer", () => {
         await sendBtn(w).trigger("click")
         expect(w.emitted("submit")).toBeUndefined()
     })
+
+    it("locks the prompt as read-only and hides non-send controls while still allowing submit", async () => {
+        const w = mountComposer({
+            modelValue: "Prefilled tour prompt",
+            readonly: true,
+            providers: [{id: "p1", displayName: "GPT"}],
+        })
+
+        expect(input(w).attributes("readonly")).toBeDefined()
+        expect(w.find("[data-test=\"copilot-mode-selector\"]").exists()).toBe(false)
+        expect(w.find("[data-test=\"copilot-provider-selector\"]").exists()).toBe(false)
+        expect(w.find("[data-test=\"copilot-mic\"]").exists()).toBe(false)
+        expect(sendBtn(w).attributes("disabled")).toBeUndefined()
+
+        await sendBtn(w).trigger("click")
+        expect(w.emitted("submit")).toEqual([["Prefilled tour prompt"]])
+    })
 })

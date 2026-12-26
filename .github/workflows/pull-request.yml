@@ -130,6 +130,9 @@ jobs:
       backend: ${{ steps.changes.outputs.backend }}
       e2e: ${{ steps.changes.outputs.e2e }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          filter: blob:none
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: changes
         with:
@@ -149,7 +152,8 @@ jobs:
               - 'e2e/**'
             backend:
               - '!{ui,e2e,.github}/**'
-          token: ${{ secrets.GITHUB_TOKEN }}
+          # Diff with local git: the REST listing spends the repository's hourly API quota.
+          token: ''
 
   # Fills in whatever the PR left missing or stale and commits it straight onto the branch, so the
   # author does not have to run the generator by hand — the same convenience kestra-ee already has.

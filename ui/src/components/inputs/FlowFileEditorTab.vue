@@ -263,8 +263,7 @@
 
     onMounted(() => {
         loadFile()
-        window.addEventListener("keydown", handleGlobalSave)
-        window.addEventListener("keydown", toggleAiShortcut)
+        bindGlobalShortcuts()
     })
 
     const LANGS_WITH_WORKERS_MAP = {
@@ -286,14 +285,16 @@
 
     onActivated(() => {
         loadFile()
+        bindGlobalShortcuts()
     })
+
+    onDeactivated(unbindGlobalShortcuts)
 
     onBeforeUnmount(() => {
         if(props.flow){
             flowStore.ksEditorWarnings = []
         }
-        window.removeEventListener("keydown", handleGlobalSave)
-        window.removeEventListener("keydown", toggleAiShortcut)
+        unbindGlobalShortcuts()
         pluginsStore.editorPlugin = undefined
     })
 
@@ -495,6 +496,22 @@
         } else if (isDirty.value) {
             saveFileContent()
         }
+    }
+
+    let shortcutsBound = false
+
+    function bindGlobalShortcuts() {
+        if (shortcutsBound) return
+        window.addEventListener("keydown", handleGlobalSave)
+        window.addEventListener("keydown", toggleAiShortcut)
+        shortcutsBound = true
+    }
+
+    function unbindGlobalShortcuts() {
+        if (!shortcutsBound) return
+        window.removeEventListener("keydown", handleGlobalSave)
+        window.removeEventListener("keydown", toggleAiShortcut)
+        shortcutsBound = false
     }
 
     const execute = () => executeShortcut()

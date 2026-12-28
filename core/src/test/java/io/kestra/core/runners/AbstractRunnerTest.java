@@ -4,6 +4,7 @@ import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.kestra.core.junit.annotations.ExecuteFlow;
+import io.kestra.core.junit.annotations.FlakyTest;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.junit.annotations.LoadFlows;
 import io.kestra.core.models.executions.Execution;
@@ -185,12 +186,14 @@ public abstract class AbstractRunnerTest {
         restartCaseTest.restartSubflow();
     }
 
+    @FlakyTest(description = "The restarted execution intermittently does not end within the timeout on CI, on H2 and MySQL.")
     @RetryingTest(5)
     @LoadFlows({"flows/valids/restart-with-finally.yaml"})
     protected void restartFailedWithFinally() throws Exception {
         restartCaseTest.restartFailedWithFinally();
     }
 
+    @FlakyTest(description = "The restarted execution intermittently does not end within the timeout on CI, on H2 and MySQL.")
     @Test
     @LoadFlows({"flows/valids/restart-with-after-execution.yaml"})
     protected void restartFailedWithAfterExecution() throws Exception {
@@ -213,6 +216,7 @@ public abstract class AbstractRunnerTest {
         flowTriggerCaseTest.triggerWithPause();
     }
 
+    @FlakyTest(description = "The multiple condition trigger intermittently does not fire in time on CI.")
     @Test
     @LoadFlows({"flows/valids/trigger-multiplecondition-listener.yaml",
         "flows/valids/trigger-multiplecondition-flow-a.yaml",
@@ -237,6 +241,7 @@ public abstract class AbstractRunnerTest {
         multipleConditionTriggerCaseTest.flowTriggerPreconditions();
     }
 
+    @FlakyTest(description = "The preconditions flow trigger intermittently does not fire in time on CI.")
     @Test
     @LoadFlows({"flows/valids/flow-trigger-preconditions-flow-listen.yaml",
         "flows/valids/flow-trigger-preconditions-flow-a.yaml",
@@ -374,6 +379,7 @@ public abstract class AbstractRunnerTest {
         forEachItemCaseTest.forEachItemWithSubflowOutputs();
     }
 
+    @FlakyTest(description = "The first run of the ForEachItem flow intermittently does not end FAILED on CI.")
     @Test
     @LoadFlows({"flows/valids/restart-for-each-item.yaml", "flows/valids/restart-child.yaml"})
     void restartForEachItem() throws Exception {
@@ -424,6 +430,7 @@ public abstract class AbstractRunnerTest {
         flowConcurrencyCaseTest.flowConcurrencyCancelPause();
     }
 
+    @FlakyTest(description = "The queued ForEachItem execution is intermittently not found on CI.")
     @Test
     @LoadFlows({"flows/valids/flow-concurrency-for-each-item.yaml", "flows/valids/flow-concurrency-queue.yml"})
     protected void flowConcurrencyWithForEachItem() throws Exception {

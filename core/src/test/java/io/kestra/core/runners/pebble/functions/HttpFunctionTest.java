@@ -203,4 +203,51 @@ class HttpFunctionTest {
 
         Assertions.assertEquals("{\"successfully\":\"authenticated\"}", rendered);
     }
+
+    @Test
+    void shouldNotEvaluateExpressionsContainedInOptions() throws IllegalVariableEvaluationException {
+        // Given
+        var password = "{{ 40 + 2 }}";
+        stubFor(
+            WireMock.get(urlEqualTo("/basicAuthWithExpression"))
+                .withBasicAuth("myUser", password)
+                .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("{}"))
+        );
+
+        // When
+        String rendered = variableRenderer.render(
+            "{{ http(url, options={'auth': {'type': 'BASIC', 'username': 'myUser', 'password': password}}) }}",
+            Map.of("url", "http://localhost:28182/basicAuthWithExpression", "password", password)
+        );
+
+        // Then
+        assertThat(rendered).isEqualTo("{}");
+    }
+
+    @Test
+    void shouldFailOnUnknownOption() {
+        stubFor(WireMock.get(urlEqualTo("/unknownOption")).willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("{}")));
+
+        assertThrows(
+            IllegalVariableEvaluationException.class,
+            () -> variableRenderer.render("{{ http(url, options={'unknown': true}) }}", Map.of("url", "http://localhost:28182/unknownOption"))
+        );
+    }
+
+    @Test
+    void shouldNotMergeOptionsWithAVariableOfTheSameName() throws IllegalVariableEvaluationException {
+        // Given
+        stubFor(WireMock.get(urlEqualTo("/withoutAuth")).willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("{}")));
+
+        // When
+        variableRenderer.render(
+            """
+                {% set options = {'auth': {'type': 'BASIC', 'username': 'user', 'password': 'password'}} %}
+                {{ http(url, options={'allowFailed': true}) }}""",
+            Map.of("url", "http://localhost:28182/withoutAuth")
+        );
+
+        // Then
+        WireMock.verify(getRequestedFor(urlEqualTo("/withoutAuth")).withoutHeader("Authorization"));
+    }
 }

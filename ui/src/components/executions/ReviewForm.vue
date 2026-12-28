@@ -56,7 +56,7 @@
         hideTitle?: boolean;
     }>()
 
-    const emit = defineEmits<{reviewed: [decision: ReviewDecision]; failed: []}>()
+    const emit = defineEmits<{reviewed: [decision: ReviewDecision]; failed: [error: unknown]}>()
 
     const REVIEW_COMMENT_PLACEHOLDER = "-"
 
@@ -103,7 +103,7 @@
             }
             if (!valid) return
             const sent = await send(decision, inputsToFormData(inputsList.value, inputs.value) ?? undefined).catch((e: unknown) => {
-                emit("failed")
+                emit("failed", e)
                 throw e
             })
             if (!sent) return

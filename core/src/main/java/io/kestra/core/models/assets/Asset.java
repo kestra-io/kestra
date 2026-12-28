@@ -187,7 +187,8 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     }
 
     /**
-     * Merges this asset over {@code previousAsset}, which is {@code null} on creation.
+     * Merges this asset over {@code previousAsset}, which is {@code null} on creation. Metadata objects are merged
+     * key by key, and the items of a metadata list are added to the stored ones.
      *
      * @param previousAsset the stored asset this one is merged over, or {@code null} when creating.
      * @param namespaceDeclared whether the source explicitly declared the namespace field (present, even as
@@ -197,6 +198,15 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
      * @return this asset, merged.
      */
     public <T extends Asset> T toUpdated(T previousAsset, boolean namespaceDeclared) {
+        return toUpdated(previousAsset, namespaceDeclared, false);
+    }
+
+    /**
+     * Same as {@link #toUpdated(Asset, boolean)}, with a choice on the metadata lists.
+     *
+     * @param replaceLists {@code true} for a metadata list, at any depth, to replace the stored one instead of adding to it.
+     */
+    public <T extends Asset> T toUpdated(T previousAsset, boolean namespaceDeclared, boolean replaceLists) {
         this.created = Optional.ofNullable(previousAsset).map(Asset::getCreated).or(() -> Optional.ofNullable(this.created)).orElseGet(Instant::now);
         this.updated = Instant.now();
 
@@ -224,6 +234,8 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
                 mergedMetadata.remove(key);
             } else if (REPLACED_METADATA_KEYS.contains(key)) {
                 mergedMetadata.put(key, value);
+            } else if (replaceLists && previousMetadata != null) {
+                mergedMetadata.put(key, mergeReplacingLists(previousMetadata.get(key), value));
             }
         });
         this.metadata = mergedMetadata;
@@ -235,6 +247,18 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
         this.partOf = Optional.ofNullable(this.partOf).or(() -> Optional.ofNullable(previousAsset).map(Asset::getPartOf)).orElse(null);
 
         return (T) this;
+    }
+
+    private static Object mergeReplacingLists(Object previous, Object incoming) {
+        if (incoming == null) {
+            return previous;
+        }
+        if (!(previous instanceof Map<?, ?> previousMap) || !(incoming instanceof Map<?, ?> incomingMap)) {
+            return incoming;
+        }
+        Map<Object, Object> merged = new HashMap<>(previousMap);
+        incomingMap.forEach((key, value) -> merged.put(key, mergeReplacingLists(previousMap.get(key), value)));
+        return merged;
     }
 
     /** Convenience for callers with no raw-source presence information: a non-null namespace is treated as declared. */

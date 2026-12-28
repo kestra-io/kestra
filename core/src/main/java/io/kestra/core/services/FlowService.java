@@ -383,7 +383,9 @@ public class FlowService {
         return previous == null
             || previous.isDeleted()
             || previous.getRevision() == null
-            || !Objects.equals(previous.getRevision(), saved.getRevision());
+            || !Objects.equals(previous.getRevision(), saved.getRevision())
+            // A save over a draft keeps its revision, so a publish or an edited draft is told apart from a no-op here.
+            || previous.isDraft() && (!saved.isDraft() || !Objects.equals(previous.getSource(), saved.getSource()));
     }
 
     private void recomputeTriggers(FlowWithSource flow) {

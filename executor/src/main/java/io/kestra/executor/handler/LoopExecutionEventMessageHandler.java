@@ -125,7 +125,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
 
                 boolean loopAlreadyEnded = parentTaskRun.getState().isTerminated() || execution.getState().getCurrent() == State.Type.KILLING;
                 if (loopAlreadyEnded) {
-                    computeOutputs(parentTaskRun, taskOutputs, iterationCount, runningIteration, terminatedByState, null);
+                    computeOutputs(parentTaskRun, loop, taskOutputs, iterationCount, runningIteration, terminatedByState, null);
                     if (loop.getTransmitFailed() && message.state().isTerminatedInError()) {
                         logLoopIterationFailure(parentTaskRun, loop, executor, message);
                     }
@@ -135,7 +135,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
 
                 if (loop.getTransmitFailed() && message.state().isTerminatedInError()) {
                     // the failure happened inside an isolated loop sub-execution: log inside the parent exec
-                    computeOutputs(parentTaskRun, taskOutputs, iterationCount, runningIteration, terminatedByState, null);
+                    computeOutputs(parentTaskRun, loop, taskOutputs, iterationCount, runningIteration, terminatedByState, null);
                     logLoopIterationFailure(parentTaskRun, loop, executor, message);
                     // immediately terminate the loop
                     return terminateLoop(parentTaskRun, loop, executor, message.state());
@@ -159,7 +159,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                             if (shouldBreak) {
                                 // update the outputs with SKIPPED iterations
                                 terminatedByState.put(State.Type.SKIPPED.name(), iterationCount - nextIndex);
-                                computeOutputs(parentTaskRun, taskOutputs, iterationCount, runningIteration, terminatedByState, null);
+                                computeOutputs(parentTaskRun, loop, taskOutputs, iterationCount, runningIteration, terminatedByState, null);
                                 var state = loop.getTransmitFailed() && message.state().isTerminatedInError() ? message.state() : State.Type.SUCCESS;
                                 return terminateLoop(parentTaskRun, loop, executor, state);
                             }
@@ -177,12 +177,12 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                                 );
                             }
                             String value = valuesAndOffset.getLeft().getFirst();
-                            computeOutputs(parentTaskRun, taskOutputs, iterationCount, runningIteration + 1, terminatedByState, valuesAndOffset.getRight());
+                            computeOutputs(parentTaskRun, loop, taskOutputs, iterationCount, runningIteration + 1, terminatedByState, valuesAndOffset.getRight());
                             var loopExecution = executor.getExecution().loopExecution(parentTaskRun, nextIndex, null, value, true);
                             executionQueue.emit(loopExecution);
                         } else {
                             // Non-URI mode: resolve all values in memory and pick by index
-                            computeOutputs(parentTaskRun, taskOutputs, iterationCount, runningIteration + 1, terminatedByState, null);
+                            computeOutputs(parentTaskRun, loop, taskOutputs, iterationCount, runningIteration + 1, terminatedByState, null);
                             var either = FlowableUtils.resolveValues(runContext, loop.getValues());
                             if (either.isLeft()) {
                                 List<String> values = either.getLeft();
@@ -215,7 +215,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                     } else {
                         // All iterations have been started — save the decremented counts and either
                         // terminate (if all are done) or wait for the remaining in-flight ones.
-                        computeOutputs(parentTaskRun, taskOutputs, iterationCount, runningIteration, terminatedByState, null);
+                        computeOutputs(parentTaskRun, loop, taskOutputs, iterationCount, runningIteration, terminatedByState, null);
                         if (terminatedIteration == iterationCount) {
                             // All iterations have completed — end the loop with success.
                             return terminateLoop(parentTaskRun, loop, executor, State.Type.SUCCESS);
@@ -320,7 +320,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
         );
     }
 
-    private void computeOutputs(TaskRun parentTaskRun, List<Map<String, Object>> taskOutputs, Integer iterationCount, Integer runningIteration, Map<String, Integer> terminatedByState,
+    private void computeOutputs(TaskRun parentTaskRun, Loop loop, List<Map<String, Object>> taskOutputs, Integer iterationCount, Integer runningIteration, Map<String, Integer> terminatedByState,
         Long offset)
         throws InternalException {
         Map<String, Object> outputs = taskOutputService.getOutputs(parentTaskRun);
@@ -330,7 +330,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
         if (offset != null) {
             outputs.put(Loop.NEXT_OFFSET_OUTPUT, offset);
         }
-        if (!ListUtils.isEmpty(taskOutputs)) {
+        if (!ListUtils.isEmpty(taskOutputs) || !ListUtils.isEmpty(loop.getOutputs())) {
             outputs.put(Loop.OUTPUTS_OUTPUT, taskOutputs);
         }
         taskOutputService.saveOutputs(parentTaskRun, outputs);

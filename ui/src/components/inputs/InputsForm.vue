@@ -16,11 +16,12 @@
                 <template #label>
                     <span
                         class="input-label-row"
-                        draggable="true"
-                        @dragstart="onInputDragStart($event, input.id)"
+                        :draggable="references ? 'true' : undefined"
+                        @dragstart="references && onInputDragStart($event, input.id)"
                     >
                         <KsMarkdown :content="inputLabel(input)" class="d-inline-flex md-label" />
                         <KsButton
+                            v-if="references"
                             type="text"
                             :icon="ContentCopyIcon"
                             :tooltip="$t('copy_to_clipboard')"
@@ -384,6 +385,8 @@
         selectedTrigger?: SelectedTrigger;
         mode?: "flat" | "wizard";
         formGroups?: Record<string, {displayName?: string; description?: string}>;
+        /** Lets each label hand out its input's expression, by a copy button and by dragging it: for someone writing a flow, not for someone filling a form. */
+        references?: boolean;
     }>(), {
         executeClicked: false,
         initialInputs: () => [],
@@ -392,6 +395,7 @@
         selectedTrigger: undefined,
         mode: "flat",
         formGroups: undefined,
+        references: true,
     })
 
     const emit = defineEmits<{

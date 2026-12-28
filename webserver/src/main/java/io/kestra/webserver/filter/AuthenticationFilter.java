@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.reactivestreams.Publisher;
 
 import io.kestra.webserver.annotation.AnonymousAccess;
+import io.kestra.webserver.annotation.PreAuthRoute;
 import io.kestra.webserver.services.BasicAuthService;
 import io.kestra.webserver.utils.RequestUtils;
 
@@ -54,13 +55,16 @@ public class AuthenticationFilter implements HttpServerFilter {
     }
 
     @Override
+    @SuppressWarnings("rawtypes")
     public Publisher<MutableHttpResponse<?>> doFilter(HttpRequest<?> request, ServerFilterChain chain) {
+        // Resolved once and reused below: every is*Route check reads the same attribute off this request.
+        Optional<RouteMatch> routeMatch = RouteMatchUtils.findRouteMatch(request);
         // Registered on "/**" instead of the Ant pattern "/api/v1/**", which Micronaut matches against
         // the raw request target and which a percent-encoded separator therefore evades (GHSA-rjhm-qm6w-m7x9).
         // The router prepends the context path to every route, so it must be removed before comparing with API_PREFIX.
         String rawPath = RequestUtils.stripContextPath(contextPath, request.getPath());
         // The route that will run is authoritative, the path spellings below only cover requests with no route.
-        boolean looksLikeApi = isApiRoute(request) || rawPath.startsWith(API_PREFIX);
+        boolean looksLikeApi = isApiRoute(routeMatch) || rawPath.startsWith(API_PREFIX);
         // Decoding only matters when there is something to decode or collapse; skip it otherwise so
         // static assets and health checks don't pay for a URI parse on every request.
         if (!looksLikeApi && rawPath.indexOf('%') < 0 && !rawPath.contains("//")) {
@@ -76,14 +80,19 @@ public class AuthenticationFilter implements HttpServerFilter {
             .flux()
             .flatMap(basicAuthConfiguration ->
             {
-                boolean isConfigEndpoint = "/api/v1/configs/login".equals(normalizedPath)
-                    || "/api/v1/login".equals(normalizedPath)
-                    || ((normalizedPath.matches("/api/v1(/[^/]+)?/basicAuth") || "/api/v1/basicAuthValidationErrors".equals(normalizedPath))
-                        && !basicAuthService.isBasicAuthInitialized());
+                // A path string is not an identity either: the router resolves it, so the matched route must
+                // itself opt into pre-auth access, exactly like isOpenUrl below (GHSA-f22g-fhqh-467q). Without
+                // this, a request target where normalizedPath (from request.getUri().getPath()) reads as one of
+                // these paths while the router dispatches elsewhere skipped authentication entirely.
+                boolean isConfigEndpoint = isPreAuthRoute(routeMatch)
+                    && ("/api/v1/configs/login".equals(normalizedPath)
+                        || "/api/v1/login".equals(normalizedPath)
+                        || ((normalizedPath.matches("/api/v1(/[^/]+)?/basicAuth") || "/api/v1/basicAuthValidationErrors".equals(normalizedPath))
+                            && !basicAuthService.isBasicAuthInitialized()));
 
                 // A path prefix is not an identity: the router resolves it, so the route it picked must
                 // itself opt into anonymous access (GHSA-j5cv-8rw9-vv2p).
-                boolean isOpenUrl = isAnonymousRoute(request)
+                boolean isOpenUrl = isAnonymousRoute(routeMatch)
                     && Optional.ofNullable(basicAuthConfiguration.openUrls())
                         .map(Collection::stream)
                         .map(stream -> stream.anyMatch(normalizedPath::startsWith))
@@ -92,7 +101,7 @@ public class AuthenticationFilter implements HttpServerFilter {
                 boolean mcpAuthHandled = request.getAttribute(McpServerAuthenticationFilter.MCP_AUTH_HANDLED, Boolean.class)
                     .orElse(false);
 
-                if (isConfigEndpoint || isOpenUrl || isManagementEndpoint(request) || mcpAuthHandled) {
+                if (isConfigEndpoint || isOpenUrl || isManagementEndpoint(routeMatch) || mcpAuthHandled) {
                     return chain.proceed(request);
                 }
 
@@ -120,8 +129,7 @@ public class AuthenticationFilter implements HttpServerFilter {
     }
 
     @SuppressWarnings("rawtypes")
-    private boolean isApiRoute(HttpRequest<?> request) {
-        Optional<RouteMatch> routeMatch = RouteMatchUtils.findRouteMatch(request);
+    private boolean isApiRoute(Optional<RouteMatch> routeMatch) {
         if (routeMatch.isPresent() && routeMatch.get() instanceof UriRouteMatch<?, ?> uriRouteMatch) {
             String template = uriRouteMatch.getRouteInfo().getUriMatchTemplate().toPathString();
             return RequestUtils.stripContextPath(contextPath, template).startsWith(API_PREFIX);
@@ -130,8 +138,7 @@ public class AuthenticationFilter implements HttpServerFilter {
     }
 
     @SuppressWarnings("rawtypes")
-    private boolean isManagementEndpoint(HttpRequest<?> request) {
-        Optional<RouteMatch> routeMatch = RouteMatchUtils.findRouteMatch(request);
+    private boolean isManagementEndpoint(Optional<RouteMatch> routeMatch) {
         if (routeMatch.isPresent() && routeMatch.get() instanceof MethodBasedRouteMatch<?, ?> method) {
             return method.getAnnotation(Endpoint.class) != null;
         }
@@ -139,10 +146,17 @@ public class AuthenticationFilter implements HttpServerFilter {
     }
 
     @SuppressWarnings("rawtypes")
-    private boolean isAnonymousRoute(HttpRequest<?> request) {
-        Optional<RouteMatch> routeMatch = RouteMatchUtils.findRouteMatch(request);
+    private boolean isAnonymousRoute(Optional<RouteMatch> routeMatch) {
         if (routeMatch.isPresent() && routeMatch.get() instanceof MethodBasedRouteMatch<?, ?> method) {
             return method.getAnnotation(AnonymousAccess.class) != null;
+        }
+        return false;
+    }
+
+    @SuppressWarnings("rawtypes")
+    private boolean isPreAuthRoute(Optional<RouteMatch> routeMatch) {
+        if (routeMatch.isPresent() && routeMatch.get() instanceof MethodBasedRouteMatch<?, ?> method) {
+            return method.getAnnotation(PreAuthRoute.class) != null;
         }
         return false;
     }

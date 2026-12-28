@@ -63,6 +63,8 @@ import io.kestra.core.models.flows.State.Type;
 import io.kestra.core.models.storage.FileMetas;
 import io.kestra.core.models.tasks.common.EncryptedString;
 import io.kestra.core.models.triggers.AbstractTriggerForExecution;
+import io.kestra.core.notification.NotificationItemRepositoryInterface;
+import io.kestra.core.notification.model.NotificationItemOutcome;
 import io.kestra.core.queues.*;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.repositories.FlowRepositoryInterface;
@@ -220,6 +222,9 @@ class ExecutionControllerRunnerTest {
 
     @Inject
     private ExecutionRepositoryInterface executionRepository;
+
+    @Inject
+    private NotificationItemRepositoryInterface notificationItemRepository;
 
     public static final String TESTS_FLOW_NS = "io.kestra.tests";
     public static final String TENANT_ID = "main";
@@ -3015,6 +3020,70 @@ class ExecutionControllerRunnerTest {
     }
 
     @Test
+    @LoadFlowsWithTenant({ "flows/valids/minimal.yaml" })
+    void shouldFindTheNewExecutionsByOperationIdWhenReplayExecutionsByIdsCalled(String tenantId) throws TimeoutException, QueueException {
+        when(tenantService.resolveTenant()).thenReturn(tenantId);
+        Execution execution1 = runnerUtils.runOne(tenantId, TESTS_FLOW_NS, "minimal");
+        Execution execution2 = runnerUtils.runOne(tenantId, TESTS_FLOW_NS, "minimal");
+
+        ApiAsyncOperationResponse operation = replayByIds(tenantId, List.of(execution1.getId(), execution2.getId()), false);
+
+        PagedResults<Execution> replays = await().atMost(Duration.ofSeconds(10)).until(
+            () -> client.toBlocking().retrieve(
+                GET("/api/v1/%s/executions/search?filters[operationId][EQUALS]=%s".formatted(tenantId, operation.operationId())),
+                Argument.of(PagedResults.class, Execution.class)
+            ),
+            it -> it.getTotal() == 2L
+        );
+        assertThat(replays.getResults()).extracting(Execution::getOriginalId).containsExactlyInAnyOrder(execution1.getId(), execution2.getId());
+        assertThat(replays.getResults()).extracting(Execution::getId).doesNotContain(execution1.getId(), execution2.getId());
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(
+            () -> assertThat(notificationItemRepository.countUpToDateOperationOutcomesByOperationId(tenantId, operation.operationId()))
+                .containsExactly(entry(NotificationItemOutcome.SUCCEEDED, 2L))
+        );
+    }
+
+    @Test
+    @LoadFlowsWithTenant({ "flows/valids/minimal.yaml" })
+    void shouldCountABulkReplayAsFailedWhenAFlowCheckBlocksIt(String tenantId) throws TimeoutException, QueueException {
+        when(tenantService.resolveTenant()).thenReturn(tenantId);
+        Execution execution = runnerUtils.runOne(tenantId, TESTS_FLOW_NS, "minimal");
+        client.toBlocking().retrieve(
+            HttpRequest.PUT(
+                "/api/v1/%s/flows/%s/minimal".formatted(tenantId, TESTS_FLOW_NS), """
+                    id: minimal
+                    namespace: %s
+
+                    checks:
+                      - when: "{{ false }}"
+                        message: Never runs again
+                        behavior: BLOCK_EXECUTION
+
+                    tasks:
+                      - id: date
+                        type: io.kestra.plugin.core.debug.Return
+                        format: "{{ taskrun.startDate }}"
+                    """.formatted(TESTS_FLOW_NS)
+            ).contentType(MediaType.APPLICATION_YAML_TYPE),
+            Flow.class
+        );
+
+        ApiAsyncOperationResponse operation = replayByIds(tenantId, List.of(execution.getId()), true);
+
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(
+            () -> assertThat(notificationItemRepository.countUpToDateOperationOutcomesByOperationId(tenantId, operation.operationId()))
+                .containsExactly(entry(NotificationItemOutcome.FAILED, 1L))
+        );
+    }
+
+    private ApiAsyncOperationResponse replayByIds(String tenantId, List<String> executionIds, boolean latestRevision) {
+        return client.toBlocking().retrieve(
+            HttpRequest.POST("/api/v1/%s/executions/replay/by-ids?latestRevision=%s".formatted(tenantId, latestRevision), executionIds),
+            ApiAsyncOperationResponse.class
+        );
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/pause-test.yaml" })
     void shouldKillPausedExecutionWhenKillExecutionCalled() throws QueueException {
         // Run execution until it is paused
@@ -5179,6 +5248,21 @@ class ExecutionControllerRunnerTest {
         assertThat(response.getContentType()).contains(MediaType.TEXT_PLAIN_TYPE);
         assertThat(response.getHeaders().get("X-Webhook-Token")).isEqualTo("kestra");
         assertThat(response.body()).isEqualTo("verified");
+    }
+
+    @Test
+    @LoadFlows("flows/valids/webhook-response.yaml")
+    void shouldSandboxWebhookResponseWhenFlowSetsItsOwnContentSecurityPolicy() {
+        HttpResponse<String> response = client.toBlocking().exchange(
+            GET(
+                "/api/v1/main/executions/webhook/" + ExecutionControllerTest.TESTS_FLOW_NS +
+                    "/webhook-response/webhook-response?challenge=verified&token=kestra"
+            ),
+            String.class
+        );
+
+        assertThat(response.getHeaders().getAll("Content-Security-Policy")).containsExactly("sandbox");
+        assertThat(response.getHeaders().getAll("Connection")).doesNotContain("Content-Security-Policy");
     }
 
     @Test

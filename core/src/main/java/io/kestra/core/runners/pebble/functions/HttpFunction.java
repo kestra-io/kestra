@@ -17,6 +17,7 @@ import io.kestra.core.http.client.HttpClient;
 import io.kestra.core.http.client.HttpClientException;
 import io.kestra.core.http.client.HttpClientResponseException;
 import io.kestra.core.http.client.configurations.HttpConfiguration;
+import io.kestra.core.models.property.Property;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.serializers.JacksonMapper;
@@ -97,11 +98,8 @@ public class HttpFunction<T> implements KestraFunction {
         query.forEach(uriWithQueryBuilder::queryParam);
 
         HttpRequest httpRequest = HttpRequest.of(uriWithQueryBuilder.build(), method, body, headers);
-        HttpConfiguration httpConfiguration = Optional.ofNullable(args.get("options"))
-            .map(o -> JacksonMapper.toMap(o, HttpConfiguration.class))
-            .orElse(null);
 
-        try (HttpClient httpClient = new HttpClient(runContext, httpConfiguration)) {
+        try (HttpClient httpClient = new HttpClient(runContext, httpConfiguration(runContextFactory, args.get("options")))) {
             HttpResponse<Object> response = httpClient.request(httpRequest, Object.class);
             return response.getBody();
         } catch (HttpClientResponseException e) {
@@ -114,6 +112,21 @@ public class HttpFunction<T> implements KestraFunction {
         } catch (HttpClientException | IllegalVariableEvaluationException | IOException e) {
             throw new PebbleException(e, "Failed to execute HTTP request ", lineNumber, self.getName());
         }
+    }
+
+    private HttpConfiguration httpConfiguration(RunContextFactory runContextFactory, Object options) throws IllegalVariableEvaluationException {
+        if (options == null) {
+            return null;
+        }
+
+        // Rendering ignores unknown options, so a misspelled one must be rejected first.
+        JacksonMapper.toMap(options, HttpConfiguration.class);
+
+        // A separate context, as additional variables are merged with the variables of the same name.
+        return runContextFactory.of(Map.of("options", options))
+            .render(Property.<HttpConfiguration>ofExpression("{{ options }}"))
+            .as(HttpConfiguration.class)
+            .orElse(null);
     }
 
     private Map<String, List<String>> singleValueToListForHeaders(Map<String, Object> m) {

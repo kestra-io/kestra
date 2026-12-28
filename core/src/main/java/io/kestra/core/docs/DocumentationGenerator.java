@@ -31,6 +31,7 @@ import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.utils.Slugify;
 
 import io.pebbletemplates.pebble.PebbleEngine;
+import io.pebbletemplates.pebble.attributes.methodaccess.AllowlistMethodAccessValidator;
 import io.pebbletemplates.pebble.extension.AbstractExtension;
 import io.pebbletemplates.pebble.extension.Filter;
 import io.pebbletemplates.pebble.loader.ClasspathLoader;
@@ -67,6 +68,10 @@ public class DocumentationGenerator {
                 }
             })
             .autoEscaping(false)
+            .methodAccessValidator(AllowlistMethodAccessValidator.builder()
+                .allowDefaults()
+                .allowPackages("io.kestra")
+                .build())
             .extension(new Extension())
             .allowOverrideCoreOperators(true)
             .build();

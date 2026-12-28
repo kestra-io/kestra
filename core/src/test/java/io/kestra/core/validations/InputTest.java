@@ -52,4 +52,23 @@ class InputTest {
 
         assertThat(modelValidator.isValid(fileInput)).isEmpty();
     }
+
+    @Test
+    void shouldRenderFileInputDefaultWithDisplaySafeFunctionsOnly() {
+        var restricted = FileInput.builder()
+            .id("test")
+            .type(Type.FILE)
+            .defaults(Property.ofExpression("{{ 'file:///' ~ uuid() }}"))
+            .build();
+        var safe = FileInput.builder()
+            .id("test")
+            .type(Type.FILE)
+            .defaults(Property.ofExpression("{{ 'file:///' ~ fromJson('\"tmp.txt\"') }}"))
+            .build();
+
+        assertThat(modelValidator.isValid(restricted)).hasValueSatisfying(
+            e -> assertThat(e.getMessage()).contains("only support `defaults` with expression that can be rendered immediately")
+        );
+        assertThat(modelValidator.isValid(safe)).isEmpty();
+    }
 }

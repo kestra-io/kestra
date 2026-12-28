@@ -388,6 +388,13 @@ public record QueryFilter(
                 return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
             }
         },
+        @JsonProperty("ancestorId")
+        ANCESTOR_ID("ancestorId") {
+            @Override
+            public List<Op> supportedOp() {
+                return List.of(Op.EQUALS);
+            }
+        },
         @JsonProperty("origin")
         ORIGIN("origin") {
             @Override
@@ -435,6 +442,13 @@ public record QueryFilter(
             @Override
             public List<Op> supportedOp() {
                 return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.CONTAINS, Op.STARTS_WITH, Op.ENDS_WITH, Op.IN, Op.NOT_IN);
+            }
+        },
+        @JsonProperty("traceId")
+        TRACE_ID("traceId") {
+            @Override
+            public List<Op> supportedOp() {
+                return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
             }
         },
         @JsonProperty("taskId")
@@ -690,6 +704,12 @@ public record QueryFilter(
                 );
             }
         },
+        TRACE {
+            @Override
+            public List<Field> supportedField() {
+                return List.of(Field.NAMESPACE, Field.FLOW_ID, Field.EXECUTION_ID, Field.TRACE_ID, Field.START_DATE, Field.END_DATE);
+            }
+        },
         TASK {
             @Override
             public List<Field> supportedField() {
@@ -820,7 +840,8 @@ public record QueryFilter(
                     Field.ASSET_EXPIRY,
                     Field.UPDATED,
                     Field.LOCKED,
-                    Field.PARENT_ID
+                    Field.PARENT_ID,
+                    Field.ANCESTOR_ID
                 );
             }
         },

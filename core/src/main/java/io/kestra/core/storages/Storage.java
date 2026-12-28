@@ -174,5 +174,10 @@ public interface Storage {
      */
     Optional<StorageContext.Task> getTaskStorageContext();
 
+    /**
+     * Lists the content of a folder of the internal storage.
+     *
+     * @throws IllegalArgumentException if the folder holds namespace files or K/V store values, which must be listed through their namespace.
+     */
     List<FileAttributes> list(URI uri) throws IOException;
 }

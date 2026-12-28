@@ -133,6 +133,7 @@
     "playground actions": "Playground actions",
     "bulk actions": "Bulk actions",
     "view metrics": "View metrics",
+    "view executions": "View executions",
     "remove this item": "Remove this item",
     "add label": "Add label",
     "remove label": "Remove label",
@@ -556,14 +557,13 @@
       "comment required": "A comment is required for this decision.",
       "inputs invalid": "Some inputs are invalid: {errors}",
       "review done": "Your review has been recorded",
+      "deadline": "Deadline",
+      "not reviewer": "You can't approve or deny this request.",
       "reviewed": {
-        "title": "Approval request of execution {id}",
         "explanation": "This approval request is no longer waiting for a review.",
         "decision": "Decision",
-        "by": "Decided by",
-        "on": "Decided on",
-        "cancelled by": "Cancelled by",
-        "cancelled on": "Cancelled on",
+        "by": "Decided by {name}",
+        "cancelled by": "Cancelled by {name}",
         "decisions": {
           "approved": "Approved",
           "denied": "Denied",
@@ -576,8 +576,7 @@
       "cancel confirm": "Are you sure you want to cancel the approval request of execution {id}? No decision branch will run.",
       "cancel done": "The approval request has been cancelled",
       "banner": {
-        "pausing": "This execution is pausing. The approval request can be reviewed as soon as all onWait tasks finish.",
-        "paused": "This execution is waiting for a review. Approve or deny it to continue."
+        "pausing": "This execution is pausing. The approval request can be reviewed as soon as all onWait tasks finish."
       }
     },
     "resume from breakpoint done": "Execution is resumed from breakpoint",
@@ -1230,15 +1229,15 @@
     "cancel": "Cancel",
     "errorLogs": "Error logs",
     "product_tour": "Product tour",
-    "executions replayed": "<code>{executionCount}</code> execution(s) replayed",
-    "executions state changed": "The state of <code>{executionCount}</code> execution(s) has been changed",
-    "executions resumed": "<code>{executionCount}</code> execution(s) resumed",
-    "executions paused": "<code>{executionCount}</code> execution(s) paused",
-    "executions unqueue": "<code>{executionCount}</code> execution(s) unqueued",
-    "executions force run": "<code>{executionCount}</code> execution(s) forced run",
-    "executions restarted": "<code>{executionCount}</code> execution(s) restarted",
-    "executions killed": "<code>{executionCount}</code> execution(s) killed",
-    "executions deleted": "<code>{executionCount}</code> execution(s) deleted",
+    "executions replayed": "{executionCount} execution(s) replayed",
+    "executions state changed": "The state of {executionCount} execution(s) has been changed",
+    "executions resumed": "{executionCount} execution(s) resumed",
+    "executions paused": "{executionCount} execution(s) paused",
+    "executions unqueue": "{executionCount} execution(s) unqueued",
+    "executions force run": "{executionCount} execution(s) forced run",
+    "executions restarted": "{executionCount} execution(s) restarted",
+    "executions killed": "{executionCount} execution(s) killed",
+    "executions deleted": "{executionCount} execution(s) deleted",
     "execution not found": "Execution {executionId} is not found.",
     "seeing old revision": "You are seeing an old revision: {revision}",
     "export": "Export",
@@ -1545,6 +1544,7 @@
         "dataFilters": "Data filter",
         "dataFiltersKPI": "KPI data filter",
         "logExporters": "Log exporter",
+        "assetExporters": "Asset exporter",
         "secrets": "Secret",
         "assets": "Asset type",
         "additionalPlugins": "Additional plugin"
@@ -2401,6 +2401,7 @@
     "charts": "Charts",
     "dataFilters": "Data filters",
     "logExporters": "Log exporters",
+    "assetExporters": "Asset exporters",
     "empty": {
       "secrets": {
         "title": "You have no Secrets yet!",
@@ -2914,6 +2915,7 @@
         "force": "Tree",
         "layered": "DAG",
         "system": "System",
+        "tools": "Tools",
         "last_update": "Last update",
         "status": {
           "fresh": "Fresh",
@@ -2921,12 +2923,15 @@
           "failed": "Failed",
           "unknown": "Not tracked"
         },
+        "status_filter": "Filter by status",
+        "status_filter_option": "{label} ({count})",
         "kind": {
           "produces": "Produces",
           "consumed_by": "Consumed by",
           "upstream_of": "Upstream of",
-          "part_of": "Part of",
-          "related": "Related"
+          "contains": "Contains",
+          "related": "Related",
+          "required_by": "Required by"
         },
         "summary": {
           "fresh": "All {n} assets fresh",
@@ -2962,6 +2967,9 @@
         },
         "flow": {
           "display": "Include flow dependencies"
+        },
+        "tool": {
+          "select": "Filter by tool"
         },
         "no_results": "No results found for {term}"
       }

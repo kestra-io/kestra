@@ -133,6 +133,7 @@
     "playground actions": "Azioni del playground",
     "bulk actions": "Azioni collettive",
     "view metrics": "Visualizza metriche",
+    "view executions": "Visualizza esecuzioni",
     "remove this item": "Rimuovi questo elemento",
     "add label": "Aggiungi label",
     "remove label": "Rimuovi label",
@@ -556,14 +557,13 @@
       "comment required": "È richiesto un commento per questa decisione.",
       "inputs invalid": "Alcuni input non sono validi: {errors}",
       "review done": "La tua recensione è stata registrata",
+      "deadline": "Scadenza",
+      "not reviewer": "Non puoi approvare o rifiutare questa richiesta.",
       "reviewed": {
-        "title": "Richiesta di approvazione dell'execution {id}",
         "explanation": "Questa richiesta di approvazione non è più in attesa di revisione.",
         "decision": "Decisione",
-        "by": "Deciso da",
-        "on": "Deciso il",
-        "cancelled by": "Annullato da",
-        "cancelled on": "Annullato il",
+        "by": "Deciso da {name}",
+        "cancelled by": "Annullato da {name}",
         "decisions": {
           "approved": "Approvato",
           "denied": "Negato",
@@ -576,8 +576,7 @@
       "cancel confirm": "Sei sicuro di voler annullare la richiesta di approvazione dell'execution {id}? Nessun ramo decisionale verrà eseguito.",
       "cancel done": "La richiesta di approvazione è stata annullata",
       "banner": {
-        "pausing": "Questa esecuzione è in pausa. La richiesta di approvazione può essere esaminata non appena tutti i task onWait saranno terminati.",
-        "paused": "Questa esecuzione è in attesa di revisione. Approvala o rifiutala per continuare."
+        "pausing": "Questa esecuzione è in pausa. La richiesta di approvazione può essere esaminata non appena tutti i task onWait saranno terminati."
       }
     },
     "resume from breakpoint done": "L'esecuzione è ripresa dal breakpoint",
@@ -1230,15 +1229,15 @@
     "cancel": "Annulla",
     "errorLogs": "Log di errore",
     "product_tour": "Tour del prodotto",
-    "executions replayed": "<code>{executionCount}</code> esecuzione(i) riprodotta(e)",
-    "executions state changed": "Lo stato di <code>{executionCount}</code> esecuzione/i è stato cambiato",
-    "executions resumed": "<code>{executionCount}</code> esecuzione(i) ripresa(e)",
-    "executions paused": "<code>{executionCount}</code> esecuzione(i) in pausa",
-    "executions unqueue": "<code>{executionCount}</code> esecuzione(i) non in coda",
-    "executions force run": "<code>{executionCount}</code> esecuzione(i) forzata/e",
-    "executions restarted": "<code>{executionCount}</code> esecuzione(i) riavviata(e)",
-    "executions killed": "<code>{executionCount}</code> esecuzione(i) killata(e)",
-    "executions deleted": "<code>{executionCount}</code> esecuzione(i) eliminata(e)",
+    "executions replayed": "{executionCount} execution rieseguita/e",
+    "executions state changed": "Lo stato di {executionCount} execution è stato modificato",
+    "executions resumed": "{executionCount} execution riprese",
+    "executions paused": "{executionCount} execution in pausa",
+    "executions unqueue": "{executionCount} execution rimosse dalla coda",
+    "executions force run": "{executionCount} execution forzata/e",
+    "executions restarted": "{executionCount} esecuzione/i riavviata/e",
+    "executions killed": "{executionCount} execution terminate",
+    "executions deleted": "{executionCount} esecuzione/i eliminate",
     "execution not found": "L'esecuzione {executionId} non è stata trovata.",
     "seeing old revision": "Stai vedendo una vecchia revisione: {revision}",
     "export": "Esporta",
@@ -1545,6 +1544,7 @@
         "dataFilters": "Filtro dati",
         "dataFiltersKPI": "Filtro dati KPI",
         "logExporters": "Esportatore di log",
+        "assetExporters": "Esportatore di asset",
         "secrets": "Segreto",
         "assets": "Tipo di Asset",
         "additionalPlugins": "Plugin aggiuntivo"
@@ -2401,6 +2401,7 @@
     "charts": "Grafici",
     "dataFilters": "Filtri Dati",
     "logExporters": "Esportatori di Log",
+    "assetExporters": "Esportatori di asset",
     "empty": {
       "secrets": {
         "title": "Non hai ancora nessun Segreto!",
@@ -2914,6 +2915,7 @@
         "force": "Albero",
         "layered": "DAG",
         "system": "Sistema",
+        "tools": "Strumenti",
         "last_update": "Ultimo aggiornamento",
         "status": {
           "fresh": "Nuovo",
@@ -2921,12 +2923,15 @@
           "failed": "Fallito",
           "unknown": "Non tracciato"
         },
+        "status_filter": "Filtra per stato",
+        "status_filter_option": "{label} ({count})",
         "kind": {
           "produces": "Produce",
           "consumed_by": "Consumato da",
           "upstream_of": "A monte di",
-          "part_of": "Parte di",
-          "related": "Correlato"
+          "contains": "Contiene",
+          "related": "Correlato",
+          "required_by": "Richiesto da"
         },
         "summary": {
           "fresh": "Tutti i {n} Asset freschi",
@@ -2962,6 +2967,9 @@
         },
         "flow": {
           "display": "Includi dipendenze del flow"
+        },
+        "tool": {
+          "select": "Filtra per strumento"
         },
         "no_results": "Nessun risultato trovato per {term}"
       }

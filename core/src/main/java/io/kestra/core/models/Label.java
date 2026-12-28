@@ -125,7 +125,7 @@ public record Label(
      */
     public static Map<String, String> from(String label) {
         Map<String, String> map = new HashMap<>();
-        String[] keyValueArray = label.split(":");
+        String[] keyValueArray = label.split(":", 2);
         if (keyValueArray.length == 2) {
             map.put(keyValueArray[0], keyValueArray[1]);
         }

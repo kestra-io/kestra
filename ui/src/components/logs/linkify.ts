@@ -2,11 +2,19 @@
 import type {Router} from "vue-router"
 
 /**
- * Converts [[link execution="..." flowId="..." namespace="..."]] patterns
- * in a message string into <router-md> tags for later DOM linkification.
+ * Applies `replace` to the text between the tags of sanitized HTML and leaves the tags as they are,
+ * since markup inserted in an attribute value would undo the sanitization.
  */
-export function processLinkTags(message: string): string {
-    return message.replace(/\[\[link\s+([^[\]]+)\]\]/g, (match, attrs) => {
+export function replaceInText(html: string, replace: (text: string) => string): string {
+    return html.replace(/<[^>]*>|[^<]+/g, (token) => token.startsWith("<") ? token : replace(token))
+}
+
+/**
+ * Converts [[link execution="..." flowId="..." namespace="..."]] patterns in the text
+ * of sanitized HTML into <router-md> tags for later DOM linkification.
+ */
+export function processLinkTags(html: string): string {
+    return replaceInText(html, (text) => text.replace(/\[\[link\s+([^[\]]+)\]\]/g, (match, attrs) => {
         const attrMap: Record<string, string> = {}
         const attrRegex = /(\w+)="([^"]*)"/g
         let attrMatch
@@ -18,7 +26,7 @@ export function processLinkTags(message: string): string {
             return match
         }
         return `<router-md execution="${execution}" flowId="${flowId}" namespace="${namespace}"></router-md>`
-    })
+    }))
 }
 
 function gotoRoute(event: MouseEvent, route: any, router: Router) {

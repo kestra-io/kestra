@@ -51,7 +51,7 @@
     import Convert from "ansi-to-html"
     import xss from "xss"
     import MenuRight from "vue-material-design-icons/MenuRight.vue"
-    import linkify, {processLinkTags} from "./linkify"
+    import linkify, {processLinkTags, replaceInText} from "./linkify"
     import CopyToClipboard from "../layout/CopyToClipboard.vue"
     import LogValueActions from "./LogValueActions.vue"
     import {isFilterableLogField} from "./logValueFilter"
@@ -168,10 +168,10 @@
         )
 
         html = processLinkTags(html)
-        html = html.replaceAll(
+        html = replaceInText(html, (text) => text.replaceAll(
             /(['"]?)(https?:\/\/[^'"\s]+)(['"]?)/g,
             "$1<a href='$2' target='_blank'>$2</a>$3",
-        )
+        ))
 
         const term = (props.highlight ?? props.filter)?.trim()
         if (term) {

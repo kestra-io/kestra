@@ -58,6 +58,7 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
     private final Clock clock;
     private final ExecutionStateStore executionStateStore;
     private final ExecutionQueuedStateStore executionQueuedStateStore;
+    private final ExecutionDelayStateStore executionDelayStateStore;
     private final SLAMonitorStateStore slaMonitorStateStore;
     private final ConcurrencyLimitStateStore concurrencyLimitStateStore;
     private final ConcurrencyLimitResolver concurrencyLimitResolver;
@@ -79,6 +80,7 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
     public ExecutionEventMessageHandler(
         ExecutionStateStore executionStateStore,
         ExecutionQueuedStateStore executionQueuedStateStore,
+        ExecutionDelayStateStore executionDelayStateStore,
         SLAMonitorStateStore slaMonitorStateStore,
         ConcurrencyLimitStateStore concurrencyLimitStateStore,
         ConcurrencyLimitResolver concurrencyLimitResolver,
@@ -100,6 +102,7 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
         this.stickyWorkerRouting = stickyWorkerRouting;
         this.executionStateStore = executionStateStore;
         this.executionQueuedStateStore = executionQueuedStateStore;
+        this.executionDelayStateStore = executionDelayStateStore;
         this.slaMonitorStateStore = slaMonitorStateStore;
         this.concurrencyLimitStateStore = concurrencyLimitStateStore;
         this.concurrencyLimitResolver = concurrencyLimitResolver;
@@ -159,7 +162,7 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
                                 .state(State.Type.CREATED)
                                 .delayType(ExecutionDelay.DelayType.RESUME_FLOW)
                                 .build();
-                            executor.withWorkerTaskDelays(List.of(executionDelay), "schedulerDelay");
+                            executionDelayStateStore.save(executionDelay);
                             return executor;
                         }
 
@@ -392,6 +395,12 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
                         // subflow execution results
                         if (!executor.getSubflowExecutionResults().isEmpty()) {
                             subflowExecutionResultQueue.emit(executor.getSubflowExecutionResults());
+                        }
+
+                        // schedulerDelay
+                        if (!executor.getExecutionDelays().isEmpty()) {
+                            executor.getExecutionDelays()
+                                .forEach(executionDelay -> executionDelayStateStore.save(executionDelay));
                         }
 
                         // subflow executions

@@ -1,6 +1,8 @@
 package io.kestra.executor.statemachine;
 
 import io.kestra.core.models.executions.ExecutionKilledExecution;
+import io.kestra.core.models.executions.LoopExecutionEvent;
+import io.kestra.core.runners.ExecutionDelay;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -17,6 +19,7 @@ import io.kestra.executor.testkit.ExecutorTestHarness;
 import io.kestra.executor.testkit.Flows;
 import io.kestra.executor.testkit.Results;
 import io.kestra.executor.testkit.ScriptedWorker;
+import org.mockito.Mockito;
 
 import static io.kestra.executor.testkit.HarnessAssert.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,12 +38,12 @@ class LoopRetryFlowableTest {
         Execution created = Executions.created(flow);
         Map<String, Integer> runs = new HashMap<>();
 
-        harness.run(created, trackingWorker(runs, Set.of("bad_item"), false));
+        harness.run(created, trackingWorker(runs, Set.of("bad_item"), 1));
 
         assertThat(harness).hasPendingDelays(1);
 
         harness.tickExecutionDelays(AFTER_ANY_RETRY_DELAY);
-        harness.run(List.of(), trackingWorker(runs, Set.of("bad_item"), false));
+        harness.run(List.of(), trackingWorker(runs, Set.of("bad_item"), 1));
 
         assertThat(runs)
             .containsEntry("ok_item:log_item", 1)
@@ -58,7 +61,7 @@ class LoopRetryFlowableTest {
         Execution created = Executions.created(flow);
         Map<String, Integer> runs = new HashMap<>();
 
-        ScriptedWorker worker = trackingWorker(runs, Set.of("bad"), false);
+        ScriptedWorker worker = trackingWorker(runs, Set.of("bad"), 1);
 
         harness.run(created, worker);
 
@@ -97,7 +100,7 @@ class LoopRetryFlowableTest {
         Execution created = Executions.created(flow);
         Map<String, Integer> runs = new HashMap<>();
 
-        ScriptedWorker worker = trackingWorker(runs, Set.of("bad1", "bad2"), false);
+        ScriptedWorker worker = trackingWorker(runs, Set.of("bad1", "bad2"), 1);
 
         harness.run(created, worker);
 
@@ -122,7 +125,7 @@ class LoopRetryFlowableTest {
         Execution created = Executions.created(flow);
         Map<String, Integer> runs = new HashMap<>();
 
-        ScriptedWorker worker = trackingWorker(runs, Set.of("bad"), true);
+        ScriptedWorker worker = trackingWorker(runs, Set.of("bad"), Integer.MAX_VALUE);
 
         harness.run(created, worker);
 
@@ -170,7 +173,7 @@ class LoopRetryFlowableTest {
         return flow;
     }
 
-    private ScriptedWorker trackingWorker(Map<String, Integer> runs, Set<String> failingItems, boolean failEveryTime) {
+    private ScriptedWorker trackingWorker(Map<String, Integer> runs, Set<String> failingItems, int failFirstAttempts) {
         return task -> {
             Execution subExecution = harness.executionStateStore()
                 .findByIdWithoutAcl(task.getTaskRun().getExecutionId());
@@ -180,7 +183,7 @@ class LoopRetryFlowableTest {
 
             int attempt = runs.merge(item + ":" + taskId, 1, Integer::sum);
 
-            boolean fails = "call_api".equals(taskId) && failingItems.contains(item) && (failEveryTime || attempt == 1);
+            boolean fails = "call_api".equals(taskId) && failingItems.contains(item) && attempt <= failFirstAttempts;
 
             return fails ? Results.failed(task, T0) : Results.success(task, T0);
         };
@@ -191,7 +194,7 @@ class LoopRetryFlowableTest {
         FlowWithSource flow = registerFlow("loop-retry-flowable-delay", 1, "[\"bad\"]");
         Execution created = Executions.created(flow);
 
-        harness.run(created, trackingWorker(new HashMap<>(), Set.of("bad"), true));
+        harness.run(created, trackingWorker(new HashMap<>(), Set.of("bad"), Integer.MAX_VALUE));
 
         Instant attemptEnd = harness.executionStateStore().findByIdWithoutAcl(created.getId())
             .findTaskRunsByTaskId("loop").getFirst()
@@ -209,7 +212,7 @@ class LoopRetryFlowableTest {
         Execution created = Executions.created(flow);
         Map<String, Integer> runs = new HashMap<>();
 
-        ScriptedWorker worker = trackingWorker(runs, Set.of("bad"), true);
+        ScriptedWorker worker = trackingWorker(runs, Set.of("bad"), Integer.MAX_VALUE);
 
         harness.run(created, worker);
 
@@ -233,5 +236,201 @@ class LoopRetryFlowableTest {
         assertThat(harness).hasPendingDelays(0);
         assertThat(harness).hasExecutionInState(created, State.Type.KILLED);
         assertThat(runs).isEqualTo(runsBeforeRetry);
+    }
+
+    @Test
+    void shouldRestartFailedIterationEvenWhenTheRepositoryIndexLags() {
+        FlowWithSource flow = registerFlow("loop-retry-flowable-lagging-index", 1, "[\"bad\"]");
+
+        Mockito.doReturn(List.of()).when(harness.executionRepository())
+            .findLoopSubExecutions(Mockito.any(), Mockito.any(), Mockito.any());
+
+        Execution created = Executions.created(flow);
+        Map<String, Integer> runs = new HashMap<>();
+        ScriptedWorker worker = trackingWorker(runs, Set.of("bad"), 1);
+
+        harness.run(created, worker);
+        harness.tickExecutionDelays(AFTER_ANY_RETRY_DELAY);
+        harness.run(List.of(), worker);
+
+        assertThat(runs).containsEntry("bad:log_item", 2).containsEntry("bad:call_api", 2);
+        assertThat(harness).hasExecutionInState(created, State.Type.SUCCESS);
+    }
+
+    @Test
+    void shouldRetryAgainWhenNoFailedIterationCanBeFound() {
+        FlowWithSource flow = registerFlow("loop-retry-flowable-nothing-to-restart", 1, "[\"bad\"]");
+        Execution created = Executions.created(flow);
+        Map<String, Integer> runs = new HashMap<>();
+        ScriptedWorker worker = trackingWorker(runs, Set.of("bad"), Integer.MAX_VALUE);
+
+        harness.run(created, worker);
+        assertThat(harness).hasPendingDelays(1);
+
+        // the retry is pending: make the failed iteration unfindable
+        Execution iteration = harness.executionQueue().emitted().stream()
+            .filter(e -> e.getLoopRun() != null)
+            .findFirst().orElseThrow();
+        harness.executionStateStore().save(
+            harness.executionStateStore().findByIdWithoutAcl(iteration.getId()).withState(State.Type.SUCCESS)
+        );
+
+        harness.tickExecutionDelays(AFTER_ANY_RETRY_DELAY);
+        harness.run(List.of(), worker);
+
+        assertThat(harness).as("another attempt is scheduled instead of failing the Loop").hasPendingDelays(1);
+        assertThat(harness.stateOf(created)).isNotEqualTo(State.Type.FAILED);
+    }
+
+    @Test
+    void shouldRetryAgainWhenNoFailedIterationCanBeFoundThenFailOnceRetriesAreExhausted() {
+        FlowWithSource flow = registerFlow("loop-retry-flowable-nothing-to-restart", 1, "[\"bad\"]");
+        Execution created = Executions.created(flow);
+        Map<String, Integer> runs = new HashMap<>();
+        ScriptedWorker worker = trackingWorker(runs, Set.of("bad"), Integer.MAX_VALUE);
+
+        harness.run(created, worker);
+        assertThat(harness).hasPendingDelays(1);
+
+        // the retry is pending: make the failed iteration unfindable (the fallback query reads the same store)
+        Execution iteration = harness.executionQueue().emitted().stream()
+            .filter(e -> e.getLoopRun() != null)
+            .findFirst().orElseThrow();
+        harness.executionStateStore().save(
+            harness.executionStateStore().findByIdWithoutAcl(iteration.getId()).withState(State.Type.SUCCESS)
+        );
+
+        // nothing to restart, so another attempt must be scheduled instead of failing the Loop
+        harness.tickExecutionDelays(AFTER_ANY_RETRY_DELAY);
+        harness.run(List.of(), worker);
+
+        assertThat(harness).as("another attempt is scheduled instead of failing the Loop").hasPendingDelays(1);
+        assertThat(harness.stateOf(created)).isNotEqualTo(State.Type.FAILED);
+        assertThat(harness).hasExecutionInState(created, State.Type.RETRYING);
+
+        // retries must stop (maxAttempts is 3), not go on forever
+        for (int round = 1; round <= 4 && harness.executionDelayStateStore().pending().size() > 0; round++) {
+            harness.tickExecutionDelays(AFTER_ANY_RETRY_DELAY.plusSeconds(round));
+            harness.run(List.of(), worker);
+        }
+
+        assertThat(harness).as("retries are bounded").hasPendingDelays(0);
+        assertThat(harness).hasExecutionInState(created, State.Type.FAILED);
+        assertThat(runs).as("no iteration was restarted").containsEntry("bad:log_item", 1);
+    }
+
+    @Test
+    void shouldCountOnlyTheSuccessfulAttemptInTheLoopStatistic() {
+        FlowWithSource flow = registerFlow("loop-retry-flowable-statistic", 1, "[\"bad\"]");
+        Execution created = Executions.created(flow);
+        ScriptedWorker worker = trackingWorker(new HashMap<>(), Set.of("bad"), 2);
+
+        harness.run(created, worker);
+        for (int round = 0; round < 2; round++) {
+            harness.tickExecutionDelays(AFTER_ANY_RETRY_DELAY.plusSeconds(round));
+            harness.run(List.of(), worker);
+        }
+
+        assertThat(harness).hasExecutionInState(created, State.Type.SUCCESS);
+
+        Execution finished = harness.executionStateStore().findByIdWithoutAcl(created.getId());
+        assertThat(finished.getMetadata().getTaskRunStatistic().count())
+            .as("only the successful attempt (log_item + call_api) counts")
+            .isEqualTo(2);
+    }
+
+    @Test
+    void shouldIgnoreALateFailedEventOfAnIterationThatWasAlreadyRestarted() {
+        FlowWithSource flow = registerFlow("loop-retry-flowable-late-event", 1, "[\"bad\"]");
+        Execution created = Executions.created(flow);
+        ScriptedWorker worker = trackingWorker(new HashMap<>(), Set.of("bad"), 1);
+
+        harness.run(created, worker);
+        harness.tickExecutionDelays(AFTER_ANY_RETRY_DELAY);
+        harness.run(List.of(), worker);
+        assertThat(harness).hasExecutionInState(created, State.Type.SUCCESS);
+
+        Execution iteration = harness.executionQueue().emitted().stream()
+            .filter(e -> e.getLoopRun() != null)
+            .findFirst().orElseThrow();
+        long failureLogsBefore = harness.logs().stream()
+            .filter(log -> log.getMessage() != null && log.getMessage().contains("ended in FAILED"))
+            .count();
+
+        harness.step(new LoopExecutionEvent(iteration.getLoopRun(), iteration.getId(), State.Type.FAILED, null, null));
+
+        long failureLogsAfter = harness.logs().stream()
+            .filter(log -> log.getMessage() != null && log.getMessage().contains("ended in FAILED"))
+            .count();
+        assertThat(failureLogsAfter).as("the stale event is ignored").isEqualTo(failureLogsBefore);
+        assertThat(harness).hasExecutionInState(created, State.Type.SUCCESS);
+        assertThat(harness).hasPendingDelays(0);
+    }
+
+    @Test
+    void shouldIgnoreAnExpiredRetryDelayOfAMissingTaskRun() {
+        FlowWithSource flow = registerFlow("loop-retry-flowable-stale-delay", 1, "[\"bad\"]");
+        Execution created = Executions.created(flow);
+        Map<String, Integer> runs = new HashMap<>();
+        ScriptedWorker worker = trackingWorker(runs, Set.of("bad"), Integer.MAX_VALUE);
+
+        harness.run(created, worker);
+        assertThat(harness).hasPendingDelays(1);
+        Map<String, Integer> runsBefore = new HashMap<>(runs);
+
+        // a leftover delay pointing to a task run that no longer exists
+        harness.executionDelayStateStore().save(
+            ExecutionDelay.builder()
+                .taskRunId("does-not-exist")
+                .executionId(created.getId())
+                .date(T0)
+                .state(State.Type.RUNNING)
+                .delayType(ExecutionDelay.DelayType.RESTART_FLOWABLE)
+                .build()
+        );
+
+        // only the stale delay is due: the real retry date is later than T0 + 1s
+        harness.tickExecutionDelays(T0.plusSeconds(1));
+        harness.run(List.of(), worker);
+
+        assertThat(runs).as("nothing was restarted").isEqualTo(runsBefore);
+        assertThat(harness).as("only the real retry delay is left").hasPendingDelays(1);
+        assertThat(harness).hasExecutionInState(created, State.Type.RETRYING);
+    }
+
+    @Test
+    void shouldIgnoreADuplicateFailedEventWhileTheRetryIsPending() {
+        FlowWithSource flow = registerFlow("loop-retry-flowable-duplicate-event", 1, "[\"bad\"]");
+        Execution created = Executions.created(flow);
+        ScriptedWorker worker = trackingWorker(new HashMap<>(), Set.of("bad"), 1);
+
+        harness.run(created, worker);
+        Execution iteration = harness.executionQueue().emitted().stream()
+            .filter(e -> e.getLoopRun() != null)
+            .findFirst().orElseThrow();
+
+        harness.step(new LoopExecutionEvent(iteration.getLoopRun(), iteration.getId(), State.Type.FAILED, null, null));
+        harness.tickExecutionDelays(AFTER_ANY_RETRY_DELAY);
+        harness.run(List.of(), worker);
+
+        assertThat(harness).hasExecutionInState(created, State.Type.SUCCESS);
+    }
+
+    @Test
+    void shouldIgnoreADuplicateSuccessEventWhileTheRetryIsPending() {
+        FlowWithSource flow = registerFlow("loop-retry-flowable-duplicate-success", 1, "[\"ok\", \"bad\"]");
+        Execution created = Executions.created(flow);
+        ScriptedWorker worker = trackingWorker(new HashMap<>(), Set.of("bad"), 1);
+
+        harness.run(created, worker);
+        Execution succeeded = harness.executionQueue().emitted().stream()
+            .filter(e -> e.getLoopRun() != null && "ok".equals(e.getLoopRun().value()))
+            .findFirst().orElseThrow();
+
+        harness.step(new LoopExecutionEvent(succeeded.getLoopRun(), succeeded.getId(), State.Type.SUCCESS, null, null));
+        harness.tickExecutionDelays(AFTER_ANY_RETRY_DELAY);
+        harness.run(List.of(), worker);
+
+        assertThat(harness).hasExecutionInState(created, State.Type.SUCCESS);
     }
 }

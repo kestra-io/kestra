@@ -358,12 +358,14 @@ public final class ExecutorTestHarness {
             Mockito.mock(RunContextInitializer.class),
             taskOutputService,
             executionOutputService,
-            new PausedTaskNotifier.NoopPausedTaskNotifier()
+            new PausedTaskNotifier.NoopPausedTaskNotifier(),
+            executionStateStore
         );
 
         this.executionEventMessageHandler = new ExecutionEventMessageHandler(
             executionStateStore,
             executionQueuedStateStore,
+            executionDelayStateStore,
             slaMonitorStateStore,
             concurrencyLimitStateStore,
             concurrencyLimitResolver,
@@ -441,7 +443,8 @@ public final class ExecutorTestHarness {
             executionQueue,
             followExecutionEventQueue,
             killSwitchService,
-            runContextLoggerFactory
+            runContextLoggerFactory,
+            executionDelayStateStore
         );
         this.multipleConditionEventMessageHandler = new MultipleConditionEventMessageHandler(
             flowTriggerService,
@@ -482,7 +485,6 @@ public final class ExecutorTestHarness {
             flowTriggerService,
             flowMetaStore,
             executionStateStore,
-            executionDelayStateStore,
             slaMonitorStateStore,
             concurrencySlotReleaseProcessor,
             executionDelayProcessor,

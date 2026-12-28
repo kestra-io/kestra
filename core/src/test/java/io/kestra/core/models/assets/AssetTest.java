@@ -110,6 +110,15 @@ class AssetTest {
     }
 
     @Test
+    void shouldKeepTheSameUpdateDateOnceStored() throws JsonProcessingException {
+        Custom updated = Custom.builder().id("my-asset").type("EC2").build().toUpdated(null);
+
+        Asset stored = JacksonMapper.ofJson().readValue(JacksonMapper.ofJson().writeValueAsString(updated), Asset.class);
+
+        assertThat(stored.getUpdated()).isEqualTo(updated.getUpdated());
+    }
+
+    @Test
     void shouldKeepIncomingTypeWhenThereIsNoPreviousAsset() {
         // Given
         Custom incoming = Custom.builder().namespace("io.kestra").id("my-asset").type("EC2").build();

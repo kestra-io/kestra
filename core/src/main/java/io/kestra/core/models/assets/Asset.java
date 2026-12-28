@@ -1,6 +1,7 @@
 package io.kestra.core.models.assets;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 import org.apache.commons.lang3.ObjectUtils;
@@ -180,7 +181,7 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
         if (!Objects.equals(id, this.id)) {
             this.metadata.put(FULL_ID_METADATA_KEY, id);
         }
-        Instant now = Instant.now();
+        Instant now = now();
         this.created = Optional.ofNullable(created).orElse(now);
         this.updated = Optional.ofNullable(updated).orElse(now);
         this.deleted = deleted;
@@ -208,7 +209,7 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
      */
     public <T extends Asset> T toUpdated(T previousAsset, boolean namespaceDeclared, boolean replaceLists) {
         this.created = Optional.ofNullable(previousAsset).map(Asset::getCreated).or(() -> Optional.ofNullable(this.created)).orElseGet(Instant::now);
-        this.updated = Instant.now();
+        this.updated = now();
 
         String previousType = Optional.ofNullable(previousAsset).map(Asset::getType).orElse(null);
         // External is a placeholder for "referenced but never declared", never a real user-chosen type: a
@@ -330,7 +331,7 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     @Override
     public Asset toDeleted() {
         this.deleted = true;
-        this.updated = Instant.now();
+        this.updated = now();
         return this;
     }
 
@@ -443,5 +444,10 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     public Asset withDependsOn(List<AssetRelationRef> dependsOn) {
         this.dependsOn = dependsOn;
         return this;
+    }
+
+    /** The storage keeps microseconds: a finer date would differ from the stored one when a caller sends it back. */
+    private static Instant now() {
+        return Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 }

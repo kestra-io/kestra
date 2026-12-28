@@ -330,6 +330,25 @@ class AuthenticationFilterTest {
     }
 
     @Test
+    void loginExemptionShouldRequireTheMatchedRouteToOptIn() {
+        // GHSA-f22g-fhqh-467q: the login/config exemption used to compare normalizedPath (derived
+        // from request.getUri().getPath()) as a bare string, with no check on what the router actually
+        // matched. A request target where that string reads "/api/v1/configs" while the router dispatches
+        // to a different, unrelated route must still require authentication.
+        UriMatchTemplate template = UriMatchTemplate.of("/api/v1/{tenant}/dashboards");
+        UriRouteInfo<?, ?> routeInfo = mock(UriRouteInfo.class);
+        when(routeInfo.getUriMatchTemplate()).thenReturn(template);
+        UriRouteMatch<?, ?> routeMatch = mock(UriRouteMatch.class);
+        when(routeMatch.getRouteInfo()).thenAnswer(invocation -> routeInfo);
+        MutableHttpRequest<?> request = HttpRequest.GET("/api/v1/configs");
+        RouteAttributes.setRouteMatch(request, routeMatch);
+
+        MutableHttpResponse<?> response = Mono.from(filter.doFilter(request, null)).block();
+
+        assertThat(response.getStatus().getCode()).isEqualTo(HttpStatus.UNAUTHORIZED.getCode());
+    }
+
+    @Test
     void encodedSeparatorShouldNotBypassAuthentication() {
         // GHSA-rjhm-qm6w-m7x9: the filter used to be registered on the Ant
         // pattern "/api/v1/**", matched against the raw, percent-encoded request target. A raw target

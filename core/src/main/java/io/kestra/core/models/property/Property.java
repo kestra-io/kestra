@@ -155,6 +155,16 @@ public class Property<T> {
     }
 
     /**
+     * Build a new Property object with the result of a render.<br>
+     * Unlike with {@link #ofValue(Object)}, the value is never evaluated, even after a call to {@link #skipCache()}. Internal, not to be used by plugins.
+     */
+    public static <V> Property<V> ofRenderedValue(V value) {
+        Property<V> property = ofValue(value);
+        property.alreadyRendered = true;
+        return property;
+    }
+
+    /**
      * Build a new Property object with a Pebble expression.<br>
      * This property object will not cache its rendered value.
      * <p>
@@ -402,9 +412,7 @@ public class Property<T> {
                 } else {
                     value = Property.deserialize(rendered, declaredType);
                 }
-                Property<?> property = value == null ? new Property<>(null, false) : ofValue(value);
-                property.alreadyRendered = true;
-                return property;
+                return value == null ? new Property<>(null, false) : ofRenderedValue(value);
             } catch (IllegalVariableEvaluationException e) {
                 throw new IOException(e);
             }

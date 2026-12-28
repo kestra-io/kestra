@@ -34,6 +34,7 @@ import io.kestra.core.models.flows.input.InputAndValue;
 import io.kestra.core.models.flows.input.IntInput;
 import io.kestra.core.models.flows.input.MultiselectInput;
 import io.kestra.core.models.flows.input.SecretInput;
+import io.kestra.core.models.flows.input.SelectInput;
 import io.kestra.core.models.flows.input.StringInput;
 import io.kestra.core.models.flows.input.URIInput;
 import io.kestra.core.models.property.Property;
@@ -737,6 +738,40 @@ class FlowInputOutputTest {
 
         // Then
         assertThat(results.get("input")).isEqualTo("default");
+    }
+
+    @Test
+    void shouldNotEvaluateExpressionsContainedInAnAutoSelectedOption() {
+        // Given
+        String option = "{{ 40 + 2 }}";
+        StringInput source = StringInput.builder()
+            .id("source")
+            .type(Type.STRING)
+            .build();
+        SelectInput select = SelectInput.builder()
+            .id("select")
+            .type(Type.SELECT)
+            .expression("{{ [inputs.source] }}")
+            .dependsOn(new DependsOn(List.of("source"), null))
+            .autoSelectFirst(true)
+            .allowCustomValue(true)
+            .build();
+        MultiselectInput multiselect = MultiselectInput.builder()
+            .id("multiselect")
+            .type(Type.MULTISELECT)
+            .expression("{{ [inputs.source] }}")
+            .dependsOn(new DependsOn(List.of("source"), null))
+            .autoSelectFirst(true)
+            .allowCustomValue(true)
+            .build();
+
+        // When
+        List<InputAndValue> values = flowInputOutput.resolveInputs(
+            List.of(source, select, multiselect), null, DEFAULT_TEST_EXECUTION, Map.of("source", option)
+        );
+
+        // Then
+        assertThat(values).extracting(InputAndValue::value).containsExactly(option, option, List.of(option));
     }
 
     @Test

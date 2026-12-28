@@ -69,7 +69,7 @@ public class MultiselectInput extends Input<List<String>> implements ItemTypeInt
     public Property<List<String>> getDefaults() {
         Property<List<String>> baseDefaults = super.getDefaults();
         if (baseDefaults == null && autoSelectFirst && !Optional.ofNullable(values).map(Collection::isEmpty).orElse(true)) {
-            return Property.ofValue(List.of(values.getFirst()));
+            return Property.ofRenderedValue(List.of(values.getFirst()));
         }
 
         return baseDefaults;

@@ -14,6 +14,7 @@ import org.slf4j.event.Level;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 
 import io.kestra.core.context.TestRunContextFactory;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
@@ -406,6 +407,57 @@ class PropertyTest {
         ).asList(WithSubtype.class);
         assertThat(renderedList).hasSize(1);
         assertThat(renderedList.get(0)).isInstanceOf(MySubtype.class);
+    }
+
+    @Test
+    void shouldNotRenderAgainPropertiesNestedInARenderedValue() throws Exception {
+        // Given
+        var data = "{{ 40 + 2 }}";
+        var runContext = runContextFactory.of(Map.of("data", data, "child", Map.of("text", data)));
+        var json = """
+            {"text": "{{ data }}", "list": ["{{ data }}"], "map": {"key": "{{ data }}"}, "children": [{"text": "{{ data }}"}, "{{ child }}"]}""";
+        Property<List<Nested>> property = JacksonMapper.ofJson().readValue("[" + json + "]", new TypeReference<>() {
+        });
+
+        // When
+        List<Nested> items = runContext.render(property).asList(Nested.class);
+
+        // Then
+        assertThat(items).hasSize(1);
+        var item = items.getFirst();
+        assertThat(runContext.render(item.text).as(String.class)).hasValue(data);
+        assertThat(runContext.render(item.text).skipCache().as(String.class)).hasValue(data);
+        assertThat(runContext.render(item.list).asList(String.class)).containsExactly(data);
+        assertThat(runContext.render(item.map).asMap(String.class, String.class)).containsEntry("key", data);
+        List<Nested> children = runContext.render(item.children).asList(Nested.class);
+        assertThat(children).hasSize(2);
+        for (Nested child : children) {
+            assertThat(runContext.render(child.text).as(String.class)).hasValue(data);
+        }
+
+        Nested single = runContext.render(Property.<Nested>ofExpression("{{ {'text': data} }}")).as(Nested.class).orElseThrow();
+        assertThat(runContext.render(single.text).as(String.class)).hasValue(data);
+
+        Property<Map<String, Nested>> literalMap = JacksonMapper.ofJson().readValue("{\"key\": " + json + "}", new TypeReference<>() {
+        });
+        Map<String, Nested> fromLiteral = runContext.render(literalMap).asMap(String.class, Nested.class);
+        assertThat(runContext.render(fromLiteral.get("key").text).as(String.class)).hasValue(data);
+
+        Map<String, Nested> fromExpression = runContext.render(Property.<Map<String, Nested>>ofExpression("{{ {'key': {'text': data}} }}")).asMap(String.class, Nested.class);
+        assertThat(runContext.render(fromExpression.get("key").text).as(String.class)).hasValue(data);
+    }
+
+    @Test
+    void shouldRenderPropertiesNestedInAValueBuiltWithOfValue() throws Exception {
+        var runContext = runContextFactory.of(Map.of("data", "rendered"));
+        var nested = new Nested(Property.ofExpression("{{ data }}"), null, null, null);
+
+        List<Nested> items = runContext.render(Property.ofValue(List.of(nested))).asList(Nested.class);
+
+        assertThat(runContext.render(items.getFirst().text).as(String.class)).hasValue("rendered");
+    }
+
+    private record Nested(Property<String> text, Property<List<String>> list, Property<Map<String, String>> map, Property<List<Nested>> children) {
     }
 
     @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type", visible = true, include = JsonTypeInfo.As.EXISTING_PROPERTY)

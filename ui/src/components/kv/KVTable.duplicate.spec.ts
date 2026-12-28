@@ -86,6 +86,24 @@ describe("KVTable create", () => {
         await vi.waitFor(() => expect(wrapper.get("[data-test='kv-key']").text()).toContain("This key already exists"))
     })
 
+    it("accepts the key of an expired pair without raising the error popup", async () => {
+        const expired = Object.assign(new Error("Resource has expired"), {status: 410})
+        keyValue.mockRejectedValue(expired)
+        const wrapper = await mountTable()
+        const store = useNamespacesStore()
+        const createKv = vi.spyOn(store, "createKv").mockReturnValue(new Promise(() => {}))
+        store.addKvModalVisible = true
+        await flushPromises()
+
+        await wrapper.get("[data-test='kv-key'] input").setValue("my_key")
+        await wrapper.get("[data-test='kv-value'] textarea, [data-test='kv-value'] input").setValue("NEW")
+        await wrapper.get("[data-test='kv-save']").trigger("click")
+        await flushPromises()
+
+        expect(expired).toHaveProperty("__kestra_handled", true)
+        await vi.waitFor(() => expect(createKv).toHaveBeenCalled())
+    })
+
     it("keeps the Create title while creating, also after a refused key, and names the key when editing", async () => {
         keyValue.mockResolvedValue({type: "STRING"})
         const wrapper = await mountTable()

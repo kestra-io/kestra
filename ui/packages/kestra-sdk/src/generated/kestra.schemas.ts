@@ -2987,6 +2987,7 @@ export type Plugin = {
   secrets?: PluginPluginElementMetadata[];
   taskRunners?: PluginPluginElementMetadata[];
   assets?: PluginPluginElementMetadata[];
+  assetExporters?: PluginPluginElementMetadata[];
   apps?: PluginPluginElementMetadata[];
   appBlocks?: PluginPluginElementMetadata[];
   charts?: PluginPluginElementMetadata[];

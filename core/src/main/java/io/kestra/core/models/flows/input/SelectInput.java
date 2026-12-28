@@ -62,7 +62,7 @@ public class SelectInput extends Input<String> implements RenderableInput {
     public Property<String> getDefaults() {
         Property<String> baseDefaults = super.getDefaults();
         if (baseDefaults == null && autoSelectFirst && !Optional.ofNullable(values).map(Collection::isEmpty).orElse(true)) {
-            return Property.ofValue(values.getFirst().value());
+            return Property.ofRenderedValue(values.getFirst().value());
         }
 
         return baseDefaults;

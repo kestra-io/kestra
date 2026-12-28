@@ -78,6 +78,22 @@ export const EnterWithMatches: Story = {
     },
 }
 
+export const EnterAfterACorrectedSearch: Story = {
+    play: async ({canvasElement, args}) => {
+        const input = await within(canvasElement).findByRole("combobox")
+        await userEvent.click(input)
+        await userEvent.type(input, "gcx")
+        await waitFor(() => expect(screen.getAllByRole("option").map(option => option.textContent)).toEqual(["gcx"]))
+
+        await userEvent.type(input, "{Backspace}p")
+        const match = await screen.findByText("gcp.compute.Instance")
+        await userEvent.keyboard("{Enter}")
+        await userEvent.click(match)
+        await waitFor(() => expect(args.onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({value: "gcp.compute.Instance"})))
+        expect(args.onUpdate).not.toHaveBeenCalledWith(expect.objectContaining({value: "gcp"}))
+    },
+}
+
 export const ExistingUnlistedValue: Story = {
     args: {filter: {...meta.args.filter, value: "AWS::EC2::VPC", valueLabel: "AWS::EC2::VPC"}},
     play: async ({canvasElement, args}) => {

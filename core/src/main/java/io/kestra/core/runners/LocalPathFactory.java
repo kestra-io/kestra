@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 
 import io.kestra.core.runners.configuration.LocalFilesConfiguration;
 
@@ -94,6 +95,50 @@ public class LocalPathFactory {
          * - check if plugin allowed paths
          */
         protected abstract Path checkPath(URI uri) throws IOException;
+
+        /**
+         * Resolves the path and makes sure it is allowed.
+         * A path that is not allowed is rejected the same way whether it exists or not, and without what it resolves to,
+         * so the error tells nothing about the host to a caller that may not read it.
+         *
+         * @param allowed whether a resolved path may be read
+         * @param hint how a path gets allowed, appended to the error
+         */
+        protected static Path authorize(URI uri, Predicate<Path> allowed, String hint) throws IOException {
+            Path requested = Path.of(uri);
+            Path path;
+            try {
+                path = requested.toRealPath(); // toRealPath() will protect about path traversal issues
+            } catch (IOException e) {
+                if (!allowed.test(resolveMissing(requested))) {
+                    throw unauthorized(requested, hint);
+                }
+                throw e;
+            }
+
+            if (!allowed.test(path)) {
+                throw unauthorized(requested, hint);
+            }
+
+            return path;
+        }
+
+        // Resolves the symlinks of the closest existing parent, so a missing file under an allowed path is still seen as allowed.
+        private static Path resolveMissing(Path requested) {
+            Path normalized = requested.toAbsolutePath().normalize();
+            for (Path parent = normalized.getParent(); parent != null; parent = parent.getParent()) {
+                try {
+                    return parent.toRealPath().resolve(parent.relativize(normalized));
+                } catch (IOException ignored) {
+                    // this parent is missing too, try the one above
+                }
+            }
+            return normalized;
+        }
+
+        private static SecurityException unauthorized(Path requested, String hint) {
+            return new SecurityException("The path %s is not authorized. %s".formatted(requested, hint));
+        }
     }
 
     static class RunContextLocalPath extends AbstractLocalPath {
@@ -106,25 +151,24 @@ public class LocalPathFactory {
         }
 
         @Override
-        @SuppressWarnings("unchecked")
         protected Path checkPath(URI uri) throws IOException {
             Path workingDirectory = runContext.workingDir().path(true);
-            Path path = Path.of(uri).toRealPath(); // toRealPath() will protect about path traversal issues
-            // We allow working directory or globally allowed path
-            if (!path.startsWith(workingDirectory) && globalAllowedPaths.stream().noneMatch(path::startsWith)) {
-                // if not globally allowed, we check if it's allowed for this specific plugin
-                List<String> pluginAllowedPaths = (List<String>) runContext.pluginConfiguration("allowed-paths").orElse(Collections.emptyList());
-                if (pluginAllowedPaths.stream().map(LocalPathFactory::resolveAllowedPath).noneMatch(path::startsWith)) {
-                    throw new SecurityException(
-                        "The path " + path + " is not authorized. " +
-                            "Only files inside the working directory are allowed by default, other path must be allowed either globally inside the Kestra configuration using the `"
-                            + LocalPath.ALLOWED_PATHS_CONFIG + "` property, " +
-                            "or by plugin using the `allowed-paths` plugin configuration."
-                    );
-                }
-            }
+            // We allow working directory or globally allowed path, and if not, the paths allowed for this specific plugin
+            return authorize(
+                uri,
+                path -> path.startsWith(workingDirectory)
+                    || globalAllowedPaths.stream().anyMatch(path::startsWith)
+                    || pluginAllowedPaths().stream().anyMatch(path::startsWith),
+                "Only files inside the working directory are allowed by default, other path must be allowed either globally inside the Kestra configuration using the `"
+                    + LocalPath.ALLOWED_PATHS_CONFIG + "` property, " +
+                    "or by plugin using the `allowed-paths` plugin configuration."
+            );
+        }
 
-            return path;
+        @SuppressWarnings("unchecked")
+        private List<Path> pluginAllowedPaths() {
+            List<String> pluginAllowedPaths = (List<String>) runContext.pluginConfiguration("allowed-paths").orElse(Collections.emptyList());
+            return pluginAllowedPaths.stream().map(LocalPathFactory::resolveAllowedPath).toList();
         }
     }
 
@@ -137,16 +181,12 @@ public class LocalPathFactory {
 
         @Override
         protected Path checkPath(URI uri) throws IOException {
-            Path path = Path.of(uri).toRealPath(); // toRealPath() will protect about path traversal issues
             // we only allow globally allowed as we don't have a run context to get the working directory nor the plugin configuration
-            if (globalAllowedPaths.stream().noneMatch(path::startsWith)) {
-                throw new SecurityException(
-                    "The path " + path + " is not authorized. " +
-                        "Path must be allowed either globally inside the Kestra configuration using the `" + LocalPath.ALLOWED_PATHS_CONFIG + "` property."
-                );
-            }
-
-            return path;
+            return authorize(
+                uri,
+                path -> globalAllowedPaths.stream().anyMatch(path::startsWith),
+                "Path must be allowed either globally inside the Kestra configuration using the `" + LocalPath.ALLOWED_PATHS_CONFIG + "` property."
+            );
         }
     }
 }

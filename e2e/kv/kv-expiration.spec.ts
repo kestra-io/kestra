@@ -10,7 +10,8 @@ import {expect, test} from "./kv.fixture"
 test.describe("KV Store — expiration on edit", () => {
     test("editing an entry with an expiration shows it and keeps it on save", async ({kvApi, kvPage}) => {
         const key = kvApi.track(`e2e_kv_expiration_${uuid().replace(/-/g, "_")}`)
-        await kvApi.setKvViaApi(key, "until-the-hour", "PT1H")
+        // Not a TimeSelect preset, even once rounded: a preset hides the custom duration input read below.
+        await kvApi.setKvViaApi(key, "until-the-hour", "PT90M")
         const before = await kvApi.getExpirationDateViaApi(key)
         expect(before).toBeDefined()
 

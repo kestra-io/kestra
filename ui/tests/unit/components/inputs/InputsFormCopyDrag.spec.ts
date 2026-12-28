@@ -69,7 +69,15 @@ function mountForm() {
 
 function mountLabels(references?: boolean) {
     return mount(InputsForm, {
-        global: {...globalConfig, stubs: {KsEditor: true, KsMarkdown: true}},
+        // Shallow, so no real child loads anything lazily that could outlive the spec.
+        global: {
+            ...globalConfig,
+            stubs: {
+                KsForm: {template: "<form><slot /></form>"},
+                KsFormItem: {template: "<div><slot name=\"label\" /></div>"},
+            },
+        },
+        shallow: true,
         props: {flow, initialInputs, references},
     })
 }

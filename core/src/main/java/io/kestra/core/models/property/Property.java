@@ -12,6 +12,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.*;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.deser.ContextualDeserializer;
 import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
 import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 import com.google.common.annotations.VisibleForTesting;
@@ -20,12 +21,11 @@ import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.RunContextProperty;
 import io.kestra.core.serializers.JacksonMapper;
+import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.PebbleUtil;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
 import lombok.Builder;
 
 import static io.kestra.core.utils.Rethrow.throwFunction;
@@ -37,8 +37,6 @@ import static io.kestra.core.utils.Rethrow.throwFunction;
  */
 @JsonDeserialize(using = Property.PropertyDeserializer.class)
 @JsonSerialize(using = Property.PropertySerializer.class)
-@Builder
-@AllArgsConstructor(access = AccessLevel.PACKAGE)
 @Schema(
     oneOf = {
         Object.class,
@@ -52,10 +50,25 @@ public class Property<T> {
     private static final ObjectMapper MAPPER = JacksonMapper.ofJson()
         .copy()
         .configure(SerializationFeature.WRITE_DURATIONS_AS_TIMESTAMPS, false);
+    private static final String RENDERED = "rendered";
+    // Reads a rendered value: the properties nested in it hold data, so they must not be evaluated.
+    private static final ObjectMapper RENDERED_MAPPER = MAPPER.copy();
+    static {
+        RENDERED_MAPPER.setConfig(RENDERED_MAPPER.getDeserializationConfig().withAttribute(RENDERED, true));
+    }
 
     private final boolean skipCache;
     private String expression;
     private T value;
+    // The value is data, and 'value' alone cannot tell as it also caches the result of a render.
+    private boolean alreadyRendered;
+
+    @Builder
+    Property(boolean skipCache, String expression, T value) {
+        this.skipCache = skipCache;
+        this.expression = expression;
+        this.value = value;
+    }
 
     /**
      * @deprecated use {@link #ofExpression(String)} instead.
@@ -96,7 +109,7 @@ public class Property<T> {
      * @return a new {@link Property} without a pre-rendered value
      */
     public Property<T> skipCache() {
-        return new Property<>(expression, true);
+        return alreadyRendered ? this : new Property<>(expression, true);
     }
 
     /**
@@ -185,11 +198,11 @@ public class Property<T> {
 
     private static <T> T deserialize(Object rendered, Class<T> clazz) throws IllegalVariableEvaluationException {
         try {
-            return MAPPER.convertValue(rendered, clazz);
+            return RENDERED_MAPPER.convertValue(rendered, clazz);
         } catch (IllegalArgumentException e) {
             if (rendered instanceof String str) {
                 try {
-                    return MAPPER.readValue(str, clazz);
+                    return RENDERED_MAPPER.readValue(str, clazz);
                 } catch (JsonProcessingException ex) {
                     throw new IllegalVariableEvaluationException(ex);
                 }
@@ -201,11 +214,11 @@ public class Property<T> {
 
     private static <T> T deserialize(Object rendered, JavaType type) throws IllegalVariableEvaluationException {
         try {
-            return MAPPER.convertValue(rendered, type);
+            return RENDERED_MAPPER.convertValue(rendered, type);
         } catch (IllegalArgumentException e) {
             if (rendered instanceof String str) {
                 try {
-                    return MAPPER.readValue(str, type);
+                    return RENDERED_MAPPER.readValue(str, type);
                 } catch (JsonProcessingException ex) {
                     throw new IllegalVariableEvaluationException(ex);
                 }
@@ -337,12 +350,28 @@ public class Property<T> {
         return value;
     }
 
-    static class PropertyDeserializer extends StdDeserializer<Property<?>> {
+    static class PropertyDeserializer extends StdDeserializer<Property<?>> implements ContextualDeserializer {
         @Serial
         private static final long serialVersionUID = 1L;
 
+        private final JavaType declaredType;
+
         protected PropertyDeserializer() {
+            this(null);
+        }
+
+        private PropertyDeserializer(JavaType declaredType) {
             super(Property.class);
+            this.declaredType = declaredType;
+        }
+
+        @Override
+        public JsonDeserializer<?> createContextual(DeserializationContext ctxt, BeanProperty property) {
+            JavaType type = ctxt.getContextualType();
+            if (type == null && property != null) {
+                type = property.getType();
+            }
+            return new PropertyDeserializer(type != null && type.hasRawClass(Property.class) ? type.containedType(0) : null);
         }
 
         @Override
@@ -357,7 +386,28 @@ public class Property<T> {
             } else {
                 s = p.getValueAsString();
             }
-            return new Property<>(s);
+            return ctxt.getAttribute(RENDERED) != null ? ofRendered(s) : new Property<>(s);
+        }
+
+        private Property<?> ofRendered(String rendered) throws IOException {
+            try {
+                Object value;
+                if (declaredType == null) {
+                    value = rendered;
+                } else if (declaredType.hasRawClass(List.class)) {
+                    // An object item rendered from an expression is a JSON string, which can only be read on its own.
+                    value = ListUtils.emptyOnNull(Property.deserialize(rendered, List.class)).stream()
+                        .map(throwFunction(item -> Property.deserialize(item, declaredType.getContentType())))
+                        .toList();
+                } else {
+                    value = Property.deserialize(rendered, declaredType);
+                }
+                Property<?> property = value == null ? new Property<>(null, false) : ofValue(value);
+                property.alreadyRendered = true;
+                return property;
+            } catch (IllegalVariableEvaluationException e) {
+                throw new IOException(e);
+            }
         }
     }
 

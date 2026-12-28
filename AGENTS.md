@@ -168,6 +168,7 @@ See [Comments](#comments) for when a Javadoc block is worth writing at all. Once
 - Use DTOs for requests/responses
 - Always validate input parameters with `@Valid`
 - Use `@ExecuteOn(TaskExecutors.IO)` for blocking operations
+- An SSE stream's idle timeout ends the stream rather than failing it: `.timeout(Duration.ofHours(1), Flux.empty())`, not `.timeout(Duration.ofHours(1))`, which raises a `TimeoutException` (kestra-io/kestra#23477, #23521)
 - Return meaningful error responses in controllers
 
 ## Worker Constraints

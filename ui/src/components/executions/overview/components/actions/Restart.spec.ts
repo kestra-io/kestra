@@ -3,7 +3,8 @@ import {mount} from "@vue/test-utils"
 import {createPinia, setActivePinia} from "pinia"
 import {createI18n} from "vue-i18n"
 import {defineComponent, nextTick} from "vue"
-import KestraDesignSystem from "@kestra-io/design-system"
+import KestraDesignSystem, {KsTooltip} from "@kestra-io/design-system"
+import en from "../../../../../translations/en.json"
 import Restart from "./Restart.vue"
 import {useExecutionsStore} from "../../../../../stores/executions"
 import {useFlowStore} from "../../../../../stores/flow"
@@ -40,6 +41,28 @@ describe("Restart (replay)", () => {
         const wrapper = mountRestart(state)
 
         expect(wrapper.find("button").attributes("disabled") !== undefined).toBe(expectDisabled)
+    })
+})
+
+describe("Restart (replay from a task)", () => {
+    it("shows markup in a task id as text in the tooltip", () => {
+        // Given
+        setActivePinia(createPinia())
+
+        // When
+        const wrapper = mount(Restart, {
+            props: {
+                isReplay: true,
+                taskRun: {id: "tr1", taskId: "<b>transform</b>", attempts: [{}]},
+                execution: {id: "exec1", namespace: "tests", flowId: "flow1", flowRevision: 1, state: {current: "SUCCESS"}},
+            },
+            global: {
+                plugins: [createI18n({legacy: false, locale: "en", messages: en}), KestraDesignSystem],
+            },
+        })
+
+        // Then
+        expect(wrapper.findComponent(KsTooltip).props("content")).toContain("<code>&lt;b&gt;transform&lt;/b&gt;</code>")
     })
 })
 

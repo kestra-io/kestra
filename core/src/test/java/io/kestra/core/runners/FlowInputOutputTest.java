@@ -742,6 +742,40 @@ class FlowInputOutputTest {
     }
 
     @Test
+    void shouldNotEvaluateExpressionsContainedInAnAutoSelectedOption() {
+        // Given
+        String option = "{{ 40 + 2 }}";
+        StringInput source = StringInput.builder()
+            .id("source")
+            .type(Type.STRING)
+            .build();
+        SelectInput select = SelectInput.builder()
+            .id("select")
+            .type(Type.SELECT)
+            .expression("{{ [inputs.source] }}")
+            .dependsOn(new DependsOn(List.of("source"), null))
+            .autoSelectFirst(true)
+            .allowCustomValue(true)
+            .build();
+        MultiselectInput multiselect = MultiselectInput.builder()
+            .id("multiselect")
+            .type(Type.MULTISELECT)
+            .expression("{{ [inputs.source] }}")
+            .dependsOn(new DependsOn(List.of("source"), null))
+            .autoSelectFirst(true)
+            .allowCustomValue(true)
+            .build();
+
+        // When
+        List<InputAndValue> values = flowInputOutput.resolveInputs(
+            List.of(source, select, multiselect), null, DEFAULT_TEST_EXECUTION, Map.of("source", option)
+        );
+
+        // Then
+        assertThat(values).extracting(InputAndValue::value).containsExactly(option, option, List.of(option));
+    }
+
+    @Test
     void shouldFlagRenderFailuresAsRenderErrorsButNotValueErrors() {
         // A dynamic-values input whose expression fails to render -> the field is broken (render error)
         MultiselectInput brokenExpression = MultiselectInput.builder()
@@ -1562,7 +1596,7 @@ class FlowInputOutputTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"yes", "1", "maybe", "xyz"})
+    @ValueSource(strings = { "yes", "1", "maybe", "xyz" })
     void shouldRejectInvalidBooleanInput(String value) {
         // Given
         BoolInput input = BoolInput.builder()
@@ -1588,7 +1622,7 @@ class FlowInputOutputTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"true", "false", "TRUE", "False"})
+    @ValueSource(strings = { "true", "false", "TRUE", "False" })
     void shouldAcceptValidBooleanStringInput(String value) {
         // Given
         BoolInput input = BoolInput.builder()
@@ -1611,7 +1645,7 @@ class FlowInputOutputTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = {true, false})
+    @ValueSource(booleans = { true, false })
     void shouldAcceptBooleanInput(boolean value) {
         // Given
         BoolInput input = BoolInput.builder()

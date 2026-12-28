@@ -8,6 +8,7 @@ import {mount} from "@vue/test-utils"
 import {useNamespacesStore} from "override/stores/namespaces"
 import {AxiosResponse} from "axios"
 import {useFlowStore} from "../../../../src/stores/flow"
+import {useCoreStore} from "../../../../src/stores/core"
 import {RouteParams} from "vue-router"
 import {getDependencies} from "../../../fixtures/dependencies/getDependencies"
 
@@ -249,6 +250,48 @@ describe("useDependencies composable", () => {
       wrapper.unmount()
 
       expect(close).toHaveBeenCalled()
+    })
+
+    const mountWithStreams = async () => {
+      const streams: {onerror?: () => void}[] = []
+      vi.stubGlobal("EventSource", class RecordingEventSource {
+        onerror?: () => void
+        close = vi.fn()
+        constructor() {
+          streams.push(this)
+        }
+      })
+      const mounted = mountComponentWithUseDependencies(EXECUTION)
+      for (let i = 0; i < 5 && streams.length === 0; i++) {
+        await wait(100)
+      }
+      return {streams, ...mounted}
+    }
+
+    it("reopens the stream without an error when the server ends it after it held", async () => {
+      vi.useFakeTimers({toFake: ["Date"]})
+      try {
+        const {streams, wrapper} = await mountWithStreams()
+
+        vi.setSystemTime(Date.now() + 60 * 60 * 1000)
+        streams[0].onerror?.()
+
+        expect(streams).toHaveLength(2)
+        expect(useCoreStore().message).toBeUndefined()
+        wrapper.unmount()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it("shows an error and does not reopen when the stream fails right away", async () => {
+      const {streams, wrapper} = await mountWithStreams()
+
+      streams[0].onerror?.()
+
+      expect(streams).toHaveLength(1)
+      expect(useCoreStore().message?.variant).toBe("error")
+      wrapper.unmount()
     })
   })
 

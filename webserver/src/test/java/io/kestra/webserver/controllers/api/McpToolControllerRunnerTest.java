@@ -1,6 +1,8 @@
 package io.kestra.webserver.controllers.api;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +27,7 @@ import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.models.flows.Input;
 import io.kestra.core.models.flows.Type;
+import io.kestra.core.models.flows.input.FileInput;
 import io.kestra.core.models.flows.input.FormInput;
 import io.kestra.core.models.flows.input.SecretInput;
 import io.kestra.core.models.flows.input.StringInput;
@@ -354,6 +357,26 @@ class McpToolControllerRunnerTest {
         assertThat(inputs.toString())
             .contains(EncryptedString.TYPE)
             .doesNotContain("plain-text-token");
+    }
+
+    @Test
+    void shouldNotExplainInvalidInputWhenCallerIsAnonymous() throws IOException {
+        // Given
+        String serverId = savePublicServer();
+        Flow flow = saveToolFlowWithInputs(serverId, List.of(FileInput.builder().id("document").type(Type.FILE).build()));
+        Path hostFile = Files.createTempFile("mcp-host-file", ".txt");
+
+        try {
+            // When
+            String existing = callTool(serverId, toolNameOf(flow), Map.of("document", hostFile.toString()));
+            String missing = callTool(serverId, toolNameOf(flow), Map.of("document", hostFile + "-missing"));
+
+            // Then
+            assertThat(existing).contains("\"isError\":true").doesNotContain("mcp-host-file");
+            assertThat(missing).isEqualTo(existing);
+        } finally {
+            Files.deleteIfExists(hostFile);
+        }
     }
 
     @Test

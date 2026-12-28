@@ -1,6 +1,8 @@
 package io.kestra.controller.grpc.services;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 import java.util.concurrent.atomic.AtomicReference;
 
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -334,11 +336,16 @@ public class GrpcWorkerControllerService extends WorkerControllerServiceGrpc.Wor
         final MessageFormat messageFormat = MessageFormat.resolve(request.getHeader().getMessageFormat());
         BatchMessage<LogEntry> message = messageFormat.fromByteString(request.getMessage(), TypeReferences.LOG_ENTRY);
         List<LogEntry> logEntries = workerTenantAccessGuard.allowedRecords(request.getHeader(), message.records(), LogEntry::getTenantId);
-        if (!logEntries.isEmpty()) {
-            logEntryEmitter.emits(logEntries);
-        }
-        responseObserver.onNext(OpaqueData.newBuilder().setHeader(request.getHeader()).build());
-        responseObserver.onCompleted();
+        CompletionStage<Void> emitted = logEntries.isEmpty() ? CompletableFuture.completedFuture(null) : logEntryEmitter.emits(logEntries);
+        // Replying only once the logs are emitted is what lets the worker slow down a task that logs too fast.
+        emitted.whenComplete((ignored, throwable) ->
+        {
+            if (throwable != null) {
+                log.warn("Unable to emit {} log entries received from a worker: {}", logEntries.size(), throwable.getMessage());
+            }
+            responseObserver.onNext(OpaqueData.newBuilder().setHeader(request.getHeader()).build());
+            responseObserver.onCompleted();
+        });
     }
 
     @Override

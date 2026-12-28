@@ -31,6 +31,7 @@ import io.kestra.core.runners.WorkerTaskResult;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.worker.Controller;
 import io.kestra.core.worker.models.WorkerContext;
+import io.kestra.worker.queues.WorkerQueue;
 import io.kestra.worker.queues.WorkerQueueRegistry;
 
 import io.grpc.Status;
@@ -400,6 +401,33 @@ class GrpcWorkerIOSenderTest {
         assertThat(sender.hasUndeliveredResults()).isTrue();
     }
 
+    @Test
+    void shouldStopSendingBatchesUntilTheControllerReplies() throws Exception {
+        // Given
+        List<StreamObserver<OpaqueData>> pendingReplies = new CopyOnWriteArrayList<>();
+        WorkerQueueRegistry workerQueueRegistry = applicationContext.getBean(WorkerQueueRegistry.class);
+        WorkerContext workerContext = new WorkerContext("worker-" + IdUtils.create(), "", 1);
+        GrpcWorkerIOSender<LogEntry> sender = new GrpcWorkerIOSender<>(
+            workerQueueRegistry, "test", LogEntry.class, GrpcWorkerIOSender.SendStrategy.BATCH, (request, observer) -> pendingReplies.add(observer), null, false, null,
+            Duration.ofSeconds(30), 1
+        );
+        sender.init(workerContext);
+        WorkerQueue<LogEntry> queue = workerQueueRegistry.getOrCreate(workerContext, LogEntry.class);
+        queue.put(LogEntry.builder().message("log").build());
+        sender.doOnLoop();
+        queue.put(LogEntry.builder().message("one too many").build());
+
+        // When
+        sender.doOnLoop();
+
+        // Then
+        assertThat(pendingReplies).hasSize(1);
+        assertThat(queue.size()).isEqualTo(1);
+        pendingReplies.getFirst().onCompleted();
+        sender.doOnLoop();
+        assertThat(pendingReplies).hasSize(2);
+    }
+
     private GrpcWorkerIOSender<WorkerTaskResult> stoppedSenderHoldingOneResult(BiConsumer<OpaqueData, StreamObserver<OpaqueData>> grpcSendMethod, Duration replyTimeout) {
         return stoppedSenderHoldingOneResult(grpcSendMethod, null, replyTimeout);
     }
@@ -418,7 +446,8 @@ class GrpcWorkerIOSenderTest {
             null,
             true,
             onAccepted,
-            replyTimeout
+            replyTimeout,
+            Long.MAX_VALUE
         );
         sender.init(workerContext);
         workerQueueRegistry.getOrCreate(workerContext, WorkerTaskResult.class).put(buildTaskResult(Map.of()));

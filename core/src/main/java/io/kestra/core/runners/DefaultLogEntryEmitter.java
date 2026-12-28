@@ -1,6 +1,7 @@
 package io.kestra.core.runners;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
 import io.kestra.core.models.executions.LogEntry;
@@ -27,13 +28,15 @@ public class DefaultLogEntryEmitter implements LogEntryEmitter {
 
     @Override
     public CompletionStage<Void> emits(LogEntry entry) {
-        this.logQueue.emitAsync(entry);
-        return this.followLogQueue.emitAsync(FollowLogEvent.from(entry));
+        return bothOf(this.logQueue.emitAsync(entry), this.followLogQueue.emitAsync(FollowLogEvent.from(entry)));
     }
 
     @Override
     public CompletionStage<Void> emits(List<LogEntry> entries) {
-        this.logQueue.emitAsync(entries);
-        return this.followLogQueue.emitAsync(entries.stream().map(FollowLogEvent::from).toList());
+        return bothOf(this.logQueue.emitAsync(entries), this.followLogQueue.emitAsync(entries.stream().map(FollowLogEvent::from).toList()));
+    }
+
+    private static CompletionStage<Void> bothOf(CompletionStage<Void> log, CompletionStage<Void> followLog) {
+        return CompletableFuture.allOf(log.toCompletableFuture(), followLog.toCompletableFuture());
     }
 }

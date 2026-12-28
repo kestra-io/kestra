@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -55,6 +56,8 @@ public class GrpcWorkerIOSender<T> extends WorkerLoop implements WorkerIOSender 
     private final BiConsumer<OpaqueData, StreamObserver<OpaqueData>> grpcSendMethod;
     private final boolean resendOnFailure;
     private final Duration replyTimeout;
+    private final long maxBytesInFlight;
+    private final AtomicLong bytesInFlight = new AtomicLong();
     private final AtomicInteger callsInFlight = new AtomicInteger();
     private final AtomicBoolean resultsDropped = new AtomicBoolean();
     private WorkerQueue<T> queue;
@@ -103,7 +106,7 @@ public class GrpcWorkerIOSender<T> extends WorkerLoop implements WorkerIOSender 
         @Nullable final Function<T, T> fallbackMapperOnResourceExhausted,
         final boolean resendOnFailure,
         @Nullable final Consumer<T> onAccepted) {
-        this(workerQueueRegistry, name, eventType, sendStrategy, grpcSendMethod, fallbackMapperOnResourceExhausted, resendOnFailure, onAccepted, DEFAULT_REPLY_TIMEOUT);
+        this(workerQueueRegistry, name, eventType, sendStrategy, grpcSendMethod, fallbackMapperOnResourceExhausted, resendOnFailure, onAccepted, DEFAULT_REPLY_TIMEOUT, Long.MAX_VALUE);
     }
 
     GrpcWorkerIOSender(final WorkerQueueRegistry workerQueueRegistry,
@@ -114,7 +117,8 @@ public class GrpcWorkerIOSender<T> extends WorkerLoop implements WorkerIOSender 
         @Nullable final Function<T, T> fallbackMapperOnResourceExhausted,
         final boolean resendOnFailure,
         @Nullable final Consumer<T> onAccepted,
-        final Duration replyTimeout) {
+        final Duration replyTimeout,
+        final long maxBytesInFlight) {
         super(name);
         this.eventType = eventType;
         this.workerQueueRegistry = workerQueueRegistry;
@@ -123,6 +127,7 @@ public class GrpcWorkerIOSender<T> extends WorkerLoop implements WorkerIOSender 
         this.fallbackMapperOnResourceExhausted = fallbackMapperOnResourceExhausted;
         this.resendOnFailure = resendOnFailure;
         this.onAccepted = onAccepted;
+        this.maxBytesInFlight = maxBytesInFlight;
         this.replyTimeout = Objects.requireNonNull(replyTimeout, "replyTimeout must not be null");
     }
 
@@ -142,7 +147,33 @@ public class GrpcWorkerIOSender<T> extends WorkerLoop implements WorkerIOSender 
     @Override
     protected void doOnLoop() throws Exception {
         throttleAfterSendFailure();
+        if (!awaitRoomInFlight()) {
+            return;
+        }
         send(queue.poll(MAX_BATCH_SIZE, POLL_TIMEOUT));
+    }
+
+    /**
+     * Waits for a reply when {@link #maxBytesInFlight} are pending, which leaves the next items in the bounded worker queue
+     * and so slows down the tasks producing them.
+     *
+     * @return {@code false} if there is still no room, for the loop to check whether it was stopped or paused
+     */
+    private boolean awaitRoomInFlight() throws InterruptedException {
+        synchronized (bytesInFlight) {
+            if (bytesInFlight.get() >= maxBytesInFlight) {
+                bytesInFlight.wait(POLL_TIMEOUT.toMillis());
+            }
+            return bytesInFlight.get() < maxBytesInFlight;
+        }
+    }
+
+    private void onCallEnded(final int bytes) {
+        callsInFlight.decrementAndGet();
+        synchronized (bytesInFlight) {
+            bytesInFlight.addAndGet(-bytes);
+            bytesInFlight.notifyAll();
+        }
     }
 
     /**
@@ -244,11 +275,13 @@ public class GrpcWorkerIOSender<T> extends WorkerLoop implements WorkerIOSender 
      * so before its own call is uncounted, so the count never drops to zero while a delivery is still going on.
      */
     private void call(final OpaqueData request, final StreamObserver<OpaqueData> observer) {
+        int bytes = request.getSerializedSize();
         callsInFlight.incrementAndGet();
+        bytesInFlight.addAndGet(bytes);
         try {
-            grpcSendMethod.accept(request, new InFlightObserver(observer));
+            grpcSendMethod.accept(request, new InFlightObserver(observer, bytes));
         } catch (RuntimeException e) {
-            callsInFlight.decrementAndGet();
+            onCallEnded(bytes);
             throw e;
         }
     }
@@ -426,8 +459,10 @@ public class GrpcWorkerIOSender<T> extends WorkerLoop implements WorkerIOSender 
     private class InFlightObserver implements StreamObserver<OpaqueData> {
 
         private final StreamObserver<OpaqueData> delegate;
+        private final int bytes;
 
-        InFlightObserver(final StreamObserver<OpaqueData> delegate) {
+        InFlightObserver(final StreamObserver<OpaqueData> delegate, final int bytes) {
+            this.bytes = bytes;
             this.delegate = delegate;
         }
 
@@ -441,7 +476,7 @@ public class GrpcWorkerIOSender<T> extends WorkerLoop implements WorkerIOSender 
             try {
                 delegate.onError(t);
             } finally {
-                callsInFlight.decrementAndGet();
+                onCallEnded(bytes);
             }
         }
 
@@ -450,7 +485,7 @@ public class GrpcWorkerIOSender<T> extends WorkerLoop implements WorkerIOSender 
             try {
                 delegate.onCompleted();
             } finally {
-                callsInFlight.decrementAndGet();
+                onCallEnded(bytes);
             }
         }
     }

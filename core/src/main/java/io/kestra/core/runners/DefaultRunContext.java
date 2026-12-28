@@ -37,6 +37,7 @@ import io.kestra.core.models.tasks.common.EncryptedString;
 import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.plugins.PluginConfigurations;
 import io.kestra.core.queues.QueueException;
+import io.kestra.core.runners.configuration.TaskLogsConfiguration;
 import io.kestra.core.services.KVStoreService;
 import io.kestra.core.storages.Storage;
 import io.kestra.core.storages.StorageInterface;
@@ -469,6 +470,20 @@ public class DefaultRunContext extends RunContext {
     @Override
     public Logger logger() {
         return logger.get();
+    }
+
+    /**
+     * @see LogEntryEmitter#awaitCapacity()
+     */
+    public void awaitLogCapacity() {
+        logger.awaitCapacity();
+    }
+
+    /**
+     * @see TaskLogsConfiguration
+     */
+    public int maxLogLineLength() {
+        return applicationContext.getBean(TaskLogsConfiguration.class).maxLineLength();
     }
 
     /**

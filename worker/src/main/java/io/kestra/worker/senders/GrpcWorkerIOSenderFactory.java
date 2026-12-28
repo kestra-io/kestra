@@ -1,5 +1,6 @@
 package io.kestra.worker.senders;
 
+import java.time.Duration;
 import java.time.Instant;
 
 import org.slf4j.event.Level;
@@ -32,6 +33,11 @@ public class GrpcWorkerIOSenderFactory {
 
     private static final String RESULT_TOO_LARGE_MESSAGE = "Failed to send the task result to the worker controller: its serialized size exceeds the maximum inbound gRPC message size configured on the controller. "
         + "The task run is failed and its outputs are dropped. Reduce the size of the task outputs, or increase 'kestra.grpc.max-inbound-message-size' on the worker controller.";
+
+    /** Long enough for the logs sent while the controller restarts to be delivered once it is back. */
+    private static final Duration LOG_CALL_TIMEOUT = Duration.ofMinutes(5);
+    /** A few thousand entries, so that only a script logging faster than its logs are stored is slowed down. */
+    private static final long MAX_LOG_BYTES_IN_FLIGHT = 4 * 1024 * 1024;
 
     /**
      * Creates a sender for {@link WorkerTaskResult} events (sent per-item).
@@ -107,11 +113,14 @@ public class GrpcWorkerIOSenderFactory {
             "LogEntryWorkerIOSender",
             LogEntry.class,
             SendStrategy.BATCH,
-            controllerServiceStub::sendWorkerLogEntries,
+            // Without a deadline, calls that never get a reply would stay in flight and stop the logs for good.
+            (request, observer) -> controllerServiceStub.withDeadlineAfter(LOG_CALL_TIMEOUT).sendWorkerLogEntries(request, observer),
             null,
-            // Logs are best-effort and high-volume: re-queuing could back-pressure the worker, so drop on failure.
+            // Logs are best-effort: a batch that failed is dropped, only the calls in flight slow the scripts down.
             false,
-            null
+            null,
+            LOG_CALL_TIMEOUT,
+            MAX_LOG_BYTES_IN_FLIGHT
         );
     }
 

@@ -17,8 +17,20 @@ public class InMemoryWorkerQueue<T> implements WorkerQueue<T> {
     private final LinkedBlockingQueue<T> queue;
 
     public InMemoryWorkerQueue(int capacity) {
+        this(capacity, capacity);
+    }
+
+    private InMemoryWorkerQueue(int capacity, int bound) {
         this.capacity = capacity;
-        this.queue = new LinkedBlockingQueue<>(capacity);
+        this.queue = new LinkedBlockingQueue<>(bound);
+    }
+
+    /**
+     * Creates a queue whose {@link #put} never blocks: {@code capacity} is only what {@link #remainingCapacity()} is measured
+     * against, for the producers able to wait to do so.
+     */
+    static <T> InMemoryWorkerQueue<T> nonBlocking(int capacity) {
+        return new InMemoryWorkerQueue<>(capacity, Integer.MAX_VALUE);
     }
 
     /**
@@ -82,7 +94,7 @@ public class InMemoryWorkerQueue<T> implements WorkerQueue<T> {
      */
     @Override
     public int remainingCapacity() {
-        return this.queue.remainingCapacity();
+        return Math.max(0, this.capacity - this.queue.size());
     }
 
     /**

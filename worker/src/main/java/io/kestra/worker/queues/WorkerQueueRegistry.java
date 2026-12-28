@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import io.kestra.core.metrics.MetricRegistry;
+import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.runners.WorkerJob;
 import io.kestra.core.worker.WorkerGroups;
 import io.kestra.core.worker.models.WorkerContext;
@@ -61,10 +62,14 @@ public class WorkerQueueRegistry {
                 ? context.workerThreads()
                 : context.workerThreads() * OUTPUT_QUEUE_CAPACITY_FACTOR;
             String queueName = type.getSimpleName().toLowerCase();
+            // Logs are emitted under the lock of the logger, which the thread killing a task also needs.
+            WorkerQueue<T> delegate = LogEntry.class.equals(type)
+                ? InMemoryWorkerQueue.nonBlocking(queueCapacity)
+                : new InMemoryWorkerQueue<>(queueCapacity);
             return new MonitoredWorkerQueue<T>(
                 metricRegistry,
                 queueName,
-                new InMemoryWorkerQueue<>(queueCapacity),
+                delegate,
                 MetricRegistry.TAG_WORKER_GROUP, WorkerGroups.normalize(context.workerGroupId())
             );
         }

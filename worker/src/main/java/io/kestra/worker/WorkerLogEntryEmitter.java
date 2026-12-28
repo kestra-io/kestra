@@ -1,11 +1,14 @@
 package io.kestra.worker;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.function.Supplier;
 
 import com.google.common.base.Suppliers;
+import com.google.common.collect.Comparators;
+import com.google.common.util.concurrent.Uninterruptibles;
 
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.runners.DefaultLogEntryEmitter;
@@ -24,6 +27,9 @@ import jakarta.inject.Singleton;
 @Requires(property = "kestra.server-type", value = "WORKER")
 @Replaces(DefaultLogEntryEmitter.class)
 public class WorkerLogEntryEmitter implements LogEntryEmitter {
+
+    private static final Duration MIN_CAPACITY_POLL_INTERVAL = Duration.ofNanos(200_000);
+    private static final Duration MAX_CAPACITY_POLL_INTERVAL = Duration.ofMillis(20);
 
     private final Supplier<WorkerQueue<LogEntry>> workerLogQueue;
 
@@ -54,5 +60,18 @@ public class WorkerLogEntryEmitter implements LogEntryEmitter {
     public CompletionStage<Void> emits(List<LogEntry> entries) {
         entries.forEach(this::emits);
         return CompletableFuture.completedFuture(null);
+    }
+
+    /**
+     * Waits while the queue is more than half full. Emitting itself never blocks.
+     */
+    @Override
+    public void awaitCapacity() {
+        WorkerQueue<LogEntry> queue = this.workerLogQueue.get();
+        Duration pollInterval = MIN_CAPACITY_POLL_INTERVAL;
+        while (queue.remainingCapacity() * 2 < queue.capacity()) {
+            Uninterruptibles.sleepUninterruptibly(pollInterval);
+            pollInterval = Comparators.min(pollInterval.multipliedBy(2), MAX_CAPACITY_POLL_INTERVAL);
+        }
     }
 }

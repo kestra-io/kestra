@@ -687,6 +687,12 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
+    @ExecuteFlow("flows/valids/loop-outputs-failed-iterations.yaml")
+    protected void loopOutputsFailedIterations(Execution execution) throws Exception {
+        loopCaseTest.loopOutputsFailedIterations(execution);
+    }
+
+    @Test
     @ExecuteFlow("flows/valids/loop-null.yaml")
     protected void loopWithNull(Execution execution) {
         loopCaseTest.loopWithNull(execution);

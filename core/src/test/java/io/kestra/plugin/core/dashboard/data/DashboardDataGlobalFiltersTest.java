@@ -173,6 +173,25 @@ class DashboardDataGlobalFiltersTest {
     }
 
     @Test
+    void shouldMapParentIdFilterForExecutions() {
+        QueryFilter parentIdFilter = QueryFilter.builder()
+            .field(QueryFilter.Field.PARENT_ID)
+            .operation(QueryFilter.Op.EQUALS)
+            .value("parent-execution-id")
+            .build();
+
+        IExecutions iExecutions = new IExecutions() {
+        };
+
+        var where = iExecutions.whereWithGlobalFilters(List.of(parentIdFilter), null, null, null);
+
+        assertThat(where).singleElement().isInstanceOf(EqualTo.class);
+        EqualTo<?> equalTo = (EqualTo<?>) where.getFirst();
+        assertThat(equalTo.getField()).isEqualTo(IExecutions.Fields.PARENT_ID);
+        assertThat(equalTo.getValue()).isEqualTo("parent-execution-id");
+    }
+
+    @Test
     void shouldMapNamespaceInFilterForTriggers() {
         QueryFilter namespaceInFilter = QueryFilter.builder()
             .field(QueryFilter.Field.NAMESPACE)

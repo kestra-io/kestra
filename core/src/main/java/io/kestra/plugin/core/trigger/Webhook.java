@@ -274,7 +274,7 @@ public class Webhook extends AbstractWebhookTrigger implements TriggerOutput<Web
         @NotNull
         private Object body;
 
-        @Schema(title = "The headers for the webhook request")
+        @Schema(title = "The headers for the webhook request", description = "The `Cookie` header is not included.")
         @NotNull
         private Map<String, List<String>> headers;
 

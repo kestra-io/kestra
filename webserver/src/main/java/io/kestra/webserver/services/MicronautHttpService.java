@@ -10,6 +10,9 @@ import io.micronaut.http.HttpStatus;
 
 public abstract class MicronautHttpService {
 
+    /**
+     * Convert a Micronaut request, without its {@code Cookie} header: cookies belong to the webserver, not to flows.
+     */
     public static HttpRequest from(io.micronaut.http.HttpRequest<?> request) {
         HttpRequest.RequestBody body = null;
         if (request.getBody().isPresent()) {
@@ -38,7 +41,7 @@ public abstract class MicronautHttpService {
             .uri(request.getUri())
             .method(request.getMethod().name())
             .body(body)
-            .headers(HttpHeaders.of(request.getHeaders().asMap(), (a, b) -> true))
+            .headers(HttpHeaders.of(request.getHeaders().asMap(), (name, value) -> !"Cookie".equalsIgnoreCase(name)))
             .remoteAddress(request.getRemoteAddress())
             .build();
     }

@@ -23,7 +23,7 @@ describe("CopilotHelp", () => {
         // Both cards render their i18n-resolved title + description.
         expect(w.text()).toContain("Blueprints")
         expect(w.text()).toContain("Pre-built workflow templates for common use cases")
-        expect(w.text()).toContain("Slack Community")
+        expect(w.text()).toContain("Slack community")
         expect(w.text()).toContain("Connect with other users and get help from the community")
         // Keys actually resolved — no raw i18n path leaked into the DOM.
         expect(w.text()).not.toContain("welcome_copilot")

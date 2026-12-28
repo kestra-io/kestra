@@ -3,7 +3,6 @@ import {flushPromises} from "@vue/test-utils"
 import {createMemoryHistory, createRouter} from "vue-router"
 import {KsCollapseItem} from "@kestra-io/design-system"
 import {i18nMount} from "../../../tests/unit/i18nMount"
-import "../../utils/global"
 import RecursiveToc from "./RecursiveToc.vue"
 import {DISABLED_PAGES} from "./docsUtils"
 

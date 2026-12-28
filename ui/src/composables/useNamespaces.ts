@@ -5,11 +5,6 @@ import {Namespace} from "@kestra-io/kestra-sdk"
 import type {NamespaceSearchOptions} from "./useBaseNamespaces"
 
 export class NamespaceIterator extends EntityIterator<Namespace, NamespaceSearchOptions>{
-    // oxlint-disable-next-line no-useless-constructor
-    constructor(fetchSize: number, options?: NamespaceSearchOptions) {
-        super(fetchSize, options)
-    }
-
     async fetchCall() {
         const namespacesStore = useNamespacesStore()
         const result = await namespacesStore.search(this.fetchOptions())

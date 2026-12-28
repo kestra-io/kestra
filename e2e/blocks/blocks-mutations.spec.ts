@@ -121,7 +121,7 @@ test.describe("Block editor — mutations & split view", () => {
 
     test("the command menu jumps between sections", async ({page}) => {
         await page.keyboard.press("ControlOrMeta+Shift+P")
-        const menuInput = page.getByPlaceholder("Type a command or search a task…")
+        const menuInput = page.getByPlaceholder("Type a command or search a task")
         await expect(menuInput).toBeFocused()
 
         await menuInput.fill("errors")

@@ -132,6 +132,7 @@
         };
         namespace?: string;
         flowId?: string;
+        revision?: number;
     }
 
     export interface NodeData {
@@ -148,6 +149,7 @@
         link?: {
             namespace?: string;
             id?: string;
+            revision?: number;
             executionId?: string;
         };
     }
@@ -251,6 +253,9 @@
         validationIssuesByTask?.value?.get(taskId.value ?? "") ?? [],
     )
 
+    // these plugins ship the built-in runners, so their name tells nothing about where the task runs
+    const GENERIC_RUNNER_PLUGINS = new Set(["core", "scripts"])
+
     const runnerType = computed(() => props.data.node?.task?.taskRunner?.type)
 
     const runnerLabel = computed(() => {
@@ -261,7 +266,7 @@
         const runnerIdx = parts.indexOf("runner")
         const plugin = runnerIdx > 0 ? parts[runnerIdx - 1] : ""
         const titleCase = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "")
-        if (!plugin || cls.toLowerCase().includes(plugin.toLowerCase())) return titleCase(cls)
+        if (!plugin || GENERIC_RUNNER_PLUGINS.has(plugin) || cls.toLowerCase().includes(plugin.toLowerCase())) return titleCase(cls)
         return `${plugin.toUpperCase()} ${titleCase(cls)}`
     })
 
@@ -373,6 +378,7 @@
                 link: {
                     namespace: subflowIdContainer.namespace,
                     id: subflowIdContainer.flowId,
+                    revision: props.data.node.task.revision,
                     executionId: taskRuns.value.find((taskRun) => taskRun.outputs?.executionId)?.outputs?.executionId,
                 },
             }

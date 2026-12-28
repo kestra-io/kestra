@@ -769,7 +769,7 @@ export const F7QuickInsertCommandMenu: Story = {
             return el
         }, {timeout: 15000})
         expect(document.activeElement).toBe(search)
-        expect(search.placeholder).toBe("Type a command or search a task…")
+        expect(search.placeholder).toBe("Type a command or search a task")
 
         await userEvent.type(search, "trigger")
 

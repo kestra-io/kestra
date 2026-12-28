@@ -38,6 +38,8 @@ type Asset = {
     schema?: string;
     /** ISO timestamp of the last lineage event. */
     updated?: string;
+    /** Name the asset is shown under, when it has one. */
+    displayName?: string;
     /** Asset type FQCN, e.g. `io.kestra.plugin.ee.assets.Table`; display sites show the trailing segment. */
     assetType?: string;
     /** Task type FQCN of whatever last wrote the asset; resolves the plugin icon and the grouping key. */
@@ -48,7 +50,18 @@ type Asset = {
     status?: string;
     /** Most recent runs that wrote the asset, newest first. */
     runs?: AssetRun[];
+    /** The status the host shows for the asset elsewhere, such as its lifecycle in an inventory. */
+    lifecycle?: AssetLifecycle;
 } & HubInfo;
+
+export type AssetLifecycle = {
+    /** The raw status the graph's status filter keys on, such as `active`; the label is what it shows. */
+    status?: string;
+    label: string;
+    type?: "success" | "warning" | "danger" | "info";
+    /** The resource no longer exists, so its node is greyed out and the status filter hides it by default. */
+    retired?: boolean;
+};
 
 export type AssetRun = {
     executionId?: string;

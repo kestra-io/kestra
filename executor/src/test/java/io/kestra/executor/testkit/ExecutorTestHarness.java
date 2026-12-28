@@ -313,7 +313,8 @@ public final class ExecutorTestHarness {
                 Mockito.mock(AsyncOperationsConfiguration.class),
                 Mockito.mock(TriggerEventQueue.class),
                 Mockito.mock(LogEntryEmitter.class),
-                Optional.empty()
+                Optional.empty(),
+                List.of()
             )
         );
         // every evaluate overload defaults to PASS; tests re-stub the overload they exercise

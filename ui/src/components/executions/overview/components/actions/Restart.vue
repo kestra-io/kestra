@@ -253,7 +253,7 @@
     import {useRouter} from "vue-router"
     import {useI18n} from "vue-i18n"
     import {useToast} from "../../../../../utils/toast"
-    import {State, type KsTooltipProps} from "@kestra-io/design-system"
+    import {escapeHtml, State, type KsTooltipProps} from "@kestra-io/design-system"
     import {useFlowStore} from "../../../../../stores/flow"
     import {useAuthStore} from "override/stores/auth"
     import {useExecutionsStore} from "../../../../../stores/executions"
@@ -399,7 +399,7 @@
     const tooltip = computed(() =>
         props.isReplay
             ? props.taskRun?.id
-                ? t("replay from task tooltip", {taskId: props.taskRun.taskId})
+                ? t("replay from task tooltip", {taskId: escapeHtml(props.taskRun.taskId)})
                 : t("replay from beginning tooltip")
             : t("restart tooltip", {state: props.execution.state?.current}),
     )

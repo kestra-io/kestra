@@ -56,6 +56,7 @@ class FileChangedEventListenerTest {
         }
     }
 
+    @Tag("flaky") // cli does not depend on :tests, so @FlakyTest is not available here
     @RetryingTest(5) // Flaky on CI but always pass locally
     void test() throws IOException, TimeoutException {
         // remove the flow if it already exists

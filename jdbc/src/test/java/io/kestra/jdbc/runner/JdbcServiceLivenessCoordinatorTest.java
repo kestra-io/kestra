@@ -2,6 +2,7 @@ package io.kestra.jdbc.runner;
 
 import com.google.common.collect.ImmutableMap;
 import io.kestra.core.context.TestRunContextFactory;
+import io.kestra.core.junit.annotations.FlakyTest;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.models.conditions.ConditionContext;
 import io.kestra.core.models.executions.Execution;
@@ -251,6 +252,7 @@ public abstract class JdbcServiceLivenessCoordinatorTest {
         newWorker.shutdown();
     }
 
+    @FlakyTest(description = "The trigger is intermittently not re-emitted to the same worker group on CI.")
     @Test
     void shouldReEmitTriggerToTheSameWorkerGroup() throws Exception {
         Worker worker = applicationContext.createBean(Worker.class, IdUtils.create(), 1, "workerGroupKey");

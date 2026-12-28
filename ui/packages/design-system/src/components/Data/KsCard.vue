@@ -5,7 +5,7 @@
         </template>
         <template v-if="$slots.header" #header>
             <div v-if="collapsible || $slots.headerActions" class="ks-card-header-row" @click="toggle">
-                <div class="ks-card-header-title">
+                <div :id="`${id}-title`" class="ks-card-header-title">
                     <slot name="header" />
                 </div>
                 <div v-if="$slots.headerActions" class="ks-card-header-actions" @click.stop>
@@ -13,6 +13,8 @@
                 </div>
                 <KsIconButton
                     v-if="collapsible"
+                    :id="`${id}-toggle`"
+                    :aria-labelledby="`${id}-toggle ${id}-title`"
                     :ariaLabel="$t(collapsed ? 'expand' : 'collapse')"
                     :aria-expanded="!collapsed"
                     data-test="card-collapse-toggle"
@@ -34,7 +36,7 @@
 
 <script setup lang="ts">
     import type {NativeAttributes} from "../../utils/nativeAttributes"
-    import type {HTMLAttributes} from "vue"
+    import {useId, type HTMLAttributes} from "vue"
     import {ElCard, type CardProps} from "element-plus"
     import ChevronDown from "vue-material-design-icons/ChevronDown.vue"
     import ChevronUp from "vue-material-design-icons/ChevronUp.vue"
@@ -55,6 +57,8 @@
     const collapsed = defineModel<boolean>("collapsed", {default: false})
 
     const filteredProps = usePassedProps(props, ["collapsible", "collapsed" as keyof typeof props])
+
+    const id = useId()
 
     const toggle = () => {
         if (props.collapsible) collapsed.value = !collapsed.value

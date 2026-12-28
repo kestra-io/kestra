@@ -39,6 +39,8 @@ describe("KsCard", () => {
         const toggle = () => wrapper.find("[data-test=card-collapse-toggle]")
         expect(toggle().attributes("aria-label")).toBe("collapse")
         expect(toggle().attributes("aria-expanded")).toBe("true")
+        const [, title] = toggle().attributes("aria-labelledby")!.split(" ")
+        expect(wrapper.find(`[id="${title}"]`).text()).toBe("Linked executions")
 
         await wrapper.find("[data-test=attach]").trigger("click")
         expect(wrapper.classes()).not.toContain("is-collapsed")

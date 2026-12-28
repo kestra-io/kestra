@@ -20,7 +20,7 @@ public abstract class MicronautHttpService {
     /**
      * Convert a Micronaut request, using the given body instead of the one carried by the request.
      * Used when the body has already been consumed by the route, e.g. a {@code multipart/form-data} body
-     * bound as parts.
+     * bound as parts. The {@code Cookie} header is left out: cookies belong to the webserver, not to flows.
      *
      * @param request the Micronaut request to convert
      * @param body    the body to attach to the converted request, may be {@code null}
@@ -31,7 +31,7 @@ public abstract class MicronautHttpService {
             .uri(request.getUri())
             .method(request.getMethod().name())
             .body(body)
-            .headers(HttpHeaders.of(request.getHeaders().asMap(), (a, b) -> true))
+            .headers(HttpHeaders.of(request.getHeaders().asMap(), (name, value) -> !"Cookie".equalsIgnoreCase(name)))
             .remoteAddress(request.getRemoteAddress())
             .build();
     }

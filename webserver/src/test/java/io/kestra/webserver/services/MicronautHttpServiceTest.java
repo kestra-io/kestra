@@ -83,4 +83,14 @@ class MicronautHttpServiceTest {
         // Then — an empty body is reported as no body at all, as it was before binary bodies were supported
         assertThat(request.getBody()).isNull();
     }
+
+    @Test
+    void shouldLeaveOutCookiesWhenConvertingRequest() {
+        HttpRequest request = MicronautHttpService.from(
+            io.micronaut.http.HttpRequest.GET(URI).header("cookie", "a=b").header("X-Custom", "value")
+        );
+
+        assertThat(request.getHeaders().firstValue("Cookie")).isEmpty();
+        assertThat(request.getHeaders().firstValue("X-Custom")).contains("value");
+    }
 }

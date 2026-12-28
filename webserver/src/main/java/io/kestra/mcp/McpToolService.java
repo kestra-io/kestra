@@ -66,6 +66,11 @@ public class McpToolService {
         .addTextContent("Failed to execute flow")
         .build();
 
+    private static final McpSchema.CallToolResult INVALID_INPUT_CALL_TOOL_RESULT = McpSchema.CallToolResult.builder()
+        .isError(true)
+        .addTextContent("Invalid input provided to the tool")
+        .build();
+
     private static final McpSchema.CallToolResult FORBIDDEN_CALL_TOOL_RESULT = McpSchema.CallToolResult.builder()
         .isError(true)
         .addTextContent("Not permitted to execute this tool")
@@ -175,7 +180,7 @@ public class McpToolService {
                     toolTrigger.getToolName(), flow.getTenantId(), flow.getNamespace(), flow.getId(),
                     execution.getId(), validationErrors.size(), validationErrors
                 );
-                return Mono.just(invalidInputResult(validationErrors));
+                return Mono.just(context.getUserId() == null ? INVALID_INPUT_CALL_TOOL_RESULT : invalidInputResult(validationErrors));
             }
 
             return runFlowForMcpTask(flow, execution.withInputs(resolvedValues(resolvedInputs)))

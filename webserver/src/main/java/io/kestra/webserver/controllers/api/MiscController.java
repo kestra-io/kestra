@@ -22,6 +22,7 @@ import io.kestra.core.runners.pebble.PebbleExpressionService;
 import io.kestra.core.services.InstanceService;
 import io.kestra.core.utils.EditionProvider;
 import io.kestra.core.utils.VersionProvider;
+import io.kestra.webserver.annotation.PreAuthRoute;
 import io.kestra.webserver.services.BasicAuthCredentials;
 import io.kestra.webserver.services.BasicAuthService;
 import io.kestra.webserver.services.ai.AiServiceManager;
@@ -124,6 +125,7 @@ public class MiscController {
 
     @Get("/configs")
     @ExecuteOn(TaskExecutors.IO)
+    @PreAuthRoute
     @Operation(tags = { "Misc" }, summary = "Retrieve the instance configuration.", description = "Global endpoint available to all users.")
     public Configuration getConfiguration() throws JsonProcessingException { // JsonProcessingException might be thrown in EE
         Configuration.ConfigurationBuilder<?, ?> builder = Configuration
@@ -179,6 +181,7 @@ public class MiscController {
 
     @Post(uri = "/{tenant}/basicAuth")
     @ExecuteOn(TaskExecutors.IO)
+    @PreAuthRoute
     @Operation(
         tags = { "Misc" }, summary = "Configure basic authentication for the instance.",
         description = "Sets up basic authentication credentials. Once credentials already exist, the request must also carry the current password."
@@ -205,6 +208,7 @@ public class MiscController {
 
     @Get("/basicAuthValidationErrors")
     @ExecuteOn(TaskExecutors.IO)
+    @PreAuthRoute
     @Operation(tags = { "Misc" }, summary = "Retrieve the instance configuration.", description = "Global endpoint available to all users.")
     public List<String> getBasicAuthConfigErrors() {
         return basicAuthService

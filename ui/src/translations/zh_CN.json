@@ -1485,6 +1485,7 @@
         "dataFilters": "数据筛选",
         "dataFiltersKPI": "KPI 数据筛选",
         "logExporters": "日志导出器",
+        "assetExporters": "Asset 导出器",
         "secrets": "秘密",
         "assets": "Asset 类型",
         "additionalPlugins": "额外 plugin"
@@ -2339,6 +2340,7 @@
     "charts": "图表",
     "dataFilters": "数据过滤器",
     "logExporters": "日志导出器",
+    "assetExporters": "Asset 导出器",
     "empty": {
       "secrets": {
         "title": "您还没有 Secrets！",

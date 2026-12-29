@@ -39,6 +39,8 @@ dependencies {
     api enforcedPlatform("com.fasterxml.jackson:jackson-bom:$jacksonVersion")
     api enforcedPlatform("org.slf4j:slf4j-api:$slf4jVersion")
     api enforcedPlatform("org.eclipse.jetty:jetty-bom:$jettyVersion")
+    // wiremock imports this BOM at its own Jetty version, and jetty-bom does not cover the ee10 modules
+    api enforcedPlatform("org.eclipse.jetty.ee10:jetty-ee10-bom:$jettyVersion")
     api platform("io.micronaut.platform:micronaut-platform:5.2.8")
     // security tower (Trivy): micronaut-tracing 8.3.0 imports opentelemetry-bom 1.64.0, opentelemetry-api < 1.67.0 has
     // CVE-2026-118259 (SEC-0387). Both BOMs so api, context, sdk and the -alpha incubator stay aligned; drop once Micronaut ships >= 1.67.0.

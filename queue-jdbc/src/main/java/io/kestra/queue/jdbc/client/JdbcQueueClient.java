@@ -3,7 +3,9 @@ package io.kestra.queue.jdbc.client;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 import org.jooq.*;
 import org.jooq.Record;
@@ -70,7 +72,10 @@ public class JdbcQueueClient {
 
     private void wakeAfterTransaction(Collection<PublishedMessage> messages) {
         if (configuration.wakeOnPublish()) {
-            dslContextWrapper.runAfterTransaction(() -> messages.forEach(message -> wakeRegistry.signal(message.queue(), message.routingKey())));
+            Set<QueueWakeRegistry.Channel> channels = messages.stream()
+                .map(message -> QueueWakeRegistry.Channel.of(message.queue(), message.routingKey()))
+                .collect(Collectors.toSet());
+            dslContextWrapper.runAfterTransaction(() -> channels.forEach(wakeRegistry::signal));
         }
     }
 

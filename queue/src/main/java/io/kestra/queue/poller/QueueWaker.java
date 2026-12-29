@@ -20,6 +20,13 @@ public interface QueueWaker extends AutoCloseable {
      */
     boolean await(Duration max) throws InterruptedException;
 
+    /**
+     * Takes the wake-up already pending, if any, so that the next {@link #await(Duration)} does not return for it.
+     */
+    default boolean takePending() {
+        return false;
+    }
+
     @Override
     default void close() {
     }

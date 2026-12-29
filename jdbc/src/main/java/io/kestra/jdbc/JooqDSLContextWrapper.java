@@ -172,7 +172,7 @@ public class JooqDSLContextWrapper {
     }
 
     /**
-     * Runs the action once the outermost transaction bound to the calling thread has ended, whether it was committed or
+     * Runs the action once the transaction bound to the calling thread has ended, whether it was committed or
      * rolled back, or immediately when there is none.
      */
     public void runAfterTransaction(Runnable action) {
@@ -184,7 +184,7 @@ public class JooqDSLContextWrapper {
         // code that reuses the connection gets a status of its own that is never closed, only the one that opened it is
         PropagatedContext.getOrEmpty()
             .findAll(ConnectionStatus.class)
-            .filter(ConnectionStatus::isNew)
+            .filter(status -> status.isNew() && isManaged(status))
             .findFirst()
             .ifPresentOrElse(
                 status -> status.registerSynchronization(new ConnectionSynchronization() {
@@ -195,6 +195,11 @@ public class JooqDSLContextWrapper {
                 }),
                 action
             );
+    }
+
+    @SuppressWarnings("unchecked")
+    private boolean isManaged(ConnectionStatus<?> status) {
+        return connectionOperations.managesConnection((ConnectionStatus<Connection>) status);
     }
 
     private static void runWork(TransactionalRunnable transactional, Configuration configuration) {

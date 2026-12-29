@@ -35,6 +35,7 @@ public class JdbcBroadcastSubscriber<T extends Event> extends JdbcSubscriber<T> 
     private long lastRecheck = System.nanoTime();
     // a wake-up that no new message explains is what a late commit looks like
     private boolean unexplainedWake = false;
+    private QueueWaker waker = QueueWaker.SLEEP;
     private long lastWakeRecheck;
 
     public JdbcBroadcastSubscriber(
@@ -54,7 +55,7 @@ public class JdbcBroadcastSubscriber<T extends Event> extends JdbcSubscriber<T> 
 
     @Override
     protected QueueWaker waker() {
-        QueueWaker waker = super.waker();
+        waker = super.waker();
         return new QueueWaker() {
             @Override
             public boolean await(Duration max) throws InterruptedException {
@@ -77,6 +78,8 @@ public class JdbcBroadcastSubscriber<T extends Event> extends JdbcSubscriber<T> 
 
     @Override
     protected Integer pollBatch(Consumer<List<byte[]>> messageConsumer) {
+        // a message published before this poll is read by it, so its wake-up must not be mistaken for a late commit afterwards
+        unexplainedWake |= waker.takePending();
         List<Long> offsets = this.jdbcQueueClient.subscribeBroadcastBatch(this.queueName, maxOffset, messageConsumer);
         if (!offsets.isEmpty()) {
             offsets.forEach(this::markDelivered);

@@ -42,16 +42,16 @@ public class QueueWakeRegistry {
         return waiter;
     }
 
-    public void signal(String queue, @Nullable String routingKey) {
-        waitersByChannel.getOrDefault(Channel.of(queue, routingKey), Set.of()).forEach(Waiter::signal);
+    public void signal(Channel channel) {
+        waitersByChannel.getOrDefault(channel, Set.of()).forEach(Waiter::signal);
     }
 
     int waiterCount(String queue) {
         return waitersByChannel.getOrDefault(Channel.of(queue, null), Set.of()).size();
     }
 
-    private record Channel(String queue, @Nullable String routingKey) {
-        private static Channel of(String queue, @Nullable String routingKey) {
+    public record Channel(String queue, @Nullable String routingKey) {
+        public static Channel of(String queue, @Nullable String routingKey) {
             return new Channel(queue, routingKey == null || routingKey.isEmpty() ? null : routingKey);
         }
     }
@@ -79,11 +79,17 @@ public class QueueWakeRegistry {
             if (!published.tryAcquire(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)) {
                 return false;
             }
-            published.drainPermits();
+            takePending();
             nextWake = System.nanoTime() + minWakeIntervalNanos;
             return true;
         }
 
+        @Override
+        public boolean takePending() {
+            return published.drainPermits() > 0;
+        }
+
+        // an emptied set is kept, as removing it could race with a subscriber registering on the same channel
         @Override
         public void close() {
             channels.forEach(channel -> waitersByChannel.get(channel).remove(this));

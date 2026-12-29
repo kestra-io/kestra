@@ -6,6 +6,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import io.kestra.jdbc.runner.JdbcQueueConfiguration;
+import io.kestra.queue.jdbc.client.QueueWakeRegistry.Channel;
 import io.kestra.queue.poller.QueueWaker;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,7 +21,7 @@ class QueueWakeRegistryTest {
     @Test
     void shouldNotWaitWhenAMessageWasPublishedDuringThePoll() throws Exception {
         QueueWaker waker = registry.register("queue", null);
-        registry.signal("queue", null);
+        registry.signal(Channel.of("queue", null));
 
         assertThat(awaitDuration(waker)).isLessThan(Duration.ofSeconds(5));
     }
@@ -31,7 +32,7 @@ class QueueWakeRegistryTest {
         QueueWaker otherKey = registry.register("queue", List.of("c"));
         QueueWaker unrouted = registry.register("queue", null);
 
-        registry.signal("queue", "b");
+        registry.signal(Channel.of("queue", "b"));
 
         assertThat(routed.await(Duration.ofSeconds(10))).isTrue();
         assertThat(otherKey.await(Duration.ofMillis(100))).isFalse();
@@ -41,11 +42,21 @@ class QueueWakeRegistryTest {
     @Test
     void shouldWakeAtMostOncePerMinPollInterval() throws Exception {
         QueueWaker waker = registry.register("queue", null);
-        registry.signal("queue", null);
+        registry.signal(Channel.of("queue", null));
         waker.await(Duration.ofSeconds(10));
-        registry.signal("queue", null);
+        registry.signal(Channel.of("queue", null));
 
         assertThat(awaitDuration(waker)).isBetween(Duration.ofMillis(200), Duration.ofSeconds(5));
+    }
+
+    @Test
+    void shouldNotWakeForAPendingWakeUpAlreadyTaken() throws Exception {
+        QueueWaker waker = registry.register("queue", null);
+        registry.signal(Channel.of("queue", null));
+
+        assertThat(waker.takePending()).isTrue();
+
+        assertThat(waker.await(Duration.ofMillis(100))).isFalse();
     }
 
     @Test

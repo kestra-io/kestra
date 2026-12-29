@@ -2,6 +2,7 @@ package io.kestra.queue;
 
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 
 import io.kestra.core.exceptions.DeserializationException;
@@ -13,6 +14,7 @@ import io.kestra.core.services.IgnoreExecutionService;
 import io.kestra.core.utils.Either;
 import io.kestra.queue.poller.QueuePoller;
 import io.kestra.queue.poller.QueuePollerConfiguration;
+import io.kestra.queue.poller.QueueWaker;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -34,16 +36,12 @@ public abstract class AbstractPollingSubscriber<T extends Event> extends Abstrac
 
     @Override
     public QueueSubscriber<T> subscribe(Consumer<Either<T, DeserializationException>> consumer) {
-        QueuePoller queuePoller = new QueuePoller(configuration, () -> this.poll(message -> processMessage(message, consumer)));
-
-        return internalSubscribe(queuePoller);
+        return internalSubscribe(() -> this.poll(message -> processMessage(message, consumer)));
     }
 
     @Override
     public QueueSubscriber<T> subscribeBatch(Consumer<List<Either<T, DeserializationException>>> consumer) {
-        QueuePoller queuePoller = new QueuePoller(configuration, () -> this.pollBatch(message -> processBatchMessages(message, consumer)));
-
-        return internalSubscribe(queuePoller);
+        return internalSubscribe(() -> this.pollBatch(message -> processBatchMessages(message, consumer)));
     }
 
     /**
@@ -56,13 +54,21 @@ public abstract class AbstractPollingSubscriber<T extends Event> extends Abstrac
      */
     protected abstract Integer pollBatch(Consumer<List<byte[]>> messageConsumer);
 
-    private QueueSubscriber<T> internalSubscribe(QueuePoller queuePoller) {
+    /**
+     * How this subscriber waits between two polls, called once per subscription and closed when it ends.
+     */
+    protected QueueWaker waker() {
+        return QueueWaker.SLEEP;
+    }
+
+    private QueueSubscriber<T> internalSubscribe(Callable<Integer> pollingQuery) {
         this.queueService.execute(() ->
         {
-            List<QueuePollerConfiguration.Step> steps = configuration.computeSteps();
-            ZonedDateTime lastPoll = ZonedDateTime.now();
+            try (QueueWaker waker = waker()) {
+                QueuePoller queuePoller = new QueuePoller(configuration, pollingQuery, waker);
+                List<QueuePollerConfiguration.Step> steps = configuration.computeSteps();
+                ZonedDateTime lastPoll = ZonedDateTime.now();
 
-            try {
                 while (this.isActive()) {
                     try {
                         this.waitIfPaused();

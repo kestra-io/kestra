@@ -8,6 +8,7 @@ import io.kestra.core.queues.QueueService;
 import io.kestra.core.queues.event.Event;
 import io.kestra.core.services.IgnoreExecutionService;
 import io.kestra.jdbc.JooqDSLContextWrapper;
+import io.kestra.queue.poller.QueueWaker;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -36,6 +37,11 @@ public class JdbcDispatchSubscriber<T extends Event> extends JdbcSubscriber<T> {
     @Override
     protected Integer pollBatch(Consumer<List<byte[]>> messageConsumer) {
         return this.jdbcQueueClient.subscribeDispatchBatch(this.queueName, this.routingKeys, messageConsumer);
+    }
+
+    @Override
+    protected QueueWaker waker() {
+        return jdbcQueueClient.waker(queueName, routingKeys);
     }
 
     @Override

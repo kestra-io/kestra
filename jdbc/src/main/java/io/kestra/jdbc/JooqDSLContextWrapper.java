@@ -30,8 +30,11 @@ import org.jooq.impl.DefaultTransactionProvider;
 import io.kestra.core.models.tasks.retrys.Random;
 import io.kestra.core.utils.RetryUtils;
 
+import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.data.connection.ConnectionDefinition;
 import io.micronaut.data.connection.ConnectionOperations;
+import io.micronaut.data.connection.ConnectionStatus;
+import io.micronaut.data.connection.ConnectionSynchronization;
 import io.micronaut.data.connection.jdbc.advice.DelegatingDataSource;
 import io.micronaut.data.connection.jdbc.exceptions.CannotGetJdbcConnectionException;
 import jakarta.annotation.Nullable;
@@ -166,6 +169,32 @@ public class JooqDSLContextWrapper {
                 return null;
             }
         );
+    }
+
+    /**
+     * Runs the action once the outermost transaction bound to the calling thread has ended, whether it was committed or
+     * rolled back, or immediately when there is none.
+     */
+    public void runAfterTransaction(Runnable action) {
+        if (!isTransactionBound()) {
+            action.run();
+            return;
+        }
+
+        // code that reuses the connection gets a status of its own that is never closed, only the one that opened it is
+        PropagatedContext.getOrEmpty()
+            .findAll(ConnectionStatus.class)
+            .filter(ConnectionStatus::isNew)
+            .findFirst()
+            .ifPresentOrElse(
+                status -> status.registerSynchronization(new ConnectionSynchronization() {
+                    @Override
+                    public void afterClosed() {
+                        action.run();
+                    }
+                }),
+                action
+            );
     }
 
     private static void runWork(TransactionalRunnable transactional, Configuration configuration) {

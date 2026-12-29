@@ -1,0 +1,21 @@
+id: dag-continue-sequential
+namespace: io.kestra.tests
+
+tasks:
+  - id: dag
+    type: io.kestra.plugin.core.flow.Dag
+    onChildFailure: CONTINUE
+    tasks:
+      - task:
+          id: fail_now
+          type: io.kestra.plugin.core.execution.Fail
+      - task:
+          id: branch
+          type: io.kestra.plugin.core.flow.Sequential
+          tasks:
+            - id: step_1
+              type: io.kestra.plugin.core.flow.Sleep
+              duration: PT1S
+            - id: step_2
+              type: io.kestra.plugin.core.log.Log
+              message: "step_2 ran"

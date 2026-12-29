@@ -7,6 +7,7 @@ import java.util.*;
 import org.apache.commons.lang3.ObjectUtils;
 
 import com.fasterxml.jackson.annotation.JsonAnySetter;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -127,11 +128,18 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     )
     private List<@Valid FlowAction> assetActions;
 
+    // A single parent stays an object, the only shape 2.1 readers and the assets they stored know.
     @Nullable
-    @Valid
+    @Size(max = 50)
+    @JsonFormat(with = { JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY, JsonFormat.Feature.WRITE_SINGLE_ELEM_ARRAYS_UNWRAPPED })
     @PluginProperty(dynamic = true)
-    @Schema(title = "The asset this one is part of.", description = "At most one parent. Parent depth is limited by the service layer, not by this model.")
-    private AssetRelationRef partOf;
+    @Schema(
+        title = "The assets this one is part of.",
+        description = "One reference, or a list of them. A task adds the parents it declares to the stored ones and a bulk import keeps the stored ones, while an update from the UI or the API replaces them. An empty list removes them, and omitting the property keeps them.",
+        implementation = Object.class,
+        anyOf = { AssetRelationRef.class, AssetRelationRef[].class }
+    )
+    private List<@Valid AssetRelationRef> partOf;
 
     @Nullable
     @Size(max = 50)
@@ -145,7 +153,7 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     @Schema(
         title = "Assets this one depends on without being part of them.",
-        description = "Declaration only: turned into DEPENDS_ON relations from this asset when it is written, and not persisted on the asset by the platform. For a link `partOf` cannot hold because the asset already has a parent, such as a database a team creates inside its own deployment on a server another team owns."
+        description = "Declaration only: turned into DEPENDS_ON relations from this asset when it is written, and not persisted on the asset by the platform. For a link that does not make this asset a part of the other one, such as a database a team creates inside its own deployment on a server another team owns."
     )
     private List<@Valid AssetRelationRef> dependsOn;
 
@@ -245,7 +253,8 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
             ? this.assetActions
             : Optional.ofNullable(previousAsset).map(Asset::getAssetActions).orElse(null);
 
-        this.partOf = Optional.ofNullable(this.partOf).or(() -> Optional.ofNullable(previousAsset).map(Asset::getPartOf)).orElse(null);
+        List<AssetRelationRef> parents = this.partOf != null || previousAsset == null ? this.partOf : previousAsset.getPartOf();
+        this.partOf = ListUtils.isEmpty(parents) ? null : distinctParents(parents);
 
         return (T) this;
     }
@@ -260,6 +269,13 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
         Map<Object, Object> merged = new HashMap<>(previousMap);
         incomingMap.forEach((key, value) -> merged.put(key, mergeReplacingLists(previousMap.get(key), value)));
         return merged;
+    }
+
+    /** Of two references to the same parent, the last one wins unless it alone lacks a role. */
+    private static List<AssetRelationRef> distinctParents(List<AssetRelationRef> parents) {
+        Map<String, AssetRelationRef> byId = new LinkedHashMap<>();
+        parents.forEach(parent -> byId.merge(parent.id(), parent, (known, declared) -> declared.role() == null ? known : declared));
+        return List.copyOf(byId.values());
     }
 
     /** Convenience for callers with no raw-source presence information: a non-null namespace is treated as declared. */
@@ -347,8 +363,10 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     }
 
     @JsonProperty("partOf")
-    public void setPartOf(AssetRelationRef partOf) {
-        this.partOf = partOf != null && Boolean.TRUE.equals(partOf.hidden()) ? null : partOf;
+    public void setPartOf(List<AssetRelationRef> partOf) {
+        List<AssetRelationRef> named = partOf == null ? null : partOf.stream().filter(parent -> parent != null && !Boolean.TRUE.equals(parent.hidden())).toList();
+        // Nothing but hidden markers and null items names no parent, so it reads as an omitted field rather than as an empty list.
+        this.partOf = named != null && named.isEmpty() && !partOf.isEmpty() ? null : named;
     }
 
     @JsonProperty("related")
@@ -431,7 +449,33 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
         return this;
     }
 
-    public Asset withPartOf(AssetRelationRef partOf) {
+    /** Adds a parent to the ones this asset has, in place of the one with the same id if any; {@code null} adds nothing. */
+    public Asset withPartOf(AssetRelationRef parent) {
+        if (parent == null) {
+            return this;
+        }
+        List<AssetRelationRef> parents = new ArrayList<>(ListUtils.emptyOnNull(this.partOf));
+        parents.replaceAll(existing -> Objects.equals(existing.id(), parent.id()) ? parent : existing);
+        if (!parents.contains(parent)) {
+            parents.add(parent);
+        }
+        this.partOf = parents;
+        return this;
+    }
+
+    /**
+     * Keeps the parents {@code stored} has next to the declared ones, for a writer that only knows its own parent. An asset that declares no parent, or an
+     * empty list to remove them all, is left as it is.
+     */
+    public Asset keepPartOf(Asset stored) {
+        if (!ListUtils.isEmpty(this.partOf)) {
+            this.partOf = distinctParents(ListUtils.concat(stored.getPartOf(), this.partOf));
+        }
+        return this;
+    }
+
+    /** Sets every parent of this asset; {@code null} leaves the stored ones as they are once it is written. */
+    public Asset withPartOf(List<AssetRelationRef> partOf) {
         this.partOf = partOf;
         return this;
     }

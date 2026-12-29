@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -400,7 +401,7 @@ class AssetTest {
 
         Asset asset = JacksonMapper.ofYaml().readValue(yaml, Asset.class);
 
-        assertThat(asset.getPartOf()).isEqualTo(new AssetRelationRef("my-deployment", null, null));
+        assertThat(asset.getPartOf()).containsExactly(new AssetRelationRef("my-deployment", null, null));
         assertThat(asset.getRelated()).containsExactly(new AssetRelationRef("db-1", null, "primary"));
         assertThat(asset.getMetadata()).containsOnlyKeys("size");
     }
@@ -412,7 +413,7 @@ class AssetTest {
 
         incoming.toUpdated(previous, false);
 
-        assertThat(incoming.getPartOf()).isEqualTo(new AssetRelationRef("dep-1", null, null));
+        assertThat(incoming.getPartOf()).containsExactly(new AssetRelationRef("dep-1", null, null));
     }
 
     @Test
@@ -427,7 +428,93 @@ class AssetTest {
 
         incoming.toUpdated(previous, false);
 
-        assertThat(incoming.getPartOf()).isEqualTo(new AssetRelationRef("dep-1", null, null));
+        assertThat(incoming.getPartOf()).containsExactly(new AssetRelationRef("dep-1", null, null));
+    }
+
+    @Test
+    void shouldWriteASingleParentAsAnObjectAndSeveralAsAList() throws Exception {
+        Asset one = External.builder().id("web-1").build().withPartOf(new AssetRelationRef("dep-1", null, null));
+        Asset two = External.builder().id("web-1").build().withPartOf(List.of(new AssetRelationRef("dep-1", null, null), new AssetRelationRef("dep-2", null, "backup")));
+
+        assertThat(JacksonMapper.toMap(one).get("partOf")).isInstanceOfSatisfying(Map.class, partOf -> assertThat(partOf.get("id")).isEqualTo("dep-1"));
+        String json = JacksonMapper.ofJson().writeValueAsString(two);
+        assertThat(JacksonMapper.toMap(json).get("partOf")).asInstanceOf(InstanceOfAssertFactories.LIST).hasSize(2);
+        assertThat(JacksonMapper.ofJson().readValue(json, Asset.class).getPartOf()).isEqualTo(two.getPartOf());
+    }
+
+    @Test
+    void shouldReplaceTheStoredParentsUnlessTheWriterKeepsThem() {
+        AssetRelationRef first = new AssetRelationRef("dep-1", null, "primary");
+        AssetRelationRef second = new AssetRelationRef("dep-2", null, null);
+        AssetRelationRef third = new AssetRelationRef("dep-3", null, null);
+        Asset previous = External.builder().id("web-1").build().withPartOf(List.of(first, second));
+
+        Asset replaced = External.builder().id("web-1").build().withPartOf(third).toUpdated(previous, false);
+        Asset added = External.builder().id("web-1").build().withPartOf(third).keepPartOf(previous).toUpdated(previous, false);
+        Asset known = External.builder().id("web-1").build().withPartOf(new AssetRelationRef("dep-1", null, null)).keepPartOf(previous).toUpdated(previous, false);
+        Asset renamed = External.builder().id("web-1").build().withPartOf(new AssetRelationRef("dep-1", null, "backup")).keepPartOf(previous).toUpdated(previous, false);
+        Asset cleared = External.builder().id("web-1").build().withPartOf(List.of()).keepPartOf(previous).toUpdated(previous, false);
+
+        assertThat(replaced.getPartOf()).containsExactly(third);
+        assertThat(added.getPartOf()).containsExactly(first, second, third);
+        assertThat(known.getPartOf()).containsExactly(first, second);
+        assertThat(renamed.getPartOf()).containsExactly(new AssetRelationRef("dep-1", null, "backup"), second);
+        assertThat(cleared.getPartOf()).isNull();
+    }
+
+    @Test
+    void shouldRemoveEveryStoredParentWhenPartOfIsAnEmptyList() throws Exception {
+        Asset previous = External.builder().id("web-1").build().withPartOf(new AssetRelationRef("dep-1", null, null));
+        // as a task sends it: the empty list has to survive the queue
+        Asset incoming = JacksonMapper.ofJson().readValue(JacksonMapper.ofJson().writeValueAsString(External.builder().id("web-1").build().withPartOf(List.of())), Asset.class);
+
+        incoming.toUpdated(previous, false);
+
+        assertThat(incoming.getPartOf()).isNull();
+    }
+
+    @Test
+    void shouldIgnoreTheHiddenMarkerListedNextToAParent() throws Exception {
+        Asset asset = JacksonMapper.ofYaml().readValue("""
+            id: web-1
+            type: io.kestra.core.models.assets.External
+            partOf:
+              - id: dep-1
+              - hidden: true
+            """, Asset.class);
+
+        assertThat(asset.getPartOf()).containsExactly(new AssetRelationRef("dep-1", null, null));
+    }
+
+    @Test
+    void shouldDropANullItemAndADuplicateFromTheDeclaredParents() throws Exception {
+        Asset asset = JacksonMapper.ofYaml().readValue("""
+            id: web-1
+            type: io.kestra.core.models.assets.External
+            partOf:
+              - id: dep-1
+              - null
+              - id: dep-1
+                role: primary
+            """, Asset.class);
+
+        asset.toUpdated(null, false);
+
+        assertThat(asset.getPartOf()).containsExactly(new AssetRelationRef("dep-1", null, "primary"));
+    }
+
+    @Test
+    void shouldAddAParentToTheExistingOnesOrReplaceTheOneWithTheSameId() {
+        List<AssetRelationRef> declared = List.of(new AssetRelationRef("dep-1", null, null), new AssetRelationRef("dep-2", null, null));
+        Asset asset = External.builder().id("web-1").build();
+
+        asset.withPartOf(new AssetRelationRef("dep-1", null, null));
+        assertThat(asset.getPartOf()).containsExactly(new AssetRelationRef("dep-1", null, null));
+
+        asset.withPartOf(declared).withPartOf(new AssetRelationRef("dep-3", null, null)).withPartOf(new AssetRelationRef("dep-1", null, "primary"));
+
+        assertThat(asset.getPartOf()).containsExactly(new AssetRelationRef("dep-1", null, "primary"), new AssetRelationRef("dep-2", null, null), new AssetRelationRef("dep-3", null, null));
+        assertThat(declared).hasSize(2);
     }
 
     @Test

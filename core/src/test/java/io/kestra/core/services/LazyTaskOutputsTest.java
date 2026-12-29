@@ -13,6 +13,7 @@ import io.kestra.core.models.executions.TaskOutput;
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.repositories.TaskOutputRepositoryInterface;
+import io.kestra.core.runners.TaskOutputsReference;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.services.configuration.TaskOutputConfiguration;
 
@@ -107,6 +108,11 @@ class LazyTaskOutputsTest {
 
         assertThat(lazy.keySet()).isEqualTo(eager.keySet());
         eager.forEach((taskId, expected) -> assertThat(lazy.get(taskId)).as(taskId).isEqualTo(expected));
+        String reference = JacksonMapper.ofJson().writeValueAsString(TaskOutputsReference.of(child));
+        Map<String, Object> onTheWorker = service.lazyOutputs(JacksonMapper.ofJson().readValue(reference, TaskOutputsReference.class).toExecution());
+        assertThat(onTheWorker.keySet()).isEqualTo(eager.keySet());
+        eager.forEach((taskId, expected) -> assertThat(onTheWorker.get(taskId)).as(taskId).isEqualTo(expected));
+
         assertThat(lazy.get("shared")).isEqualTo(Map.of("id", "s1"));
         assertThat(lazy.get("nested")).isEqualTo(Map.of("x", Map.of("id", "n1"), "y", Map.of("id", "n2")));
         assertThat(lazy.get("loop")).isEqualTo(Map.of());

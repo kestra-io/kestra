@@ -11,6 +11,8 @@ import java.util.function.UnaryOperator;
 
 import io.kestra.core.utils.ReadOnlyDelegatingMap;
 
+import io.micronaut.core.annotation.Nullable;
+
 /**
  * The outputs of an execution keyed by task id, loaded only when they are read.
  * <p>
@@ -21,6 +23,7 @@ public final class LazyLoadingOutputMap extends ReadOnlyDelegatingMap<String, Ob
     private final Set<String> taskIds;
     private final Function<String, Object> taskLoader;
     private final Supplier<Map<String, Object>> allLoader;
+    private final Supplier<TaskOutputsReference> reference;
 
     private final Map<String, Object> loadedByTaskId = new ConcurrentHashMap<>();
     private volatile Map<String, Object> all;
@@ -31,9 +34,17 @@ public final class LazyLoadingOutputMap extends ReadOnlyDelegatingMap<String, Ob
      * @param allLoader loads the outputs of all these tasks
      */
     public LazyLoadingOutputMap(Set<String> taskIds, Function<String, Object> taskLoader, Supplier<Map<String, Object>> allLoader) {
+        this(taskIds, taskLoader, allLoader, () -> null);
+    }
+
+    /**
+     * @param reference describes these outputs to a worker, so it can load them by itself
+     */
+    public LazyLoadingOutputMap(Set<String> taskIds, Function<String, Object> taskLoader, Supplier<Map<String, Object>> allLoader, Supplier<TaskOutputsReference> reference) {
         this.taskIds = Collections.unmodifiableSet(taskIds);
         this.taskLoader = Objects.requireNonNull(taskLoader);
         this.allLoader = Objects.requireNonNull(allLoader);
+        this.reference = Objects.requireNonNull(reference);
     }
 
     /**
@@ -50,6 +61,14 @@ public final class LazyLoadingOutputMap extends ReadOnlyDelegatingMap<String, Ob
             }
         }
         return all;
+    }
+
+    /**
+     * @return what a worker needs to load these outputs by itself, or null when they can only be loaded here
+     */
+    @Nullable
+    TaskOutputsReference reference() {
+        return reference.get();
     }
 
     /**

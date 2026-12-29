@@ -13,6 +13,7 @@ import io.kestra.controller.grpc.services.GrpcExecutionLogControllerService;
 import io.kestra.controller.grpc.services.GrpcFlowMetaStoreWorkerControllerService;
 import io.kestra.controller.grpc.services.GrpcKVMetadataControllerService;
 import io.kestra.controller.grpc.services.GrpcNSMetadataControllerService;
+import io.kestra.controller.grpc.services.GrpcTaskOutputControllerService;
 import io.kestra.controller.grpc.services.WorkerCapacityMetricsPublisher;
 import io.kestra.core.models.ServerType;
 
@@ -43,7 +44,8 @@ class RequiresControllerServerTest {
             GrpcNSMetadataControllerService.class,
             GrpcFlowMetaStoreWorkerControllerService.class,
             GrpcExecutionLogControllerService.class,
-            GrpcCheckpointControllerService.class
+            GrpcCheckpointControllerService.class,
+            GrpcTaskOutputControllerService.class
         };
 
         assertThat(grpcServiceTypes(ServerType.WORKER)).doesNotContain(metadataServices);

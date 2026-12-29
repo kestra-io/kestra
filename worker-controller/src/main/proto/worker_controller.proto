@@ -63,6 +63,9 @@ message WorkerConnectionInfo {
 
   // Number of this stream, increased by the worker on each new stream; 0 for a worker that does not number them.
   int64 stream_generation = 5;
+
+  // Whether the worker can load task outputs by itself through the TaskOutputService; false for a worker that predates it.
+  bool loads_task_outputs = 6;
 }
 
 // Controller -> Worker: Jobs to be executed

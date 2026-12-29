@@ -26,6 +26,7 @@ import org.slf4j.event.Level;
 import io.kestra.controller.grpc.WorkerJobResponse;
 import io.kestra.core.contexts.KestraContext;
 import io.kestra.core.exceptions.DeserializationException;
+import io.kestra.core.exceptions.KestraRuntimeException;
 import io.kestra.core.executor.WorkerJobRunningStateStore;
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.models.executions.ExecutionKilled;
@@ -39,6 +40,7 @@ import io.kestra.core.queues.QueueException;
 import io.kestra.core.queues.QueueSubscriber;
 import io.kestra.core.runners.LogEntryEmitter;
 import io.kestra.core.runners.RunContextLoggerFactory;
+import io.kestra.core.runners.TaskOutputsReference;
 import io.kestra.core.runners.WorkerJob;
 import io.kestra.core.runners.WorkerJobEvent;
 import io.kestra.core.runners.WorkerTask;
@@ -50,6 +52,7 @@ import io.kestra.core.runners.configuration.LoggingConfiguration;
 import io.kestra.core.scheduler.events.TriggerEvaluated;
 import io.kestra.core.scheduler.queue.TriggerEventQueue;
 import io.kestra.core.server.ClusterEvent;
+import io.kestra.core.services.TaskOutputReader;
 import io.kestra.core.utils.Either;
 import io.kestra.core.worker.WorkerGroups;
 import io.kestra.core.worker.WorkerQueues;
@@ -86,6 +89,7 @@ class WorkerJobDispatcherTest {
     private TriggerEventQueue mockTriggerEventQueue = mock(TriggerEventQueue.class);
     private MetricRegistry mockMetricRegistry = mock(MetricRegistry.class);
     private LogEntryEmitter mockLogEntryEmitter = mock(LogEntryEmitter.class);
+    private TaskOutputReader mockTaskOutputReader = mock(TaskOutputReader.class);
 
     // Captures for verifying interactions
     private List<MockQueueSubscriber> createdSubscribers;
@@ -173,7 +177,7 @@ class WorkerJobDispatcherTest {
         return new WorkerJobDispatcher(
             mockQueue, mockStateStore, mockKillQueue, mockClusterEventQueue, mockResultQueue, mockTriggerEventQueue, mockMetricRegistry, mock(MetadataChangeListener.class),
             new WorkerQueueResolver.Default(), listeners,
-            new RunContextLoggerFactory(mockLogEntryEmitter, new LoggingConfiguration(null))
+            new RunContextLoggerFactory(mockLogEntryEmitter, new LoggingConfiguration(null)), () -> mockTaskOutputReader
         );
     }
 
@@ -580,6 +584,56 @@ class WorkerJobDispatcherTest {
             verify(context.getResponseObserver()).onNext(any(WorkerJobResponse.class));
             assertThat(context.getInFlightCount()).isEqualTo(1);
             assertThat(context.getAvailablePermits()).isEqualTo(4);
+        }
+
+        @Test
+        void shouldSendTheOutputsOnlyToWorkersThatCannotLoadThem() {
+            // Given
+            when(mockTaskOutputReader.computeOutputs(any())).thenReturn(Map.of("previous", Map.of("value", "from-the-controller")));
+            TaskOutputsReference reference = new TaskOutputsReference("main", "io.kestra.test", "flow-1", "exec-1", List.of(), null);
+
+            // When
+            String sentToOldWorker = dispatchedPayload(WORKER_GROUP_A, false, reference);
+            String sentToNewWorker = dispatchedPayload(WORKER_GROUP_B, true, reference);
+
+            // Then
+            assertThat(sentToOldWorker).contains("from-the-controller");
+            assertThat(sentToNewWorker).doesNotContain("from-the-controller").contains("taskOutputs");
+            verify(mockTaskOutputReader, times(1)).computeOutputs(any());
+        }
+
+        @Test
+        void shouldFailTheJobWhenItsOutputsCannotBeRead() throws QueueException {
+            // Given
+            when(mockTaskOutputReader.computeOutputs(any())).thenThrow(new KestraRuntimeException("missing file"));
+            WorkerStreamContext<WorkerJobResponse> context = createWorkerContext("worker-1", WORKER_GROUP_A, 10);
+            context.addPermits(5);
+            dispatcher.registerWorker(context);
+            TaskOutputsReference reference = new TaskOutputsReference("main", "io.kestra.test", "flow-1", "exec-1", List.of(), null);
+
+            // When
+            getSubscriberForGroup(WORKER_GROUP_A).deliverJob(
+                new WorkerJobEvent(WORKER_GROUP_A, createWorkerTask("taskrun-1").withData(new WorkerTaskData(Map.of(), null, reference)))
+            );
+
+            // Then
+            verify(mockResultQueue).emit(any(WorkerTaskResult.class));
+            verify(mockQueue, never()).emit(any(), any(WorkerJobEvent.class));
+            assertThat(context.getAvailablePermits()).isEqualTo(5);
+        }
+
+        private String dispatchedPayload(String group, boolean loadsTaskOutputs, TaskOutputsReference reference) {
+            WorkerStreamContext<WorkerJobResponse> context = createWorkerContext("worker-" + group, group, 10);
+            context.addPermits(5);
+            context.setLoadsTaskOutputs(loadsTaskOutputs);
+            dispatcher.registerWorker(context);
+            getSubscriberForGroup(group).deliverJob(
+                new WorkerJobEvent(group, createWorkerTask("taskrun-" + group).withData(new WorkerTaskData(Map.of(), null, reference)))
+            );
+
+            ArgumentCaptor<WorkerJobResponse> response = ArgumentCaptor.forClass(WorkerJobResponse.class);
+            verify(context.getResponseObserver()).onNext(response.capture());
+            return response.getValue().getJobs(0).getJobData().toStringUtf8();
         }
 
         @Test

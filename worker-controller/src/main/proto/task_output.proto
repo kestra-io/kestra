@@ -1,0 +1,30 @@
+syntax = "proto3";
+import "request.proto";
+
+option java_package = "io.kestra.controller.grpc";
+option java_multiple_files = true;
+
+service TaskOutputService {
+  // [Unary] Find the stored outputs of the given task runs. Task runs without outputs are omitted.
+  rpc findByIds(TaskOutputsRequest) returns (TaskOutputsResponse);
+}
+
+message TaskOutputsRequest {
+  RequestOrResponseHeader header = 1;
+  string tenant_id = 2;
+  repeated string task_run_ids = 3;
+}
+
+message TaskOutputsResponse {
+  RequestOrResponseHeader header = 1;
+  repeated StoredTaskOutput outputs = 2;
+}
+
+message StoredTaskOutput {
+  string task_run_id = 1;
+  string execution_id = 2;
+  // The Ion serialized outputs, unset when they are in the internal storage.
+  optional bytes value = 3;
+  // The internal storage URI of the outputs, unset when they are inlined.
+  optional string uri = 4;
+}

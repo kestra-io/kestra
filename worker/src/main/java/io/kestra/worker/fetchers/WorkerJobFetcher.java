@@ -487,6 +487,7 @@ public class WorkerJobFetcher extends WorkerLoop implements JobFetcher {
                     .setMaxConcurrency(maxConcurrency)
                     .setMaxInboundMessageSize(grpcConfiguration.maxInboundMessageSize())
                     .setStreamGeneration(streamGeneration.get())
+                    .setLoadsTaskOutputs(true)
                     .build()
             );
         addPendingCompletions(requestBuilder);

@@ -77,6 +77,12 @@ public class GrpcStubFactory {
 
     @Bean
     @Singleton
+    public TaskOutputServiceGrpc.TaskOutputServiceBlockingStub taskOutputServiceBlockingStub(GrpcChannelManager manager) {
+        return withWaitForReady(TaskOutputServiceGrpc.newBlockingStub(manager.getDefaultChannel()), false);
+    }
+
+    @Bean
+    @Singleton
     public KVStoreServiceGrpc.KVStoreServiceStub kvStoreServiceStub(GrpcChannelManager manager) {
         return KVStoreServiceGrpc.newStub(manager.getDefaultChannel());
     }

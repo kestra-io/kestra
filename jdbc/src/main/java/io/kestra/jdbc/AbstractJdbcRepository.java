@@ -252,15 +252,15 @@ public abstract class AbstractJdbcRepository<T> {
     }
 
     public int persistBatch(List<T> items) {
-        return dslContextWrapper.transactionResult(configuration ->
-        {
-            DSLContext dslContext = DSL.using(configuration);
-            var inserts = items.stream()
-                .map(item -> buildInsertRequest(item, this.persistFields(item), dslContext))
-                .toList();
+        return dslContextWrapper.transactionResult(configuration -> persistBatch(items, DSL.using(configuration)));
+    }
 
-            return Arrays.stream(dslContext.batch(inserts).execute()).sum();
-        });
+    public int persistBatch(List<T> items, DSLContext dslContext) {
+        var inserts = items.stream()
+            .map(item -> buildInsertRequest(item, this.persistFields(item), dslContext))
+            .toList();
+
+        return Arrays.stream(dslContext.batch(inserts).execute()).sum();
     }
 
     public int persistBatch(Map<T, Map<Field<Object>, Object>> itemWithFields) {

@@ -2,6 +2,7 @@ package io.kestra.core.queues;
 
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 
 import io.kestra.core.exceptions.DeserializationException;
 import io.kestra.core.queues.event.Event;
@@ -37,6 +38,16 @@ public interface QueueSubscriber<T extends Event> {
      * @see #subscribe(Consumer)
      */
     default QueueSubscriber<T> subscribeBatch(Consumer<List<Either<T, DeserializationException>>> consumer) {
+        return subscribe(either -> consumer.accept(List.of(either)));
+    }
+
+    /**
+     * Same as {@link #subscribeBatch(Consumer)}, reading no more messages than the consumer can handle.
+     * A failed batch is not replayed one by one. Implementors without support for it deliver messages one at a time.
+     *
+     * @param maxMessages evaluated before each read; at least one message is read whatever its value
+     */
+    default QueueSubscriber<T> subscribeBatch(Consumer<List<Either<T, DeserializationException>>> consumer, IntSupplier maxMessages) {
         return subscribe(either -> consumer.accept(List.of(either)));
     }
 

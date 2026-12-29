@@ -206,7 +206,7 @@ public class JdbcQueueClient {
         });
     }
 
-    public Integer subscribeDispatchBatch(String queue, List<String> routingKeys, Consumer<List<byte[]>> consumer) {
+    public Integer subscribeDispatchBatch(String queue, List<String> routingKeys, int limit, Consumer<List<byte[]>> consumer) {
         return dslContextWrapper.transactionResult(conf ->
         {
             DSLContext context = DSL.using(conf);
@@ -223,7 +223,7 @@ public class JdbcQueueClient {
 
             var result = select
                 .orderBy(OFFSET.asc())
-                .limit(configuration.pollSize())
+                .limit(limit)
                 .forUpdate()
                 .skipLocked()
                 .fetch();

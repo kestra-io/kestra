@@ -509,7 +509,7 @@ public class WorkerJobDispatcher {
         QueueSubscriber<WorkerJobEvent> subscriber = workerJobEventQueue.subscriber(workerQueueIdOrNull);
         try {
             subscriber.pause(); // Start paused until workers connect with permits
-            subscriber.subscribe(either -> handleIncomingJob(workerQueueId, either));
+            subscriber.subscribeBatch(eithers -> handleIncomingJobs(workerQueueId, eithers), () -> getTotalPermitsForWorkerQueue(workerQueueId));
             log.info("Created queue subscription for Worker Queue '{}' (initially paused)", WorkerQueues.forLog(workerQueueId));
 
             // Queue-scoped gauges: a Worker Queue can be served by workers from multiple
@@ -720,59 +720,74 @@ public class WorkerJobDispatcher {
     }
 
     /**
-     * Handles a job event received from the queue.
+     * Handles job events received from the queue.
      * <p>
-     * If a worker with permits is available, the job is dispatched immediately.
-     * If no worker has capacity, the job is re-queued and the subscription is paused.
+     * Each job is dispatched to the least loaded worker with permits. The jobs no worker has capacity for are
+     * re-queued and the subscription is paused.
      */
-    private void handleIncomingJob(String workerQueueId, Either<WorkerJobEvent, DeserializationException> either) {
-        if (either.isRight()) {
-            log.error("Deserialization error for job in Worker Queue '{}': {}", WorkerQueues.forLog(workerQueueId), either.getRight().getMessage());
-            handleDeserializationError(either.getRight());
-            return;
+    private void handleIncomingJobs(String workerQueueId, List<Either<WorkerJobEvent, DeserializationException>> eithers) {
+        List<WorkerJobEvent> events = new ArrayList<>(eithers.size());
+        for (Either<WorkerJobEvent, DeserializationException> either : eithers) {
+            if (either.isRight()) {
+                log.error("Deserialization error for job in Worker Queue '{}': {}", WorkerQueues.forLog(workerQueueId), either.getRight().getMessage());
+                handleDeserializationError(either.getRight());
+            } else if (!skipIfKilled(either.getLeft().job(), workerQueueId)) {
+                events.add(either.getLeft());
+            }
         }
-
-        WorkerJobEvent event = either.getLeft();
-        WorkerJob job = event.job();
-
-        if (skipIfKilled(job, workerQueueId)) {
+        if (events.isEmpty()) {
             return;
         }
 
         WorkerQueueState state = workerQueueStates.get(workerQueueId);
         if (state == null) {
-            log.error("No state for Worker Queue '{}', re-queuing job {}", WorkerQueues.forLog(workerQueueId), job.uid());
-            requeue(event);
+            log.error("No state for Worker Queue '{}', re-queuing {} job(s)", WorkerQueues.forLog(workerQueueId), events.size());
+            events.forEach(this::requeue);
             return;
         }
 
         state.lock.lock();
         try {
-            // Find a worker with permits and atomically reserve a bucket slot
-            Optional<ReservedSlot> reserved = findAndReserveWorker(workerQueueId);
-
-            if (reserved.isPresent()) {
-                ReservedSlot slot = reserved.get();
-                dispatchJobToWorker(slot.context(), job, event, workerQueueId, slot.bucket());
-
-                // Check if we should pause after this dispatch (no more capacity)
-                if (!hasAnyPermitsInWorkerQueue(workerQueueId)) {
-                    pauseSubscription(state, workerQueueId);
+            List<ReservedJob> reservedJobs = new ArrayList<>(events.size());
+            List<WorkerJobEvent> rejected = new ArrayList<>();
+            try {
+                for (WorkerJobEvent event : events) {
+                    findAndReserveWorker(workerQueueId).ifPresentOrElse(
+                        slot -> reserveJob(slot.context(), event, workerQueueId, slot.bucket()).ifPresent(reservedJobs::add),
+                        () -> rejected.add(event)
+                    );
                 }
-            } else {
-                // No worker with capacity - pause subscription and re-queue job
+
+                // before sending: a failure here redelivers the whole batch, so none of its jobs can be sent already
+                rejected.forEach(event -> requeueWithoutCapacity(event, workerQueueId));
+            } catch (RuntimeException e) {
+                reservedJobs.forEach(this::releaseReservation);
+                throw e;
+            }
+
+            dispatchReservedJobs(reservedJobs, workerQueueId);
+
+            if (!hasAnyPermitsInWorkerQueue(workerQueueId)) {
                 pauseSubscription(state, workerQueueId);
-                log.debug("No workers with permits for Worker Queue '{}', re-queuing job {}", WorkerQueues.forLog(workerQueueId), job.uid());
-                metricRegistry.counter(
-                    MetricRegistry.METRIC_CONTROLLER_JOB_REQUEUED_TOTAL,
-                    MetricRegistry.METRIC_CONTROLLER_JOB_REQUEUED_TOTAL_DESCRIPTION,
-                    metricRegistry.workerQueueTags(workerQueueId)
-                ).increment();
-                requeue(event);
             }
         } finally {
             state.lock.unlock();
         }
+    }
+
+    private void requeueWithoutCapacity(WorkerJobEvent event, String workerQueueId) {
+        log.debug("No workers with permits for Worker Queue '{}', re-queuing job {}", WorkerQueues.forLog(workerQueueId), event.job().uid());
+        metricRegistry.counter(
+            MetricRegistry.METRIC_CONTROLLER_JOB_REQUEUED_TOTAL,
+            MetricRegistry.METRIC_CONTROLLER_JOB_REQUEUED_TOTAL_DESCRIPTION,
+            metricRegistry.workerQueueTags(workerQueueId)
+        ).increment();
+        requeue(event);
+    }
+
+    private void releaseReservation(ReservedJob reserved) {
+        reserved.context().addPermits(1);
+        reserved.context().completeJob(reserved.job().uid());
     }
 
     /**
@@ -810,7 +825,7 @@ public class WorkerJobDispatcher {
             requeue(reached);
             return StickyDispatchResult.WORKER_BUSY;
         }
-        dispatchJobToWorker(context, job, event, workerQueueId, bucket);
+        reserveJob(context, event, workerQueueId, bucket).ifPresent(reserved -> dispatchReservedJobs(List.of(reserved), workerQueueId));
         return StickyDispatchResult.HANDLED;
     }
 
@@ -966,27 +981,26 @@ public class WorkerJobDispatcher {
     }
 
     /**
-     * Dispatches a job to a worker.
-     * <p>
-     * CRITICAL: The job is persisted to WorkerJobRunningStateStore BEFORE sending.
-     * If sending fails, the permit is restored and the job is re-queued.
-     *
-     * @param context the worker stream context
-     * @param job the worker job
-     * @param originalEvent the original job event (for re-queuing on failure)
-     * @param dispatchWorkerQueueId the Worker Queue this job was dispatched for
+     * A job whose permit and bucket slot are reserved on a worker, ready to be persisted and sent.
      */
-    private void dispatchJobToWorker(WorkerStreamContext<WorkerJobResponse> context, WorkerJob job,
-        WorkerJobEvent originalEvent, String dispatchWorkerQueueId, String bucket) {
-        String jobId = job.uid();
+    private record ReservedJob(WorkerStreamContext<WorkerJobResponse> context, WorkerJobEvent event, WorkerJobResponse response) {
+        WorkerJob job() {
+            return event.job();
+        }
+    }
 
-        // The permit and bucket slot were already atomically reserved in findAndReserveWorker.
-
+    /**
+     * Assigns a job to the worker whose permit and bucket slot were reserved for it.
+     *
+     * @return empty when the worker could never receive the job, which is then failed
+     */
+    private Optional<ReservedJob> reserveJob(WorkerStreamContext<WorkerJobResponse> context, WorkerJobEvent event, String dispatchWorkerQueueId, String bucket) {
+        WorkerJob job = event.job();
         WorkerJobResponse response = WorkerJobResponse.newBuilder()
             .setHeader(RequestOrResponseHeaderFactory.create(context.getWorkerId()))
             .addJobs(
                 WorkerJobPayload.newBuilder()
-                    .setJobId(jobId)
+                    .setJobId(job.uid())
                     .setJobData(MessageFormats.JSON.toByteString(job))
                     .build()
             )
@@ -998,60 +1012,71 @@ public class WorkerJobDispatcher {
         int workerLimit = context.getMaxInboundMessageSize();
         if (workerLimit > 0 && response.getSerializedSize() > workerLimit) {
             rejectOversizedJob(context, job, dispatchWorkerQueueId, bucket, response.getSerializedSize(), workerLimit);
+            return Optional.empty();
+        }
+
+        // tracked before the next job is assigned, as the least loaded worker is chosen from the in-flight count
+        context.trackInFlight(job.uid(), job, bucket);
+        return Optional.of(new ReservedJob(context, event, response));
+    }
+
+    /**
+     * Sends each job to its worker.
+     * <p>
+     * CRITICAL: the jobs are persisted to WorkerJobRunningStateStore BEFORE sending.
+     * If persisting or sending fails, the permits are restored and the jobs are re-queued.
+     */
+    private void dispatchReservedJobs(List<ReservedJob> reservedJobs, String dispatchWorkerQueueId) {
+        if (reservedJobs.isEmpty()) {
             return;
         }
 
-        // 1. PERSIST before sending (critical for recovery). A transient failure (e.g. pool
-        // exhaustion) must not bubble up to the poller, which treats it as fatal and shuts down.
+        // A transient failure (e.g. pool exhaustion) must not bubble up to the poller, which treats it as fatal and shuts down.
         try {
-            persistJobToStateStore(context, job, dispatchWorkerQueueId);
-        } catch (Exception e) {
-            log.warn(
-                "Failed to persist running state for job {} on worker {}; re-queuing for redelivery: {}",
-                jobId, context.getWorkerId(), e.getMessage()
+            workerJobRunningStateStore.saveAll(
+                NoTransactionContext.INSTANCE,
+                reservedJobs.stream().map(reserved -> toWorkerJobRunning(reserved, dispatchWorkerQueueId)).toList()
             );
-            handlePersistFailure(context, job, originalEvent, dispatchWorkerQueueId, bucket);
+        } catch (Exception e) {
+            log.warn("Failed to persist running state for {} job(s); re-queuing for redelivery: {}", reservedJobs.size(), e.getMessage());
+            reservedJobs.forEach(reserved -> handlePersistFailure(reserved, dispatchWorkerQueueId));
             return;
         }
 
-        // 2. Track in-flight locally
-        context.trackInFlight(jobId, job, bucket);
+        reservedJobs.forEach(reserved -> sendJob(reserved, dispatchWorkerQueueId));
+    }
 
-        // 3. Send to worker
+    private void sendJob(ReservedJob reserved, String dispatchWorkerQueueId) {
+        WorkerStreamContext<WorkerJobResponse> context = reserved.context();
+        WorkerJob job = reserved.job();
         try {
-            context.sendResponse(response);
-            log.debug("Dispatched job {} to worker {}", jobId, context.getWorkerId());
+            if (job instanceof WorkerTrigger workerTrigger) {
+                triggerEventQueue.send(new TriggerReceived(workerTrigger.triggerId(), context.getWorkerId()));
+            }
+            context.sendResponse(reserved.response());
+            log.debug("Dispatched job {} to worker {}", job.uid(), context.getWorkerId());
             metricRegistry.counter(
                 MetricRegistry.METRIC_CONTROLLER_JOB_DISPATCHED_TOTAL,
                 MetricRegistry.METRIC_CONTROLLER_JOB_DISPATCHED_TOTAL_DESCRIPTION,
                 metricRegistry.workerGroupAndQueueTags(context.getWorkerGroupId(), dispatchWorkerQueueId)
             ).increment();
-
         } catch (Exception e) {
-            log.error("Failed to send job {} to worker {}: {}", jobId, context.getWorkerId(), e.getMessage());
-            handleDispatchFailure(context, job, originalEvent, dispatchWorkerQueueId, bucket);
+            log.error("Failed to send job {} to worker {}: {}", job.uid(), context.getWorkerId(), e.getMessage());
+            handleDispatchFailure(context, job, reserved.event(), dispatchWorkerQueueId);
         }
     }
 
-    /**
-     * Persists a job to the state store for recovery.
-     *
-     * @param context the worker stream context
-     * @param job the worker job
-     * @param dispatchWorkerQueueId the Worker Queue this job was dispatched for
-     */
-    private void persistJobToStateStore(WorkerStreamContext<WorkerJobResponse> context, WorkerJob job, String dispatchWorkerQueueId) {
+    private static WorkerJobRunning toWorkerJobRunning(ReservedJob reserved, String dispatchWorkerQueueId) {
         WorkerInstance workerInstance = new WorkerInstance(
-            context.getWorkerId(),
+            reserved.context().getWorkerId(),
             dispatchWorkerQueueId.isEmpty() ? null : dispatchWorkerQueueId,
-            context.getStreamGeneration()
+            reserved.context().getStreamGeneration()
         );
-        if (job instanceof WorkerTask workerTask) {
-            workerJobRunningStateStore.save(NoTransactionContext.INSTANCE, WorkerTaskRunning.of(workerTask, workerInstance));
-        } else if (job instanceof WorkerTrigger workerTrigger) {
-            workerJobRunningStateStore.save(NoTransactionContext.INSTANCE, WorkerTriggerRunning.of(workerTrigger, workerInstance));
-            triggerEventQueue.send(new TriggerReceived(workerTrigger.triggerId(), context.getWorkerId()));
-        }
+        return switch (reserved.job()) {
+            case WorkerTask workerTask -> WorkerTaskRunning.of(workerTask, workerInstance);
+            case WorkerTrigger workerTrigger -> WorkerTriggerRunning.of(workerTrigger, workerInstance);
+            default -> throw new IllegalArgumentException("Unexpected job type '%s'.".formatted(reserved.job().getClass().getName()));
+        };
     }
 
     /**
@@ -1059,7 +1084,7 @@ public class WorkerJobDispatcher {
      * Restores the permit and re-queues the job.
      */
     private void handleDispatchFailure(WorkerStreamContext<WorkerJobResponse> context, WorkerJob job,
-        WorkerJobEvent originalEvent, String dispatchWorkerQueueId, String bucket) {
+        WorkerJobEvent originalEvent, String dispatchWorkerQueueId) {
         metricRegistry.counter(
             MetricRegistry.METRIC_CONTROLLER_JOB_DISPATCH_FAILED_TOTAL,
             MetricRegistry.METRIC_CONTROLLER_JOB_DISPATCH_FAILED_TOTAL_DESCRIPTION,
@@ -1081,22 +1106,20 @@ public class WorkerJobDispatcher {
     }
 
     /**
-     * Handles a failure to persist the running state before dispatch. The job is not yet tracked
-     * in-flight, so the reserved permit and bucket are released directly (as in
-     * {@link #rejectOversizedJob}), then the job is re-queued for redelivery.
+     * Handles a failure to persist the running state before dispatch: the reserved permit and bucket
+     * are released, then the job is re-queued for redelivery.
      */
-    private void handlePersistFailure(WorkerStreamContext<WorkerJobResponse> context, WorkerJob job,
-        WorkerJobEvent originalEvent, String dispatchWorkerQueueId, String bucket) {
+    private void handlePersistFailure(ReservedJob reserved, String dispatchWorkerQueueId) {
+        WorkerStreamContext<WorkerJobResponse> context = reserved.context();
         metricRegistry.counter(
             MetricRegistry.METRIC_CONTROLLER_JOB_DISPATCH_FAILED_TOTAL,
             MetricRegistry.METRIC_CONTROLLER_JOB_DISPATCH_FAILED_TOTAL_DESCRIPTION,
             metricRegistry.workerGroupAndQueueTags(context.getWorkerGroupId(), dispatchWorkerQueueId)
         ).increment();
 
-        context.addPermits(1);
-        context.releaseBucket(bucket);
+        releaseReservation(reserved);
 
-        requeue(originalEvent);
+        requeue(reserved.event());
     }
 
     /**

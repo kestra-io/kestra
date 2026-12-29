@@ -1,0 +1,21 @@
+id: pause-on-pause-finally
+namespace: io.kestra.tests
+
+tasks:
+  - id: sequential
+    type: io.kestra.plugin.core.flow.Sequential
+    tasks:
+      - id: pause
+        type: io.kestra.plugin.core.flow.Pause
+        pauseDuration: PT0.5S
+        onPause:
+          id: on_pause
+          type: io.kestra.plugin.core.log.Log
+          message: paused
+        finally:
+          - id: clean
+            type: io.kestra.plugin.core.log.Log
+            message: finally
+      - id: after
+        type: io.kestra.plugin.core.log.Log
+        message: after

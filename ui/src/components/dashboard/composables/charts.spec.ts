@@ -7,7 +7,7 @@ vi.mock("override/stores/misc", () => ({
 import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
 import {buildFullQuery, chartDrillDownTarget, registerDrillDown} from "./chartDrillDown"
 import type {ColorByValue} from "../types"
-import {DEFAULT_BAR_CATEGORY_LIMIT, MAX_FILLED_TIME_BUCKETS, CATEGORICAL_SLOTS, byCategoryRank, categoryDisplayName, chartCategoryColors, fillTimeBucketLabels, rankStackedBars, toEchartsParams} from "./charts"
+import {DEFAULT_BAR_CATEGORY_LIMIT, MAX_FILLED_TIME_BUCKETS, CATEGORICAL_SLOTS, byCategoryRank, categoryDisplayName, chartCategoryColors, fillTimeBucketLabels, formatNumber, rankStackedBars, toEchartsParams} from "./charts"
 
 // @ts-expect-error - plain .mjs module shared with the token linters
 import {knownTokens} from "../../../../scripts/tokens/knownTokens.mjs"
@@ -86,6 +86,43 @@ describe("chartDrillDownTarget — chart where and clicked dimensions", () => {
         const chart = {data: {type: EXEC, where: [{field: "STATE", type: "IN", value: ["FAILED", "WARNING"]}]}}
         const result = chartDrillDownTarget(chart, [{column: {field: "LABELS", key: "cleid"}, value: "cleid-001"}])
         expect(result?.query["filters[state][IN]"]).toBe("FAILED,WARNING")
+    })
+
+    it("keeps the flow or namespace scope the chart was generated with", () => {
+        const flowScope = chartDrillDownTarget({data: {type: EXEC}}, [{column: {field: "STATE"}, value: "FAILED"}], {
+            filters: [
+                {field: "namespace", operation: "EQUALS", value: "company.team"},
+                {field: "flowId", operation: "EQUALS", value: "retry"},
+            ],
+        })
+        expect(flowScope?.query).toEqual({
+            "filters[namespace][IN]": "company.team",
+            "filters[flowId][IN]": "retry",
+            "filters[state][IN]": "FAILED",
+        })
+
+        const namespaceScope = chartDrillDownTarget({data: {type: FLOWS}}, [], {
+            filters: [
+                {field: "namespace", operation: "PREFIX", value: "company"},
+                {field: "flowId", operation: "EQUALS", value: "retry"},
+            ],
+        })
+        expect(namespaceScope?.query).toEqual({"filters[namespace][PREFIX]": "company"})
+    })
+
+    it("drops a labels scope filter and keeps flowId as EQUALS on a Logs target", () => {
+        const result = chartDrillDownTarget({data: {type: LOGS}}, [], {
+            filters: [
+                {field: "labels", operation: "EQUALS", value: {team: "data"}},
+                {field: "flowId", operation: "EQUALS", value: "retry"},
+            ],
+        })
+        expect(result?.query).toEqual({"filters[flowId][EQUALS]": "retry"})
+
+        const executions = chartDrillDownTarget({data: {type: EXEC}}, [], {
+            filters: [{field: "labels", operation: "EQUALS", value: {team: "data"}}],
+        })
+        expect(executions?.query).toEqual({})
     })
 
     it("routes a Flows chart to the flows list, carrying a namespace where", () => {
@@ -524,10 +561,52 @@ describe("categoryDisplayName", () => {
         expect(["x", "eu,west"].sort(byCategoryRank(west))).toEqual(["x", "eu,west"])
     })
 
+    it("keeps a data value as the API returned it", () => {
+        const flow = [{field: "FLOW_ID"}]
+
+        expect(categoryDisplayName("AB0309", undefined, flow)).toBeUndefined()
+        expect(categoryDisplayName("myABC_id", undefined, flow)).toBeUndefined()
+        expect(categoryDisplayName("etl.Customers", undefined, flow)).toBeUndefined()
+        expect(categoryDisplayName("SUCCESS", undefined, [{field: "LABELS"}])).toBeUndefined()
+        expect(categoryDisplayName("my.custom.Type", undefined, [{field: "METADATA"}])).toBeUndefined()
+    })
+
+    it("labels a state, a log level or an asset type the way the rest of the UI shows it", () => {
+        expect(categoryDisplayName("SUCCESS", undefined, [{field: "STATE"}])).toBe("Success")
+        expect(categoryDisplayName("ERROR", undefined, [{field: "LEVEL"}])).toBe("Error")
+        expect(categoryDisplayName("io.kestra.plugin.ee.assets.VM", undefined, [{field: "TYPE"}])).toBe("VM")
+        expect(categoryDisplayName("custom_type", undefined, [{field: "TYPE"}])).toBeUndefined()
+    })
+
+    it("labels each part of a stacked value by its own column, a configured label first", () => {
+        const columns = [{field: "FLOW_ID"}, {field: "STATE"}]
+
+        expect(categoryDisplayName("AB0309, SUCCESS", undefined, columns)).toBe("AB0309, Success")
+        expect(categoryDisplayName("AB0309, FAILED", [{value: "FAILED", label: "Broken"}], columns)).toBe("AB0309, Broken")
+        expect(categoryDisplayName("SUCCESS, AB0309", undefined, [{field: "STATE"}])).toBeUndefined()
+    })
+
     it("matches a value the editor preview parsed from YAML as a number", () => {
         const parsed = YAML_UTILS.parse<ColorByValue[]>("- value: 500\n  label: Server error\n- value: 200\n  label: OK")
 
         expect(categoryDisplayName("500", parsed)).toBe("Server error")
         expect(["500", "200"].sort(byCategoryRank(parsed))).toEqual(["500", "200"])
+    })
+})
+
+describe("formatNumber", () => {
+    it.each([
+        [1234, "1,234"],
+        [1234567.891, "1,234,567.89"],
+        [3, "3"],
+        [1.5, "1.5"],
+        [101.78234, "101.78"],
+        [0.004, "0.004"],
+        [0.004123, "0.0041"],
+        [0.0123, "0.012"],
+        [-0.004, "-0.004"],
+        [0, "0"],
+    ])("shows %s as %s", (value, expected) => {
+        expect(formatNumber(value)).toBe(expected)
     })
 })

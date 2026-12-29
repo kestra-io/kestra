@@ -1,7 +1,7 @@
 <template>
     <header v-if="blueprint" class="header">
         <div class="bar">
-            <KsButton :icon="ChevronLeft" link @click="emit('back')">
+            <KsButton data-test="blueprint-embed-view-back" :icon="ChevronLeft" link @click="emit('back')">
                 {{ $t("blueprints.title") }}
             </KsButton>
             <div v-if="$slots.actions" class="actions">
@@ -20,8 +20,9 @@
 
     <section class="content" v-ks-loading="!blueprint">
         <template v-if="blueprint">
-            <KsCard>
+            <KsCard data-test="blueprint-embed-view-card" :bodyStyle="{padding: '0'}">
                 <KsEditor
+                    data-test="blueprint-embed-view-source-editor"
                     v-bind="editorBindings"
                     class="editor-container"
                     lang="yaml"
@@ -131,10 +132,6 @@
         flex-direction: column;
         gap: var(--ks-spacing-4);
         min-height: 100%;
-
-        & :deep(.kel-card__body) {
-            padding: 0;
-        }
 
         .markdown {
             padding: var(--ks-spacing-7) var(--ks-spacing-4) var(--ks-spacing-6);

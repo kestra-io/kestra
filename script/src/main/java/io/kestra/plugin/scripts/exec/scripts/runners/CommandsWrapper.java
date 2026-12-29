@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -193,10 +194,10 @@ public class CommandsWrapper implements TaskCommands {
             variables.put(ScriptService.VAR_CHECKPOINTS, checkpointVars);
         }
 
-        Files.write(
-            this.workingDirectory.resolve(WorkingDir.EXECUTION_CONTEXT_FILE_NAME),
-            JacksonMapper.ofJson().writeValueAsBytes(variables)
-        );
+        // A previous task in a shared WorkingDirectory may have left a symbolic link here: replace it rather than write through it.
+        Path file = this.workingDirectory.resolve(WorkingDir.EXECUTION_CONTEXT_FILE_NAME);
+        Files.deleteIfExists(file);
+        Files.write(file, JacksonMapper.ofJson().writeValueAsBytes(variables), StandardOpenOption.CREATE_NEW);
     }
 
     @SuppressWarnings("unchecked")
@@ -260,6 +261,18 @@ public class CommandsWrapper implements TaskCommands {
         if (this.isKotlpEnabled()) {
             if (this.kotlp.logFlushInterval() != null && this.kotlp.logDir() == null) {
                 throw new IllegalArgumentException("The kotlp 'logFlushInterval' option requires 'logDir' to be set.");
+            }
+
+            // kotlp parents its spans, and the ones it captures, on this trace context.
+            String traceParent = runContext.getTraceParent();
+            if (traceParent != null) {
+                // The env map of the caller may be immutable.
+                Map<String, String> envWithTraceParent = new HashMap<>();
+                if (this.env != null) {
+                    envWithTraceParent.putAll(this.env);
+                }
+                envWithTraceParent.put(KotlpUtils.TRACEPARENT_ENV, traceParent);
+                this.env = envWithTraceParent;
             }
 
             String workingDir = String.valueOf(runnerVars.getOrDefault(ScriptService.VAR_WORKING_DIR, this.workingDirectory));

@@ -1,6 +1,7 @@
 <template>
     <KsButtonGroup v-if="isFileValid(value)">
         <KsButton
+            data-test="var-value-download"
             type="primary"
             tag="a"
             :href="itemUrl(String(value))"
@@ -12,6 +13,7 @@
             {{ $t('download') }}
         </KsButton>
         <KsButton
+            data-test="var-value-jsonl"
             v-if="Utils.isIon(value)"
             type="primary"
             tag="a"
@@ -23,17 +25,17 @@
             {{ $t('jsonl') }}
         </KsButton>
         <FilePreviewDrawer v-if="Utils.isFile(value)" :value="String(value)" :executionId="execution.id" />
-        <KsButton disabled size="small" type="primary" v-if="humanSize">
+        <KsButton data-test="var-value" disabled size="small" type="primary" v-if="humanSize">
             ({{ humanSize }})
         </KsButton>
     </KsButtonGroup>
     <KsButtonGroup v-else-if="Utils.isFile(value) && fileStatus === 'loading'">
-        <KsButton disabled loading size="small" type="primary">
+        <KsButton data-test="var-value-download-loading" disabled loading size="small" type="primary">
             {{ $t('download') }}
         </KsButton>
     </KsButtonGroup>
     <KsTooltip v-else-if="Utils.isFile(value) && fileStatus === 'missing'" :content="$t('file unavailable description')">
-        <KsButton disabled size="small" type="primary" :icon="FileAlertOutline">
+        <KsButton data-test="var-value-file-unavailable" disabled size="small" type="primary" :icon="FileAlertOutline">
             {{ $t('file unavailable') }}
         </KsButton>
     </KsTooltip>
@@ -41,6 +43,7 @@
     <span v-else-if="uriHref" class="uri-value">
         <span>{{ displayText }}</span>
         <KsButton
+            data-test="var-value-open-in-new"
             type="primary"
             tag="a"
             size="small"
@@ -91,6 +94,7 @@
             </KsButton>
         </KsAlert>
         <KsEditor
+            data-test="var-value-display-text-editor"
             v-if="isComplexValue(value)"
             v-bind="editorBindings"
             :readOnly="true"

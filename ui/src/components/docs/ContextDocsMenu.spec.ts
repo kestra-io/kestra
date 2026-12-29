@@ -3,7 +3,6 @@ import {flushPromises, type VueWrapper} from "@vue/test-utils"
 import {createPinia, setActivePinia, type Pinia} from "pinia"
 import {createMemoryHistory, createRouter} from "vue-router"
 import {i18nMount} from "../../../tests/unit/i18nMount"
-import "../../utils/global"
 import {useDocStore} from "../../stores/doc"
 import ContextDocsMenu from "./ContextDocsMenu.vue"
 
@@ -38,7 +37,8 @@ describe("ContextDocsMenu", () => {
         expect(isOpen()).toBe(true)
 
         await wrapper!.get("ul").trigger("click")
-        await flushPromises()
+        // onClickOutside drops a click that lands before its setTimeout(0) dedupe of the previous one resets.
+        await new Promise((resolve) => setTimeout(resolve))
         expect(isOpen()).toBe(true)
 
         document.body.click()

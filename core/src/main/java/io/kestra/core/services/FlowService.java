@@ -7,6 +7,7 @@ import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -20,7 +21,6 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.google.common.annotations.VisibleForTesting;
 
-import io.kestra.core.contexts.KestraContext;
 import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.exceptions.InvalidTypeConstraintViolationException;
@@ -28,6 +28,7 @@ import io.kestra.core.models.Plugin;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.flows.*;
 import io.kestra.core.models.flows.check.Check;
+import io.kestra.core.models.flows.input.AssetInput;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.ExecutableTask;
 import io.kestra.core.models.tasks.RunnableTask;
@@ -49,6 +50,7 @@ import io.kestra.core.queues.QueueException;
 import io.kestra.core.repositories.ConcurrencyLimitRepositoryInterface;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.repositories.FlowTopologyRepositoryInterface;
+import io.kestra.core.runners.AssetInputResolver;
 import io.kestra.core.runners.ConcurrencyLimit;
 import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.runners.RunContext;
@@ -105,6 +107,9 @@ public class FlowService {
     private Provider<RunContextFactory> runContextFactory; // Lazy init: avoid circular dependency error.
 
     @Inject
+    private AssetInputResolver assetInputResolver;
+
+    @Inject
     private FlowTopologyService flowTopologyService;
 
     @Inject
@@ -135,7 +140,9 @@ public class FlowService {
 
     @Inject
     public FlowService(ExecutorsUtils executorsUtils) {
-        this.executorService = executorsUtils.maxCachedThreadPool(KestraContext.getContext().getAllocatedCpuCores(), "flow-service");
+        // Topology computations must not overlap: each one saves a snapshot of every flow, so one that
+        // read its snapshot before a related flow was saved would delete the edge computed for that flow.
+        this.executorService = executorsUtils.singleThreadExecutor("flow-service");
     }
 
     @PreDestroy
@@ -158,24 +165,7 @@ public class FlowService {
      */
     public FlowWithSource create(GenericFlow flow) throws FlowProcessingException, QueueException {
         // FIXME validation is done both here and in the repo
-        Objects.requireNonNull(flow, "Cannot create null flow");
-        if (flow.getSource() == null || flow.getSource().isBlank()) {
-            throw new IllegalArgumentException("Cannot create flow with null or blank source");
-        }
-
-        // Strict parsing (unknown / duplicate properties) and constraint validation are both skipped
-        // for drafts: they are allowed to be saved invalid and will fail at execution time instead.
-        // Use flow.isDraft() (set from the API draft flag) rather than the parsed value,
-        // since the draft flag is not part of the YAML source.
-        if (!flow.isDraft()) {
-            // Best-effort: installed before validation so a save through any server-side path does
-            // not fail on a not-yet-installed plugin type; a failed install just leaves the
-            // pre-existing "Invalid type" validation error in place.
-            pluginAutoInstallService.installMissingPlugins(flow.getSource());
-            FlowWithSource parsed = flowParsingService.parse(flow.getTenantId(), flow.getSource(), true);
-            modelValidator.validate(flowParsingService.parseForValidation(parsed));
-            throwOnCyclicDependency(parsed);
-        }
+        this.validateFlow(flow);
 
         FlowWithSource created = flowRepository.create(flow);
 
@@ -196,11 +186,60 @@ public class FlowService {
      */
     public FlowWithSource update(GenericFlow flow, FlowInterface previous) throws FlowProcessingException, QueueException {
         // FIXME validation is done both here and in the repo
+        Objects.requireNonNull(previous, "Cannot update a flow with null previous");
+        this.validateFlow(flow);
+
+        FlowWithSource updated = flowRepository.update(flow, previous);
+
+        // impact downstream consumers: topology, scheduler and flow metastore
+        if (hasChanged(previous, updated)) {
+            impactDownstreamConsumers(updated);
+        }
+
+        return updated;
+    }
+
+    /**
+     * Sets the {@code disabled} flag of the flow whose latest revision is {@code latest}. When that revision is a draft,
+     * the latest published revision, the one that executes, is updated as well, then the draft is saved again on top of
+     * it, still as a draft.
+     *
+     * @return false when every revision involved was already in the requested state, so nothing was saved
+     */
+    public boolean setDisabled(FlowWithSource latest, boolean disabled) throws FlowProcessingException, QueueException {
+        if (!latest.isDraft()) {
+            if (disabled == latest.isDisabled()) {
+                return false;
+            }
+            update(withDisabled(latest, disabled), latest);
+            return true;
+        }
+
+        Optional<FlowWithSource> published = flowRepository.findByIdWithSourceForExecutionWithoutAcl(latest.getTenantId(), latest.getNamespace(), latest.getId())
+            .filter(flow -> disabled != flow.isDisabled());
+        // an unparsable draft always reads as enabled, so its source is kept as is rather than edited
+        boolean draftChanged = isParsable(latest) && disabled != latest.isDisabled();
+        if (published.isEmpty() && !draftChanged) {
+            return false;
+        }
+
+        FlowInterface previous = latest;
+        if (published.isPresent()) {
+            previous = update(withDisabled(published.get(), disabled), latest);
+        }
+        update(draftChanged ? withDisabled(latest, disabled) : toGenericFlow(latest, latest.getSource()), previous);
+        return true;
+    }
+
+    /**
+     * Validates the given flow the way {@link #create(GenericFlow)} and {@link #update(GenericFlow, FlowInterface)} do,
+     * without writing it. A draft is only checked for a non-blank source. Missing plugins may be installed as a side effect.
+     */
+    public void validateFlow(GenericFlow flow) throws FlowProcessingException {
         Objects.requireNonNull(flow, "Cannot create null flow");
         if (flow.getSource() == null || flow.getSource().isBlank()) {
             throw new IllegalArgumentException("Cannot create flow with null or blank source");
         }
-        Objects.requireNonNull(previous, "Cannot update a flow with null previous");
 
         // Strict parsing (unknown / duplicate properties) and constraint validation are both skipped
         // for drafts: they are allowed to be saved invalid and will fail at execution time instead.
@@ -215,21 +254,43 @@ public class FlowService {
             modelValidator.validate(flowParsingService.parseForValidation(parsed));
             throwOnCyclicDependency(parsed);
         }
-
-        FlowWithSource updated = flowRepository.update(flow, previous);
-
-        // impact downstream consumers: topology, scheduler and flow metastore
-        impactDownstreamConsumers(updated);
-
-        return updated;
     }
 
     /**
      * Delete a flow.
      */
     public FlowWithSource delete(FlowWithSource flow) {
-        FlowWithSource deleted = flowRepository.delete(flow);
+        return propagateDeletion(flowRepository.delete(flow));
+    }
 
+    /**
+     * Same as {@link #delete(FlowWithSource)} but bypasses ACL checks: the caller must have authorized the deletion.
+     */
+    public FlowWithSource deleteWithoutAcl(FlowWithSource flow) {
+        return propagateDeletion(flowRepository.deleteWithoutAcl(flow));
+    }
+
+    /**
+     * Whether the flow exists and was not deleted, bypassing ACL checks. A flow with only draft revisions is live.
+     */
+    public boolean isLive(String tenantId, String namespace, String id) {
+        return flowRepository.findByIdWithoutAcl(tenantId, namespace, id, Optional.empty())
+            .filter(latest -> !latest.isDeleted())
+            .isPresent();
+    }
+
+    /**
+     * Whether {@code revision} when set, or else the latest published revision, is disabled, bypassing ACL checks.
+     * A flow with only draft revisions reads its latest draft.
+     */
+    public boolean isDisabled(String tenantId, String namespace, String id, Optional<Integer> revision) {
+        Optional<Flow> flow = revision.isPresent()
+            ? flowRepository.findByIdWithoutAcl(tenantId, namespace, id, revision)
+            : flowRepository.findByIdForExecutionWithoutAcl(tenantId, namespace, id).or(() -> flowRepository.findByIdWithoutAcl(tenantId, namespace, id, Optional.empty()));
+        return flow.filter(Flow::isDisabled).isPresent();
+    }
+
+    private FlowWithSource propagateDeletion(FlowWithSource deleted) {
         // impact downstream consumers: topology, scheduler and flow metastore
         try {
             impactDownstreamConsumers(deleted);
@@ -239,6 +300,17 @@ public class FlowService {
         }
 
         return deleted;
+    }
+
+    /**
+     * Deletes revisions of a flow. Deleting its latest revision deletes the flow itself.
+     */
+    public void deleteRevisions(FlowWithSource latest, List<Integer> revisions) {
+        if (revisions.contains(latest.getRevision())) {
+            // must come first, as it reads the previous revisions to find the triggers to remove
+            delete(latest);
+        }
+        flowRepository.deleteRevisions(latest.getTenantId(), latest.getNamespace(), latest.getId(), revisions);
     }
 
     // overridden in EE
@@ -259,6 +331,12 @@ public class FlowService {
     @VisibleForTesting
     void updateTopology(FlowWithSource flow) {
         try {
+            // Skips loading every flow of the tenant, which adds up when many flows are deleted at once.
+            if (flow.isDeleted() && !isLive(flow.getTenantId(), flow.getNamespace(), flow.getId())) {
+                flowTopologyRepository.save(flow, List.of());
+                return;
+            }
+
             // Runs on a background thread with no HTTP request / user context, so the ACL-aware
             // findAllWithSource() would return zero flows in EE: bypass ACLs with findAllWithSourceWithNoAcl().
             List<FlowWithSource> allFlows = flowRepository.findAllWithSourceWithNoAcl(flow.getTenantId())
@@ -296,21 +374,30 @@ public class FlowService {
         return flow.filter(it -> !it.isDeleted()).map(FlowInterface::getRevision).orElse(null);
     }
 
+    private static boolean hasChanged(@Nullable FlowInterface previous, FlowWithSource saved) {
+        return previous == null
+            || previous.isDeleted()
+            || previous.getRevision() == null
+            || !Objects.equals(previous.getRevision(), saved.getRevision());
+    }
+
     private void recomputeTriggers(FlowWithSource flow) {
-        var previous = flow.getRevision() <= 1 ? null : flowRepository.findById(flow.getTenantId(), flow.getNamespace(), flow.getId(), Optional.of(flow.getRevision() - 1)).orElse(null);
+        var previous = findPreviousPublishedRevision(flow).orElse(null);
+
+        if (flow.isDeleted()) {
+            // The delete marker copies a draft's triggers, so use those of the last published revision.
+            var scheduled = previous != null && !previous.isDeleted() ? previous : flow;
+            ListUtils.emptyOnNull(scheduled.getTriggers()).forEach(
+                trigger -> sendTriggerEvent(new TriggerDeleted(TriggerId.of(flow, trigger), flow.getRevision()))
+            );
+            return;
+        }
 
         // If the previous revision was soft-deleted, the scheduler already dropped its
         // trigger state on TriggerDeleted. Re-creating the flow must emit TriggerCreated
         // so the state is rebuilt; treat it as if there was no previous.
         if (previous != null && previous.isDeleted()) {
             previous = null;
-        }
-
-        if (flow.isDeleted()) {
-            ListUtils.emptyOnNull(flow.getTriggers()).forEach(
-                trigger -> sendTriggerEvent(new TriggerDeleted(TriggerId.of(flow, trigger)))
-            );
-            return;
         }
 
         // A draft revision must stay invisible to the scheduler: it is never picked up implicitly.
@@ -324,27 +411,17 @@ public class FlowService {
 
         if (previous != null) {
             FlowService.findRemovedTrigger(flow, previous).forEach(
-                trigger -> sendTriggerEvent(new TriggerDeleted(TriggerId.of(flow, trigger)))
+                trigger -> sendTriggerEvent(new TriggerDeleted(TriggerId.of(flow, trigger), flow.getRevision()))
             );
-
-            if (flow.isDeleted()) {
-                return;
-            }
         }
 
         if (previous != null && !Objects.equals(previous.getRevision(), flow.getRevision())) {
-            FlowService.findUpdatedTrigger(flow, previous)
-                .stream()
-                .filter(trigger -> trigger instanceof WorkerTriggerInterface)
-                .forEach(
-                    trigger -> sendTriggerEvent(new TriggerUpdated(TriggerId.of(flow, trigger), flow.getRevision()))
-                );
-            FlowService.findNewTrigger(flow, previous)
-                .stream()
-                .filter(trigger -> trigger instanceof WorkerTriggerInterface)
-                .forEach(
-                    trigger -> sendTriggerEvent(new TriggerCreated(TriggerId.of(flow, trigger), flow.getRevision()))
-                );
+            FlowService.findUpdatedTrigger(flow, previous).forEach(
+                trigger -> sendTriggerEvent(new TriggerUpdated(TriggerId.of(flow, trigger), flow.getRevision()))
+            );
+            FlowService.findNewTrigger(flow, previous).forEach(
+                trigger -> sendTriggerEvent(new TriggerCreated(TriggerId.of(flow, trigger), flow.getRevision()))
+            );
             FlowService.findUnchangedTrigger(flow, previous)
                 .stream()
                 .filter(trigger -> trigger instanceof WorkerTriggerInterface)
@@ -354,14 +431,9 @@ public class FlowService {
             return;
         }
 
-        if (flow.getTriggers() != null) {
-            flow.getTriggers()
-                .stream()
-                .filter(trigger -> trigger instanceof WorkerTriggerInterface)
-                .forEach(
-                    trigger -> sendTriggerEvent(new TriggerCreated(TriggerId.of(flow, trigger), flow.getRevision()))
-                );
-        }
+        ListUtils.emptyOnNull(flow.getTriggers()).forEach(
+            trigger -> sendTriggerEvent(new TriggerCreated(TriggerId.of(flow, trigger), flow.getRevision()))
+        );
     }
 
     private void updateConcurrencyLimit(FlowWithSource flow) {
@@ -381,7 +453,7 @@ public class FlowService {
             return;
         }
 
-        var previous = flow.getRevision() <= 1 ? null : flowRepository.findById(flow.getTenantId(), flow.getNamespace(), flow.getId(), Optional.of(flow.getRevision() - 1)).orElse(null);
+        var previous = findPreviousPublishedRevision(flow).orElse(null);
 
         // If the previous revision was soft-deleted, its concurrency limit was already removed:
         // treat this as if there was no previous so a new concurrency limit is re-initialized.
@@ -392,6 +464,15 @@ public class FlowService {
         if (previous == null || previous.getConcurrency() == null) {
             initConcurrencyLimit(flow);
         }
+    }
+
+    /**
+     * Returns the closest revision before the given one that is not a draft, which is the revision the
+     * scheduler and the executor currently reflect, since a draft never impacts them.
+     */
+    protected Optional<Flow> findPreviousPublishedRevision(FlowInterface flow) {
+        // Without ACL, as the side effects of a change must not depend on what its author can read.
+        return flowRepository.findLastNonDraftRevisionBeforeWithoutAcl(flow.getTenantId(), flow.getNamespace(), flow.getId(), flow.getRevision());
     }
 
     private void removeConcurrencyLimit(FlowWithSource flow) {
@@ -453,6 +534,14 @@ public class FlowService {
      * @return a list of checks whose conditions evaluated to {@code false} or failed to evaluate
      */
     public List<Check> getFailedChecks(Flow flow, Map<String, Object> inputs) {
+        return getFailedChecks(flow, inputs, true);
+    }
+
+    /**
+     * @param exposeEvaluationError whether a check that cannot be evaluated reports why. Pass {@code false} when the
+     *        result goes to a caller that is not authenticated, as the cause may quote what the expression read.
+     */
+    public List<Check> getFailedChecks(Flow flow, Map<String, Object> inputs, boolean exposeEvaluationError) {
         if (!ListUtils.isEmpty(flow.getChecks())) {
             RunContext runContext = runContextFactory.get().of(flow, Map.of("inputs", inputs));
             List<Check> falseConditions = new ArrayList<>();
@@ -474,7 +563,7 @@ public class FlowService {
                     falseConditions.add(
                         Check
                             .builder()
-                            .message("Failed to evaluate check condition. Cause: " + e.getMessage())
+                            .message(exposeEvaluationError ? "Failed to evaluate check condition. Cause: " + e.getMessage() : "Failed to evaluate check condition.")
                             .behavior(Check.Behavior.BLOCK_EXECUTION)
                             .style(Check.Style.ERROR)
                             .build()
@@ -624,10 +713,12 @@ public class FlowService {
             FlowWithSource saved = maybeExisting
                 .map(previous -> flowRepository.update(flow, previous))
                 .orElseGet(() -> flowRepository.create(flow));
-            try {
-                impactDownstreamConsumers(saved);
-            } catch (QueueException e) {
-                throw new FlowProcessingException(e.getMessage(), e);
+            if (hasChanged(maybeExisting.orElse(null), saved)) {
+                try {
+                    impactDownstreamConsumers(saved);
+                } catch (QueueException e) {
+                    throw new FlowProcessingException(e.getMessage(), e);
+                }
             }
             return saved;
         }
@@ -680,6 +771,17 @@ public class FlowService {
                 );
             }
         });
+
+        flow.resolvableInputs().stream()
+            .filter(AssetInput.class::isInstance)
+            .map(AssetInput.class::cast)
+            .forEach(input -> {
+                List<String> ids = input.staticDefaultIds();
+                List<String> unknown = ids.isEmpty() ? List.of() : assetInputResolver.unknownIds(tenantId, flow.getNamespace(), input, ids);
+                if (!unknown.isEmpty()) {
+                    warnings.add("The default of input '%s' refers to assets that do not exist, do not match its filters, or that the flow cannot reach: %s. This is expected if they are created after the flow is saved.".formatted(input.getId(), String.join(", ", unknown)));
+                }
+            });
 
         // add warning for runnable properties (timeout, workerSelector, taskCache) when used not in a runnable
         flow.allTasksWithChilds().forEach(task ->
@@ -1062,6 +1164,17 @@ public class FlowService {
         return !f.uidWithoutRevision().equals(FlowId.uidWithoutRevision(execution));
     }
 
+    public List<io.kestra.plugin.core.trigger.Flow> flowTriggersReachableBy(Flow flow, Execution execution) {
+        if (!removeUnwanted(flow, execution) || flow.isDisabled() || flow instanceof FlowWithException || flow.isDraft()) {
+            return List.of();
+        }
+        return ListUtils.emptyOnNull(flow.getTriggers()).stream()
+            .filter(Predicate.not(AbstractTrigger::isDisabled))
+            .filter(io.kestra.plugin.core.trigger.Flow.class::isInstance)
+            .map(io.kestra.plugin.core.trigger.Flow.class::cast)
+            .toList();
+    }
+
     /**
      * Finds the namespace whose access restrictions prevent the Flow triggers of {@code listening} from receiving
      * the given execution. Always empty in OSS, as namespace restrictions are an EE feature.
@@ -1122,14 +1235,44 @@ public class FlowService {
     }
 
     public static String injectDisabled(String source, Boolean disabled) {
-        String regex = disabled ? "^disabled\\s*:\\s*false\\s*" : "^disabled\\s*:\\s*true\\s*";
-
-        Pattern p = Pattern.compile(regex, Pattern.MULTILINE);
+        // YAML accepts true/True/yes and their false counterparts, and an unmatched value appends a duplicate key.
+        Pattern p = Pattern.compile("^disabled\\s*:.*$", Pattern.MULTILINE);
         if (p.matcher(source).find()) {
-            return p.matcher(source).replaceAll(String.format("disabled: %s\n", disabled));
+            return p.matcher(source).replaceAll(String.format("disabled: %s", disabled));
         }
 
         return source + String.format("\ndisabled: %s", disabled);
+    }
+
+    private static GenericFlow withDisabled(FlowWithSource flow, boolean disabled) {
+        return toGenericFlow(flow, disabled == flow.isDisabled() ? flow.getSource() : injectDisabled(flow.getSource(), disabled));
+    }
+
+    private static boolean isParsable(FlowWithSource flow) {
+        try {
+            GenericFlow.fromYaml(flow.getTenantId(), flow.getSource());
+            return true;
+        } catch (ConstraintViolationException e) {
+            return false;
+        }
+    }
+
+    // A draft whose YAML does not parse is saved with only its identity, as the flow API saves it.
+    private static GenericFlow toGenericFlow(FlowWithSource flow, String source) {
+        try {
+            return GenericFlow.fromYaml(flow.getTenantId(), source).toBuilder().draft(flow.isDraft()).build();
+        } catch (ConstraintViolationException e) {
+            if (!flow.isDraft()) {
+                throw e;
+            }
+            return GenericFlow.builder()
+                .tenantId(flow.getTenantId())
+                .namespace(flow.getNamespace())
+                .id(flow.getId())
+                .source(source)
+                .draft(true)
+                .build();
+        }
     }
 
     // Used in Git plugin

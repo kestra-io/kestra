@@ -1,0 +1,23 @@
+id: restart-loop-until-max-iterations
+namespace: io.kestra.tests
+
+tasks:
+  - id: loop
+    type: io.kestra.plugin.core.flow.LoopUntil
+    condition: "{{ (kv('loop_' ~ execution.id, errorOnMissing=false) ?? 'false') == 'true' }}"
+    failOnMaxReached: true
+    checkFrequency:
+      maxIterations: 2
+      interval: PT0.2S
+    tasks:
+      - id: allow_failure
+        type: io.kestra.plugin.core.flow.AllowFailure
+        tasks:
+          - id: body
+            type: io.kestra.plugin.core.execution.Fail
+
+errors:
+  - id: make_condition_true
+    type: io.kestra.plugin.core.kv.Set
+    key: "loop_{{ execution.id }}"
+    value: "true"

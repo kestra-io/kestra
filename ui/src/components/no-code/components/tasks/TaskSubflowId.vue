@@ -1,5 +1,6 @@
 <template>
     <KsSelect
+        data-test="task-subflow-id-values-select"
         :modelValue="values"
         @update:model-value="onInput"
         filterable

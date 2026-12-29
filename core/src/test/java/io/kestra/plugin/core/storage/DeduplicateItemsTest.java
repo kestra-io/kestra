@@ -7,9 +7,12 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.models.property.Property;
@@ -183,6 +186,21 @@ class DeduplicateItemsTest {
             new KeyValue1("k1", "v3")
         );
         assertSimpleCompactedFile(runContext, output, expected, KeyValue1.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "flow", "execution", "trigger" })
+    void shouldNotReplaceTheExecutionContextWithTheFieldsOfARecord(String name) throws Exception {
+        RunContext runContext = runContextFactory.of(Map.of("flow", Map.of("id", "own", "namespace", "io.kestra.tests"), "execution", Map.of("id", "own")));
+        List<Map<String, Object>> records = List.of(Map.of(name, Map.of("id", "first")), Map.of(name, Map.of("id", "second")));
+
+        DeduplicateItems task = DeduplicateItems
+            .builder()
+            .from(Property.ofValue(generateBinaryKeyValueFile(records, runContext).toString()))
+            .expr("{{ " + name + ".id ?? 'none' }}")
+            .build();
+
+        Assertions.assertEquals(1, task.run(runContext).getNumKeys());
     }
 
     record KeyValue1(String key, Object value) {

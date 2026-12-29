@@ -7,6 +7,7 @@ import io.kestra.scheduler.stores.CachedFlowMetaStore;
 import io.kestra.scheduler.stores.CachedTriggerStateStore;
 import io.kestra.scheduler.stores.DefaultFlowMetaStore;
 import io.kestra.scheduler.stores.FlowMetaStore;
+import io.kestra.scheduler.stores.KnownTypeTriggerStateStore;
 
 import io.micronaut.context.annotation.Factory;
 import io.micronaut.context.annotation.Primary;
@@ -34,6 +35,7 @@ public class BeanFactory {
     @Singleton
     @Secondary
     public TriggerStateStore triggerStateStore(@Primary TriggerStateStore triggerStateStore, SchedulerConfiguration configuration) {
-        return configuration.isCacheDisable() ? triggerStateStore : new CachedTriggerStateStore(triggerStateStore, configuration);
+        TriggerStateStore store = new KnownTypeTriggerStateStore(triggerStateStore);
+        return configuration.isCacheDisable() ? store : new CachedTriggerStateStore(store, configuration);
     }
 }

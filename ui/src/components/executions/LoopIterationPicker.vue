@@ -5,7 +5,7 @@
         </KsButton>
     </span>
     <span v-else-if="lane.status === 'ready'" class="loop-picker" data-test="loop-picker" @click.stop>
-        <KsPopover v-model:visible="open" trigger="click" placement="bottom-start" width="20rem" :showArrow="false">
+        <KsPopover data-test="loop-iteration-picker-all-iterations-popover" v-model:visible="open" trigger="click" placement="bottom-start" width="20rem" :showArrow="false">
             <template #reference>
                 <KsButton
                     size="small"
@@ -19,6 +19,7 @@
             </template>
             <div class="loop-picker-panel" data-test="loop-picker-panel">
                 <KsSearch
+                    data-test="loop-iteration-picker-query-search"
                     v-model="query"
                     clearable
                     :placeholder="$t('topology-graph.loop.search-by-index')"
@@ -33,7 +34,7 @@
                         data-test="loop-picker-all"
                         @click="emit('clear')"
                     >
-                        <KsIcon size="xs" class="loop-picker-check"><Check /></KsIcon>
+                        <KsIcon size="sm" class="loop-picker-check"><Check /></KsIcon>
                         <span class="loop-picker-value">{{ $t("topology-graph.loop.all-iterations") }}</span>
                     </button>
                     <KsAlert v-if="failure" type="error" :closable="false" data-test="loop-picker-failure">
@@ -58,7 +59,7 @@
                                 data-test="loop-picker-option"
                                 @click="select(iteration.number)"
                             >
-                                <KsIcon size="xs" class="loop-picker-check"><Check /></KsIcon>
+                                <KsIcon size="sm" class="loop-picker-check"><Check /></KsIcon>
                                 <span class="loop-picker-value" data-test="loop-picker-value">
                                     {{ iterationLabel($t, iteration.number, iteration.value, isAmbiguous(iteration)) }}
                                 </span>
@@ -80,17 +81,25 @@
                     </template>
                 </KsScrollbar>
                 <div v-if="pageCount > 1" class="loop-picker-pages">
-                    <KsIconButton :ariaLabel="$t('topology-graph.loop.previous-page')" :disabled="page <= 1" @click="goToPage(page - 1)">
+                    <KsIconButton data-test="loop-iteration-picker-go-to-page" :ariaLabel="$t('topology-graph.loop.previous-page')" :disabled="page <= 1" @click="goToPage(page - 1)">
                         <ChevronLeft />
                     </KsIconButton>
                     <span>{{ page }} / {{ pageCount }}</span>
-                    <KsIconButton :ariaLabel="$t('topology-graph.loop.next-page')" :disabled="page >= pageCount" @click="goToPage(page + 1)">
+                    <KsIconButton data-test="loop-iteration-picker-next-page" :ariaLabel="$t('topology-graph.loop.next-page')" :disabled="page >= pageCount" @click="goToPage(page + 1)">
                         <ChevronRight />
                     </KsIconButton>
                 </div>
             </div>
         </KsPopover>
         <span v-if="lane.scopedNumber !== undefined" class="loop-stepper" data-test="loop-stepper">
+            <KsIconButton
+                :ariaLabel="$t('topology-graph.loop.first-iteration')"
+                :disabled="lane.scopedNumber <= 1"
+                data-test="loop-step-first"
+                @click.stop="emit('select', 1)"
+            >
+                <PageFirst />
+            </KsIconButton>
             <KsIconButton
                 :ariaLabel="$t('topology-graph.loop.previous-iteration')"
                 :disabled="lane.scopedNumber <= 1"
@@ -107,6 +116,14 @@
             >
                 <ChevronRight />
             </KsIconButton>
+            <KsIconButton
+                :ariaLabel="$t('topology-graph.loop.last-iteration')"
+                :disabled="lane.scopedNumber >= startedIterations"
+                data-test="loop-step-last"
+                @click.stop="emit('select', startedIterations)"
+            >
+                <PageLast />
+            </KsIconButton>
         </span>
     </span>
 </template>
@@ -120,7 +137,10 @@
     import ChevronLeft from "vue-material-design-icons/ChevronLeft.vue"
     import Check from "vue-material-design-icons/Check.vue"
     import ChevronRight from "vue-material-design-icons/ChevronRight.vue"
+    import PageFirst from "vue-material-design-icons/PageFirst.vue"
+    import PageLast from "vue-material-design-icons/PageLast.vue"
     import {ambiguousValues, iterationLabel, iterationNumber} from "../../utils/loopScope"
+    import {latestRequest} from "../../utils/latestRequest"
     import {
         ITERATIONS_PAGE_SIZE,
         LoopIterationError,
@@ -159,7 +179,8 @@
     const otherItems = ref<LoopIteration[]>([])
     const matchItems = ref<LoopIteration[]>([])
     const total = ref(0)
-    let latestSearch = 0
+    const startSearch = latestRequest()
+    let isCurrentSearch = () => true
 
     const disabledReason = computed(() => !props.lane.parentScoped)
 
@@ -205,7 +226,8 @@
     async function load() {
         const parentId = props.hostExecutionId
         if (!parentId) return
-        const search = ++latestSearch
+        const isLatest = startSearch()
+        isCurrentSearch = isLatest
         loading.value = true
         failure.value = undefined
         reset()
@@ -219,34 +241,34 @@
 
             if (numberQuery.value !== undefined) {
                 const response = await searchLoopIterations({...base, page: Math.ceil(numberQuery.value / ITERATIONS_PAGE_SIZE)})
-                if (search !== latestSearch) return
+                if (!isLatest()) return
                 matchItems.value = response.results.filter((iteration) => iteration.number === numberQuery.value)
                 return
             }
 
             if (failedCount.value > 0 && page.value === 1) {
                 const failed = await searchLoopIterations({...base, state: "FAILED"})
-                if (search !== latestSearch) return
+                if (!isLatest()) return
                 failedItems.value = failed.results
                 failedTotal.value = failed.total
             }
             const others = await searchLoopIterations({...base, excludeState: failedCount.value > 0 ? "FAILED" : undefined, page: page.value})
-            if (search !== latestSearch) return
+            if (!isLatest()) return
             otherItems.value = others.results
             total.value = others.total
         } catch (error) {
-            if (search !== latestSearch) return
+            if (!isLatest()) return
             reset()
             failure.value = error instanceof LoopIterationError ? error.failure : failureOf(error)
         } finally {
-            if (search === latestSearch) loading.value = false
+            if (isLatest()) loading.value = false
         }
     }
 
     async function loadMoreFailed() {
         const parentId = props.hostExecutionId
         if (!parentId) return
-        const search = latestSearch
+        const isLatest = isCurrentSearch
         try {
             const next = await searchLoopIterations({
                 parentId,
@@ -254,10 +276,10 @@
                 state: "FAILED",
                 page: Math.floor(failedItems.value.length / ITERATIONS_PAGE_SIZE) + 1,
             })
-            if (search !== latestSearch) return
+            if (!isLatest()) return
             failedItems.value = [...failedItems.value, ...next.results]
         } catch (error) {
-            if (search !== latestSearch) return
+            if (!isLatest()) return
             failure.value = error instanceof LoopIterationError ? error.failure : failureOf(error)
         }
     }

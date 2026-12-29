@@ -1,5 +1,6 @@
 <template>
     <NavBarAction
+        data-test="force-run"
         :disabled="!enabled"
         :icon="RunFast"
         @click="click"
@@ -8,6 +9,7 @@
     </NavBarAction>
 
     <KsDialog
+        data-test="force-run-is-drawer-open-dialog"
         v-if="isDrawerOpen"
         v-model="isDrawerOpen"
         destroyOnClose
@@ -20,6 +22,7 @@
         </template>
         <template #footer>
             <KsButton
+                data-test="force-run-fast"
                 :icon="RunFast"
                 type="primary"
                 @click="forceRun()"

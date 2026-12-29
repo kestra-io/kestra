@@ -5,12 +5,14 @@
                 <div class="top-nav-actions">
                     <KsButtonGroup>
                         <KsButton
+                            data-test="ks-editor-auto-fold"
                             :tooltip="$t('Fold content lines')"
                             :icon="icon.UnfoldLessHorizontal"
                             @click="autoFold(true)"
                             size="small"
                         />
                         <KsButton
+                            data-test="ks-editor-unfold-all"
                             :tooltip="$t('Unfold content lines')"
                             :icon="icon.UnfoldMoreHorizontal"
                             @click="unfoldAll"
@@ -42,6 +44,7 @@
                     />
                     <div ref="datePickerWrapper" v-show="datePickerShown">
                         <KsDatePicker
+                            data-test="ks-editor-selected-date"
                             ref="datePicker"
                             type="datetime"
                             v-model="selectedDate"
@@ -56,11 +59,11 @@
                     <textarea
                         data-testid="monaco-editor-hidden-synced-textarea"
                         style="height: 0; width: 0; opacity: 0;"
-                        type="text"
                         v-model="textAreaValue"
                     />
                 </div>
                 <div
+                    data-test="ks-editor-placeholder-click"
                     v-show="showPlaceholder"
                     class="placeholder"
                     @click="onPlaceholderClick"
@@ -83,7 +86,9 @@
 </template>
 
 <script setup lang="ts">
-    import {ref} from "vue"
+    import type {NativeAttributes} from "../../utils/nativeAttributes"
+    import {ref, watch, type HTMLAttributes} from "vue"
+    import {useFormItem} from "element-plus"
     import KsDatePicker from "./KsDatePicker.vue"
     import KsButton from "../Basic/KsButton/KsButton.vue"
     import KsButtonGroup from "../Basic/KsButton/KsButtonGroup.vue"
@@ -93,7 +98,7 @@
 
     defineOptions({name: "KsEditor"})
 
-    const props = withDefaults(defineProps<KsEditorProps>(), {
+    const props = withDefaults(defineProps<KsEditorProps & /* @vue-ignore */ Omit<NativeAttributes<HTMLAttributes>, keyof KsEditorProps>>(), {
         modelValue: "",
         original: undefined,
         lang: undefined,
@@ -108,6 +113,8 @@
         configureLanguage: undefined,
         loadTaskIcon: undefined,
         options: undefined,
+        runGlyphs: undefined,
+        runLines: undefined,
     })
 
     const emit = defineEmits<{
@@ -122,6 +129,7 @@
         (e: "mouse-leave", event: monaco.editor.IPartialEditorMouseEvent): void
         (e: "editorMounted", editor: monaco.editor.IStandaloneCodeEditor | monaco.editor.IStandaloneDiffEditor | undefined): void
         (e: "editor-warnings", warnings: {line: number, message: string}[]): void
+        (e: "run-glyph", payload: {id: string, shiftKey: boolean}): void
     }>()
 
     const editorRef = ref<HTMLDivElement | null>(null)
@@ -156,6 +164,9 @@
         getEditor,
     } = useKsEditor(props, emit, {editorRef, container, datePickerWrapper, datePicker})
 
+    const {formItem} = useFormItem()
+    watch(() => props.modelValue, () => formItem?.validate("change").catch(() => {}))
+
     defineExpose<KsEditorExposes>({
         focus,
         destroy,
@@ -174,11 +185,67 @@
         background-color: color-mix(in srgb, var(--ks-status-info) 20%, transparent);
     }
 
+    .ks-editor-run-lines-running {
+        background-color: color-mix(in srgb, var(--ks-status-running) 12%, transparent);
+    }
+
+    .ks-editor-run-lines-breakpoint {
+        background-color: color-mix(in srgb, var(--ks-status-breakpoint) 12%, transparent);
+    }
+
+    .ks-editor-run-lines-paused {
+        background-color: color-mix(in srgb, var(--ks-status-paused) 12%, transparent);
+    }
+
     /* Lines a consumer has locked via useReadOnlyYamlKeys. Styled here because the
        selector reaches into Monaco's own DOM, which a scoped feature style cannot. */
 
     .ks-readonly-yaml-line {
         background-color: var(--ks-bg-inactive);
+        z-index: -1;
+    }
+
+    .monaco-editor .view-overlays .current-line {
+        z-index: -2;
+    }
+
+    .monaco-editor .monaco-resizable-hover:has(.hover-row:only-child .rendered-markdown .codicon-lock) > .monaco-sash {
+        display: none;
+    }
+
+    .monaco-editor .monaco-hover .hover-row.hover-row-with-copy:has(.rendered-markdown .codicon-lock) {
+        padding-right: 0;
+    }
+
+    .monaco-editor .monaco-hover .hover-row:has(.rendered-markdown .codicon-lock) > .hover-copy-button {
+        display: none;
+    }
+
+    /* The run marks of useEditorRunGlyphs, unscoped because Monaco writes them inside its own lines. */
+
+    .ks-editor .monaco-editor .ks-editor-run-mark {
+        margin-inline-start: var(--ks-spacing-6);
+        font-family: var(--ks-font-family-sans);
+        font-size: var(--ks-font-size-sm);
+        color: var(--ks-text-secondary);
+        padding: 0 var(--ks-spacing-2);
+        border-radius: var(--ks-radius-xs);
+        background: var(--ks-bg-tag);
+    }
+
+    .ks-editor .monaco-editor .ks-editor-run-mark-ran {
+        color: var(--ks-text-success);
+        background: var(--ks-bg-success);
+    }
+
+    .ks-editor .monaco-editor .ks-editor-run-mark-failed {
+        color: var(--ks-text-error);
+        background: var(--ks-bg-error);
+    }
+
+    .ks-editor .monaco-editor .ks-editor-run-mark-running {
+        color: var(--ks-status-running);
+        background: color-mix(in srgb, var(--ks-status-running) 12%, transparent);
     }
 
     .editor-content-widget-content {
@@ -199,6 +266,14 @@
 
     :not(.blueprint-container) .ks-editor {
         z-index: 1;
+    }
+
+    .ks-editor:has(.context-view > .workbench-hover-container) {
+        z-index: auto;
+    }
+
+    .ks-editor .context-view:has(> .workbench-hover-container) {
+        position: fixed !important;
     }
 
     .kel-form .ks-editor {
@@ -234,6 +309,8 @@
         & .editor-container {
             display: flex;
             flex-grow: 1;
+            height: var(--ks-editor-height, auto);
+            max-height: var(--ks-editor-max-height, none);
 
             &:not(.single-line) .editor-wrapper {
                 padding-bottom: 4rem;
@@ -254,7 +331,7 @@
 
             & .placeholder {
                 position: absolute;
-                top: -3px;
+                top: var(--ks-editor-placeholder-top, -3px);
                 overflow: hidden;
                 padding-left: inherit;
                 padding-right: inherit;
@@ -353,6 +430,10 @@
         color: var(--code-pebble) !important;
     }
 
+    .highlight-pebble-pebbleVariable {
+        color: var(--code-pebbleVariable) !important;
+    }
+
     .highlight-pebble-keyword {
         color: var(--code-keyword) !important;
     }
@@ -395,6 +476,7 @@
         width: 100%;
         height: 100%;
         outline: none;
+        overflow-x: var(--ks-editor-overflow-x, visible);
     }
 
     .main-editor > #flowFileEditorTab .monaco-editor {

@@ -2,19 +2,19 @@
     <div class="settings-panel">
         <div class="header">
             <h6>{{ $t("filter.options") }}</h6>
-            <KsButton link :aria-label="$t('filter.close')" :icon="Close" size="small" class="close-icon" @click="$emit('close')" />
+            <KsButton data-test="filter-settings-filter-close" link :aria-label="$t('filter.close')" :icon="Close" size="small" class="close-icon" @click="$emit('close')" />
         </div>
 
         <div class="list">
             <div v-if="chartShown" class="row">
                 <span class="label">{{ $t("filter.show chart") }}</span>
-                <KsSwitch v-model="localChartVisible" />
+                <KsSwitch data-test="filter-settings-show-chart-switch" v-model="localChartVisible" />
             </div>
             <div class="row">
                 <KsTooltip :content="refreshTooltip" placement="top">
                     <span class="label">{{ $t("filter.auto refresh") }}</span>
                 </KsTooltip>
-                <KsSwitch v-model="periodicRefreshEnabled" />
+                <KsSwitch data-test="filter-settings-periodic-refresh-enabled-switch" v-model="periodicRefreshEnabled" />
             </div>
 
             <slot name="extra-options" />

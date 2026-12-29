@@ -1,8 +1,10 @@
 <template>
     <KsSelect
+        data-test="plugin-select-no-code-select-default-select"
         v-model="modelValue"
         :placeholder="$te(`no_code.select.${blockType}`) ? $t(`no_code.select.${blockType}`) : $t('no_code.select.default')"
         filterable
+        :loading="schemaLoader?.isLoading.value"
         :filterMethod="onFilter"
         clearable
         fitInputWidth
@@ -11,12 +13,14 @@
     >
         <KsOption
             v-for="item in renderedTaskModels"
+            class="plugin-option"
             :key="item.cls"
             :label="item.cls"
             :value="item.cls"
         >
             <span class="options">
                 <TaskIcon
+                    v-if="isPluginClass(item?.cls)"
                     :cls="item?.cls"
                     :onlyIcon="true"
                     :loadIcon="pluginsStore.loadIcon"
@@ -32,7 +36,7 @@
 
         <template #prefix>
             <TaskIcon
-                v-if="modelValue"
+                v-if="isPluginClass(modelValue)"
                 :cls="modelValue"
                 :onlyIcon="true"
                 :loadIcon="pluginsStore.loadIcon"
@@ -49,8 +53,10 @@
         FULL_SCHEMA_INJECTION_KEY,
         PARENT_PATH_INJECTION_KEY,
         SCHEMA_DEFINITIONS_INJECTION_KEY,
+        SCHEMA_LOADER_INJECTION_KEY,
     } from "../no-code/injectionKeys"
     import {getValueAtJsonPath} from "../../utils/utils"
+    import {isPluginClass} from "../../utils/pluginUtils"
 
     const pluginsStore = usePluginsStore()
 
@@ -69,6 +75,7 @@
     const parentPath = inject(PARENT_PATH_INJECTION_KEY, "")
     const fullSchema = inject(FULL_SCHEMA_INJECTION_KEY, ref({definitions: {}, $ref: ""})) as Ref<SchemaNode>
     const rootDefinitions = inject(SCHEMA_DEFINITIONS_INJECTION_KEY, ref({})) as Ref<Record<string, SchemaNode>>
+    const schemaLoader = inject(SCHEMA_LOADER_INJECTION_KEY, undefined)
 
     const blockType = (parentPath.split(".").pop() ?? "").replace(/\[\d+\]$/, "")
     const isPluginBlock = ["tasks", "triggers", "conditions", "taskRunners"].includes(blockType)
@@ -155,10 +162,7 @@
         return selected ? [selected] : []
     })
 
-    const modelValue = defineModel({
-        type: String,
-        default: "",
-    })
+    const modelValue = defineModel<string | undefined>({default: ""})
 
     const props = defineProps<{
         blockSchemaPath: string,
@@ -166,25 +170,14 @@
 </script>
 
 <style scoped>
-    :deep(div.task-icon) {
+    div.task-icon {
         display: inline-block;
         width: var(--ks-font-size-lg);
         height: var(--ks-font-size-lg);
         margin-right: 1rem;
     }
 
-    :deep(.kel-input__prefix-inner) {
-        .task-icon {
-            top: 0;
-            margin-right: 0;
-        }
-    }
-
-    :deep(.kel-select__suffix) {
-        display: flex !important;
-    }
-
-    .kel-select-dropdown__item {
+    .plugin-option {
         height: fit-content;
         line-height: normal;
         padding: 8px 12px;
@@ -195,7 +188,7 @@
         align-items: center;
         gap: 0.5rem;
 
-        & :deep(.task-icon) {
+        & .task-icon {
             width: 2rem;
             height: 2rem;
         }

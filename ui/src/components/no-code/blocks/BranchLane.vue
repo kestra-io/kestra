@@ -81,12 +81,14 @@
                         :dependsOn="dagDependsOnOf(task)"
                         :siblingIds="siblingIdsFor(index)"
                         data-test="dag-depends-on"
+                        :data-value="String(displayTaskOf(task).id)"
                         @update="(value) => emit('update-depends-on', `${parentPath}[${index}]`, value)"
                     />
                 </template>
             </template>
 
             <KsAlert
+                data-test="branch-lane-then-required-warning-alert"
                 v-else-if="laneName === 'then'"
                 type="warning"
                 :title="$t('block_editor.then_required_warning')"
@@ -101,6 +103,7 @@
                     'branch-lane-add-btn--drop-allowed': laneDropState === 'allowed',
                     'branch-lane-add-btn--drop-forbidden': laneDropState === 'forbidden',
                 }"
+                :data-focused="(tasks.length === 0 && focusedId === `__lane:${parentPath}`) || undefined"
                 :data-test="`branch-lane-add-${laneName}`"
                 :data-block-id="tasks.length === 0 ? `__lane:${parentPath}` : undefined"
                 :tabindex="tasks.length === 0 && focusedId === `__lane:${parentPath}` ? 0 : -1"

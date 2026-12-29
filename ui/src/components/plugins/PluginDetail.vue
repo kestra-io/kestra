@@ -12,7 +12,7 @@
         :backTo
         @router-change="onRouterChange"
     >
-        <KsAlert v-if="loadError" type="error" :closable="false">
+        <KsAlert data-test="plugin-detail-plugin-page-not-found-alert" v-if="loadError" type="error" :closable="false">
             {{ $t("pluginPage.notFound") }}
         </KsAlert>
 

@@ -3,7 +3,6 @@
     <BasicNode
         :id="id"
         :data="formattedData"
-        :color="color"
         :class="{'node-core--error': validationIssues.length > 0}"
         :icons="icons"
         :loadIcon="loadIcon"
@@ -21,7 +20,7 @@
 <script setup lang="ts">
     import {computed, inject} from "vue"
     import {useI18n} from "vue-i18n"
-    import {Handle, Position} from "@vue-flow/core"
+    import {Handle, Position} from "@xyflow/vue"
     import {
         SECTIONS,
         type PluginIconData,
@@ -61,7 +60,6 @@
 
     const {t} = useI18n()
 
-    const color = computed(() => data.color ?? "primary")
     const triggerId = computed(() => Utils.afterLastDot(id))
     const validationIssuesByTask = inject(VALIDATION_ISSUES_INJECTION_KEY, undefined)
     const validationIssues = computed<string[]>(() => validationIssuesByTask?.value?.get(triggerId.value ?? "") ?? [])

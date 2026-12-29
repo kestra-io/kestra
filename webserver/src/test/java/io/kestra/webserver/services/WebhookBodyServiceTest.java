@@ -8,6 +8,8 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.Test;
@@ -39,7 +41,9 @@ import io.micronaut.http.multipart.CompletedAttribute;
 import io.micronaut.http.multipart.CompletedFileUpload;
 import io.micronaut.http.multipart.CompletedPart;
 import io.micronaut.http.multipart.FormFieldMetadata;
+import io.micronaut.http.server.multipart.FormFactory;
 import io.micronaut.http.server.multipart.MultipartBody;
+import reactor.core.publisher.BaseSubscriber;
 import reactor.core.publisher.Flux;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,6 +51,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -65,11 +70,13 @@ class WebhookBodyServiceTest {
     private static final String SIGNED_JSON = "{ \"count\": 1.00, \"message\": \"café\", \"ok\": true }\n";
     private static final String SHA256 = "0d541f9ce82c02ab31853d0d99f7989d4dd1e178e1fa0643c4221648013cb22c";
 
+    private final FormFactory formFactory = mock(FormFactory.class);
+
     @Test
     void shouldStoreFilePartUnderTheExecutionAndKeepFormFieldContent() throws IOException {
         // Given
         StorageInterface storage = storage();
-        WebhookBodyService service = new WebhookBodyService(storage);
+        WebhookBodyService service = new WebhookBodyService(storage, formFactory);
         MultipartBody body = body(
             fileUpload("photo", "result.jpg", MediaType.IMAGE_JPEG, "binary".getBytes(StandardCharsets.UTF_8)),
             formField("note", "looks good")
@@ -99,7 +106,7 @@ class WebhookBodyServiceTest {
     void shouldStoreFilePartUnderTheExecutionWhenItsFilenameTraversesItsDirectory() throws IOException {
         // Given
         StorageInterface storage = storage();
-        WebhookBodyService service = new WebhookBodyService(storage);
+        WebhookBodyService service = new WebhookBodyService(storage, formFactory);
         MultipartBody body = body(fileUpload("photo", "../../evil.jpg", MediaType.IMAGE_JPEG, new byte[] { 1 }));
 
         // When
@@ -117,7 +124,7 @@ class WebhookBodyServiceTest {
     void shouldNumberPartsWhenTheyShareTheirFilename() throws IOException {
         // Given
         StorageInterface storage = storage();
-        WebhookBodyService service = new WebhookBodyService(storage);
+        WebhookBodyService service = new WebhookBodyService(storage, formFactory);
         MultipartBody body = body(
             fileUpload("photo", "result.jpg", MediaType.IMAGE_JPEG, new byte[] { 1 }),
             fileUpload("photo", "result.jpg", MediaType.IMAGE_JPEG, new byte[] { 2 })
@@ -141,7 +148,7 @@ class WebhookBodyServiceTest {
     @Test
     void shouldReturnEmptyBodyWhenRequestHasNoPart() {
         // Given
-        WebhookBodyService service = new WebhookBodyService(mock(StorageInterface.class));
+        WebhookBodyService service = new WebhookBodyService(mock(StorageInterface.class), formFactory);
 
         // When
         MultipartFormDataRequestBody body = service
@@ -157,7 +164,7 @@ class WebhookBodyServiceTest {
     void shouldStoreBodyUnderTheExecutionWhenFetchTypeIsStore() throws Exception {
         // Given
         ByteArrayOutputStream captured = new ByteArrayOutputStream();
-        WebhookBodyService service = new WebhookBodyService(storage(captured));
+        WebhookBodyService service = new WebhookBodyService(storage(captured), formFactory);
         byte[] content = "an export".getBytes(StandardCharsets.UTF_8);
 
         // When
@@ -179,7 +186,7 @@ class WebhookBodyServiceTest {
     void shouldNotStoreAnythingWhenFetchTypeIsStoreAndRequestHasNoBody() throws Exception {
         // Given
         StorageInterface storage = storage();
-        WebhookBodyService service = new WebhookBodyService(storage);
+        WebhookBodyService service = new WebhookBodyService(storage, formFactory);
 
         // When
         WebhookBodyService.Body body = service.read(request(null, new byte[0]), FLOW, EXECUTION_ID, Webhook.builder().fetchType(FetchType.STORE).build(), null);
@@ -194,7 +201,7 @@ class WebhookBodyServiceTest {
     void shouldReadBodyOffTheConnectionAndDropItWhenFetchTypeIsNone() throws Exception {
         // Given — a streaming body, so that it being read off the connection is observable
         StorageInterface storage = mock(StorageInterface.class);
-        WebhookBodyService service = new WebhookBodyService(storage);
+        WebhookBodyService service = new WebhookBodyService(storage, formFactory);
         AtomicBoolean consumed = new AtomicBoolean();
         ByteBody byteBody = ByteBodyFactory.createDefault(ByteArrayBufferFactory.INSTANCE)
             .adapt(
@@ -216,7 +223,7 @@ class WebhookBodyServiceTest {
     void shouldKeepBinaryBodyIntactWhenFetchTypeIsFetch() throws Exception {
         // Given
         StorageInterface storage = mock(StorageInterface.class);
-        WebhookBodyService service = new WebhookBodyService(storage);
+        WebhookBodyService service = new WebhookBodyService(storage, formFactory);
         byte[] content = { (byte) 0xC3, (byte) 0x28, (byte) 0xFF };
 
         // When
@@ -240,7 +247,7 @@ class WebhookBodyServiceTest {
         when(storage.put(eq(FLOW.getTenantId()), eq(FLOW.getNamespace()), any(URI.class), any(InputStream.class)))
             .thenReturn(URI.create("kestra:///io/kestra/tests/webhook/executions/" + EXECUTION_ID + "/webhook/0/ok.txt"))
             .thenThrow(new IOException("Storage failure"));
-        WebhookBodyService service = new WebhookBodyService(storage);
+        WebhookBodyService service = new WebhookBodyService(storage, formFactory);
         MultipartBody body = body(
             fileUpload("first", "ok.txt", MediaType.TEXT_PLAIN, new byte[] { 1 }),
             fileUpload("second", "second.txt", MediaType.TEXT_PLAIN, new byte[] { 2 })
@@ -259,10 +266,32 @@ class WebhookBodyServiceTest {
     }
 
     @Test
+    void shouldKeepStoredPartsWhenCancelledOnceTheBodyIsEmitted() throws Exception {
+        // Given
+        StorageInterface storage = storage();
+        WebhookBodyService service = new WebhookBodyService(storage, formFactory);
+        MultipartBody body = body(fileUpload("photo", "result.jpg", MediaType.IMAGE_JPEG, new byte[] { 1 }));
+        CountDownLatch emitted = new CountDownLatch(1);
+
+        // When - cancelled within onNext, as the flatMap the controller's answer goes through does
+        service.collect(body, FLOW, EXECUTION_ID, MediaType.MULTIPART_FORM_DATA).subscribe(new BaseSubscriber<>() {
+            @Override
+            protected void hookOnNext(MultipartFormDataRequestBody value) {
+                cancel();
+                emitted.countDown();
+            }
+        });
+
+        // Then
+        assertThat(emitted.await(5, TimeUnit.SECONDS)).isTrue();
+        verify(storage, after(500).never()).deleteByPrefix(any(), any(), any());
+    }
+
+    @Test
     void shouldStoreFilePartWhenItsFilenameHoldsCharactersAURIRejects() throws IOException {
         // Given
         StorageInterface storage = storage();
-        WebhookBodyService service = new WebhookBodyService(storage);
+        WebhookBodyService service = new WebhookBodyService(storage, formFactory);
         MultipartBody body = body(fileUpload("file", "bad%.txt", MediaType.TEXT_PLAIN, new byte[] { 1 }));
 
         // When
@@ -281,7 +310,7 @@ class WebhookBodyServiceTest {
     void shouldDeleteEverythingStoredForTheExecutionWhenCallCreatesNone() throws IOException {
         // Given
         StorageInterface storage = storage();
-        WebhookBodyService service = new WebhookBodyService(storage);
+        WebhookBodyService service = new WebhookBodyService(storage, formFactory);
 
         // When
         service.deleteStored(FLOW, EXECUTION_ID);
@@ -304,7 +333,7 @@ class WebhookBodyServiceTest {
     )
     void shouldVerifyOriginalJsonBytesForEachAlgorithm(Webhook.SignatureAlgorithm algorithm, String digest) throws Exception {
         Webhook webhook = signedWebhook(FetchType.FETCH, algorithm, null);
-        WebhookBodyService service = new WebhookBodyService(storage());
+        WebhookBodyService service = new WebhookBodyService(storage(), formFactory);
         var body = service.read(
             signedRequest(SIGNED_JSON.getBytes(StandardCharsets.UTF_8), digest.toUpperCase()),
             FLOW, EXECUTION_ID, webhook, runContext(webhook)
@@ -316,7 +345,7 @@ class WebhookBodyServiceTest {
     @EnumSource(FetchType.class)
     void shouldVerifySignatureForEveryFetchType(FetchType fetchType) throws Exception {
         ByteArrayOutputStream captured = new ByteArrayOutputStream();
-        WebhookBodyService service = new WebhookBodyService(storage(captured));
+        WebhookBodyService service = new WebhookBodyService(storage(captured), formFactory);
         Webhook webhook = signedWebhook(fetchType, Webhook.SignatureAlgorithm.HMAC_SHA256, "sha256=");
         var body = service.read(
             signedRequest(SIGNED_JSON.getBytes(StandardCharsets.UTF_8), "sha256=" + SHA256),
@@ -338,7 +367,7 @@ class WebhookBodyServiceTest {
     @EnumSource(FetchType.class)
     void shouldRejectTamperedBodyAndCleanUpStoredContent(FetchType fetchType) throws Exception {
         StorageInterface storage = storage();
-        WebhookBodyService service = new WebhookBodyService(storage);
+        WebhookBodyService service = new WebhookBodyService(storage, formFactory);
         Webhook webhook = signedWebhook(fetchType, Webhook.SignatureAlgorithm.HMAC_SHA256, null);
         assertThatThrownBy(
             () -> service.read(
@@ -366,7 +395,7 @@ class WebhookBodyServiceTest {
     )
     void shouldRejectMissingOrMalformedSignature(String value) throws Exception {
         StorageInterface storage = storage();
-        WebhookBodyService service = new WebhookBodyService(storage);
+        WebhookBodyService service = new WebhookBodyService(storage, formFactory);
         Webhook webhook = signedWebhook(FetchType.STORE, Webhook.SignatureAlgorithm.HMAC_SHA256, "sha256=");
         assertThatThrownBy(
             () -> service.read(
@@ -388,7 +417,7 @@ class WebhookBodyServiceTest {
         StorageInterface storage = storage();
         var request = signedRequest(SIGNED_JSON.getBytes(StandardCharsets.UTF_8), SHA256);
 
-        assertThatThrownBy(() -> new WebhookBodyService(storage).read(request, FLOW, EXECUTION_ID, webhook, context))
+        assertThatThrownBy(() -> new WebhookBodyService(storage, formFactory).read(request, FLOW, EXECUTION_ID, webhook, context))
             .isInstanceOfSatisfying(HttpStatusException.class, e -> assertThat((Object) e.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED));
         verify(request, never()).byteBody();
         verifyNoInteractions(storage);
@@ -399,7 +428,7 @@ class WebhookBodyServiceTest {
         var request = signedRequest(SIGNED_JSON.getBytes(StandardCharsets.UTF_8), SHA256);
         when(request.getHeaders().getAll("X-Signature")).thenReturn(List.of(SHA256, SHA256));
         Webhook webhook = signedWebhook(FetchType.FETCH, Webhook.SignatureAlgorithm.HMAC_SHA256, null);
-        assertThatThrownBy(() -> new WebhookBodyService(storage()).read(request, FLOW, EXECUTION_ID, webhook, runContext(webhook)))
+        assertThatThrownBy(() -> new WebhookBodyService(storage(), formFactory).read(request, FLOW, EXECUTION_ID, webhook, runContext(webhook)))
             .isInstanceOfSatisfying(HttpStatusException.class, e -> assertThat((Object) e.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED));
     }
 
@@ -408,7 +437,7 @@ class WebhookBodyServiceTest {
     void shouldVerifyEmptyBodyWithoutStoringAFile(FetchType fetchType) throws Exception {
         StorageInterface storage = storage();
         Webhook webhook = signedWebhook(fetchType, Webhook.SignatureAlgorithm.HMAC_SHA256, null);
-        var body = new WebhookBodyService(storage).read(
+        var body = new WebhookBodyService(storage, formFactory).read(
             signedRequest(
                 new byte[0],
                 "a41bc6d81d6413576ae0994995e0ad89a416ec97389515c3604f47722122eeeb"
@@ -421,7 +450,7 @@ class WebhookBodyServiceTest {
 
     @Test
     void shouldRejectSignedMultipartBeforeStoringParts() {
-        WebhookBodyService service = new WebhookBodyService(mock(StorageInterface.class));
+        WebhookBodyService service = new WebhookBodyService(mock(StorageInterface.class), formFactory);
         Webhook webhook = signedWebhook(FetchType.FETCH, Webhook.SignatureAlgorithm.HMAC_SHA256, null);
         assertThatThrownBy(() -> service.validateMultipartSignature(webhook))
             .isInstanceOfSatisfying(HttpStatusException.class, e -> assertThat((Object) e.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED));
@@ -434,7 +463,7 @@ class WebhookBodyServiceTest {
         var request = signedRequest(bytes, "01661ec70a8e44038181ccea03999f4b9bd94a5376cd24ec2700978bf1878391");
         when(request.getContentType()).thenReturn(Optional.of(MediaType.APPLICATION_OCTET_STREAM_TYPE));
         Webhook webhook = signedWebhook(FetchType.FETCH, Webhook.SignatureAlgorithm.HMAC_SHA256, null);
-        var body = new WebhookBodyService(storage()).read(request, FLOW, EXECUTION_ID, webhook, runContext(webhook));
+        var body = new WebhookBodyService(storage(), formFactory).read(request, FLOW, EXECUTION_ID, webhook, runContext(webhook));
         assertThat(((ByteArrayRequestBody) body.requestBody()).getContent()).isEqualTo(bytes);
     }
 
@@ -483,7 +512,7 @@ class WebhookBodyServiceTest {
         );
         when(request.byteBody()).thenReturn(byteBody);
         Webhook webhook = signedWebhook(FetchType.STORE, Webhook.SignatureAlgorithm.HMAC_SHA256, null);
-        var body = new WebhookBodyService(storage).read(request, FLOW, EXECUTION_ID, webhook, runContext(webhook));
+        var body = new WebhookBodyService(storage, formFactory).read(request, FLOW, EXECUTION_ID, webhook, runContext(webhook));
         assertThat(body.requestBody()).isNull();
         assertThat(body.storedUri()).isEqualTo(URI.create("kestra:///body"));
     }

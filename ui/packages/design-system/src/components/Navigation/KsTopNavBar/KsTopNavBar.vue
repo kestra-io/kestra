@@ -27,6 +27,7 @@
                 </KsTooltip>
                 <KsTag v-if="beta" type="primary" size="small" class="beta-tag">Beta</KsTag>
                 <KsIconButton
+                    data-test="ks-top-nav-bar-star-click"
                     v-if="!hideBookmark"
                     class="icon-btn star"
                     :class="{active: isBookmarked}"
@@ -36,6 +37,7 @@
                     <component :is="isBookmarked ? StarIcon : StarOutlineIcon" />
                 </KsIconButton>
                 <KsSelect
+                    data-test="ks-top-nav-bar-active-tab-select"
                     v-if="tabs && tabs.length"
                     :modelValue="activeTab"
                     class="tab-select"
@@ -60,6 +62,7 @@
             <slot name="actions" />
             <slot name="panel-toggle" />
             <KsIconButton
+                data-test="ks-top-nav-bar-dock-toggle"
                 v-if="showDockToggle"
                 class="icon-btn dock-toggle"
                 :class="{'is-open': isDockOpen}"

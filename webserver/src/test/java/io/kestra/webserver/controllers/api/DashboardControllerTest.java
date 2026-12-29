@@ -24,6 +24,7 @@ import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.repositories.LogDataStoreInterface;
 import io.kestra.core.scheduler.model.TriggerState;
 import io.kestra.core.scheduler.store.TriggerStateStore;
+import io.kestra.core.services.ChartDataService;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
 import io.kestra.webserver.models.ChartFiltersOverrides;
@@ -149,6 +150,170 @@ class DashboardControllerTest {
         );
 
         assertThat(chartData.ignoredFilters()).containsExactly(QueryFilter.Field.STATE);
+    }
+
+    @Test
+    void shouldCountExecutionsByStateWhenPreviewingChart() {
+        String namespace = saveExecutionsByState(State.Type.SUCCESS, State.Type.SUCCESS, State.Type.FAILED);
+        var namespaceFilter = QueryFilter.builder().field(QueryFilter.Field.NAMESPACE).operation(Op.EQUALS).value(namespace).build();
+        var failedFilter = QueryFilter.builder().field(QueryFilter.Field.STATE).operation(Op.IN).value(List.of("FAILED")).build();
+
+        DashboardController.ChartStateCounts counts = previewStateCounts(EXECUTIONS_CHART_YAML, List.of(namespaceFilter));
+        assertThat(counts.counts()).containsOnly(Map.entry("SUCCESS", 2L), Map.entry("FAILED", 1L));
+
+        DashboardController.ChartStateCounts failedOnly = previewStateCounts(EXECUTIONS_CHART_YAML, List.of(namespaceFilter, failedFilter));
+        assertThat(failedOnly.counts()).containsOnly(Map.entry("FAILED", 1L));
+    }
+
+    @Test
+    void shouldCountOnlyTheStatesTheChartWhereAllowsWhenPreviewingChart() {
+        String namespace = saveExecutionsByState(State.Type.SUCCESS, State.Type.SUCCESS, State.Type.FAILED);
+        var namespaceFilter = QueryFilter.builder().field(QueryFilter.Field.NAMESPACE).operation(Op.EQUALS).value(namespace).build();
+
+        String chartYaml = """
+            id: table_executions_chart_id
+            type: io.kestra.plugin.core.dashboard.chart.Table
+            data:
+              type: io.kestra.plugin.core.dashboard.data.Executions
+              columns:
+                execution_state:
+                  field: STATE
+              where:
+                - field: STATE
+                  type: IN
+                  values:
+                    - FAILED
+            """;
+
+        // the chart's own where must narrow the counts exactly as it narrows the table rows
+        DashboardController.ChartStateCounts counts = previewStateCounts(chartYaml, List.of(namespaceFilter));
+        assertThat(counts.counts()).containsOnly(Map.entry("FAILED", 1L));
+
+        PagedResults<?> rows = client.toBlocking().retrieve(
+            POST(DASHBOARD_PATH + "/charts/preview", new DashboardController.PreviewRequest(chartYaml, ChartFiltersOverrides.builder().filters(List.of(namespaceFilter)).build())),
+            PagedResults.class
+        );
+        assertThat(rows.getTotal()).isEqualTo(counts.counts().values().stream().mapToLong(Long::longValue).sum());
+    }
+
+    @Test
+    void shouldCountNothingWhenPreviewingChartWithoutMatchingExecutions() {
+        var namespaceFilter = QueryFilter.builder().field(QueryFilter.Field.NAMESPACE).operation(Op.EQUALS).value(TestsUtils.randomNamespace()).build();
+
+        assertThat(previewStateCounts(EXECUTIONS_CHART_YAML, List.of(namespaceFilter)).counts()).isEmpty();
+    }
+
+    @Test
+    void shouldTreatMissingGlobalFilterAsNoFilterWhenCountingExecutionsByState() {
+        DashboardController.ChartStateCounts counts = client.toBlocking().retrieve(
+            POST(DASHBOARD_PATH + "/charts/state-counts", new DashboardController.PreviewRequest(EXECUTIONS_CHART_YAML, null)),
+            DashboardController.ChartStateCounts.class
+        );
+
+        assertThat(counts.counts()).isNotNull();
+    }
+
+    @Test
+    void shouldRejectStateCountsWhenChartIsOnLogsData() {
+        String chartYaml = """
+            id: table_logs_chart_id
+            type: io.kestra.plugin.core.dashboard.chart.Table
+            data:
+              type: io.kestra.plugin.core.dashboard.data.Logs
+              columns:
+                chart_message:
+                  field: MESSAGE
+            """;
+
+        HttpClientResponseException exception = Assertions.assertThrows(
+            HttpClientResponseException.class,
+            () -> previewStateCounts(chartYaml, List.of())
+        );
+
+        assertThat(exception.getStatus().getCode()).isEqualTo(422);
+        assertThat(exception.getMessage()).contains("Only a chart on Executions data can be counted by state");
+    }
+
+    @Test
+    void shouldRejectStateCountsWhenChartIsNotADataChart() {
+        String chartYaml = """
+            id: a_markdown_chart_id
+            type: io.kestra.plugin.core.dashboard.chart.Markdown
+            source:
+              type: Text
+              content: hello
+            """;
+
+        HttpClientResponseException exception = Assertions.assertThrows(
+            HttpClientResponseException.class,
+            () -> previewStateCounts(chartYaml, List.of())
+        );
+
+        assertThat(exception.getStatus().getCode()).isEqualTo(422);
+        assertThat(exception.getMessage()).contains("Only data charts can be counted by state");
+    }
+
+    private static final String EXECUTIONS_CHART_YAML = """
+        id: table_executions_chart_id
+        type: io.kestra.plugin.core.dashboard.chart.Table
+        data:
+          type: io.kestra.plugin.core.dashboard.data.Executions
+          columns:
+            execution_state:
+              field: STATE
+        """;
+
+    private String saveExecutionsByState(State.Type... states) {
+        String namespace = TestsUtils.randomNamespace();
+        for (State.Type state : states) {
+            executionRepository.save(
+                Execution.builder()
+                    .tenantId(MAIN_TENANT)
+                    .id(IdUtils.create())
+                    .namespace(namespace)
+                    .flowId("flow")
+                    .state(new State(state))
+                    .build()
+            );
+        }
+        return namespace;
+    }
+
+    private DashboardController.ChartStateCounts previewStateCounts(String chartYaml, List<QueryFilter> filters) {
+        return client.toBlocking().retrieve(
+            POST(DASHBOARD_PATH + "/charts/state-counts", new DashboardController.PreviewRequest(chartYaml, ChartFiltersOverrides.builder().filters(filters).build())),
+            DashboardController.ChartStateCounts.class
+        );
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldLinkExecutionsInChartDataButNotInTheExport() {
+        String namespace = saveExecutionsByState(State.Type.SUCCESS);
+        String chartYaml = """
+            id: executions_without_flow
+            type: io.kestra.plugin.core.dashboard.chart.Table
+            data:
+              type: io.kestra.plugin.core.dashboard.data.Executions
+              columns:
+                id:
+                  field: ID
+              where:
+                - field: NAMESPACE
+                  type: EQUAL_TO
+                  value: "%s"
+            """.formatted(namespace);
+        var previewRequest = new DashboardController.PreviewRequest(chartYaml, ChartFiltersOverrides.builder().filters(Collections.emptyList()).build());
+
+        PagedResults<Map<String, Object>> chartData = client.toBlocking().retrieve(POST(DASHBOARD_PATH + "/charts/preview", previewRequest), PagedResults.class);
+        assertThat(chartData.getResults()).singleElement()
+            .extracting(row -> row.get(ChartDataService.EXECUTION_LINK_KEY))
+            .isEqualTo(Map.of("namespace", namespace, "flowId", "flow"));
+
+        byte[] ion = client.toBlocking().retrieve(POST(DASHBOARD_PATH + "/charts/export?format=ION", previewRequest), Argument.of(byte[].class));
+        assertThat(new String(ion, StandardCharsets.UTF_8))
+            .contains(String.valueOf(chartData.getResults().getFirst().get("id")))
+            .doesNotContain(ChartDataService.EXECUTION_LINK_KEY);
     }
 
     @Test

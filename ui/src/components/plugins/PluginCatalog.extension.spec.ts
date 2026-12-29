@@ -6,11 +6,10 @@ import {i18nMount} from "../../../tests/unit/i18nMount"
 import {createPinia, setActivePinia} from "pinia"
 import KestraDesignSystem from "@kestra-io/design-system"
 import type {Plugin} from "../../utils/pluginUtils"
-import "../../utils/global"
 
 const {scoped, extra, reset} = await vi.hoisted(async () => {
-    const {ref} = await import("vue")
-    return {scoped: ref(false), extra: ref<string[]>([]), reset: vi.fn()}
+    const {ref: vueRef} = await import("vue")
+    return {scoped: vueRef(false), extra: vueRef<string[]>([]), reset: vi.fn()}
 })
 
 const names = (plugins: Plugin[]) => plugins.map(plugin => plugin.name).join(",")

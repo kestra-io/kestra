@@ -10,7 +10,6 @@ import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.executions.LoopExecutionEvent;
-import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.tasks.Task;
@@ -19,9 +18,9 @@ import io.kestra.core.runners.ExecutionDelay;
 import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.ExecutionService.ExecutionWithTaskRun;
+import io.kestra.core.services.FlowService;
 import io.kestra.plugin.core.flow.PausableTask;
 
-import io.kestra.executor.handler.LoopExecutionEventMessageHandler;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
@@ -45,6 +44,7 @@ public class ExecutionDelayProcessor {
     private final ExecutionDelayStateStore executionDelayStateStore;
     private final ExecutionStateStore executionStateStore;
     private final FlowMetaStoreInterface flowMetaStore;
+    private final FlowService flowService;
     private final ExecutionService executionService;
     private final ExecutorService executorService;
     private final MetricRegistry metricRegistry;
@@ -55,6 +55,7 @@ public class ExecutionDelayProcessor {
         ExecutionDelayStateStore executionDelayStateStore,
         ExecutionStateStore executionStateStore,
         FlowMetaStoreInterface flowMetaStore,
+        FlowService flowService,
         ExecutionService executionService,
         ExecutorService executorService,
         MetricRegistry metricRegistry,
@@ -62,6 +63,7 @@ public class ExecutionDelayProcessor {
         this.executionDelayStateStore = executionDelayStateStore;
         this.executionStateStore = executionStateStore;
         this.flowMetaStore = flowMetaStore;
+        this.flowService = flowService;
         this.executionService = executionService;
         this.executorService = executorService;
         this.metricRegistry = metricRegistry;
@@ -181,13 +183,22 @@ public class ExecutionDelayProcessor {
                         && execution.getState().getCurrent() != State.Type.KILLING
                 ) {
                     FlowWithSource flow = flowMetaStore.findByExecutionForRuntime(execution).orElseThrow(() -> new FlowNotFoundException(execution));
+                    if (
+                        !flowService.isLive(execution.getTenantId(), execution.getNamespace(), execution.getFlowId())
+                            || flowService.isDisabled(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.empty())
+                    ) {
+                        // the execution was marked RETRIED in anticipation of its replacement, so anything else means it was changed since
+                        return State.Type.RETRIED == execution.getState().getCurrent() ? executorService.failRetriedExecution(executor, flow) : null;
+                    }
+
                     Execution newExecution = executionService.replay(executor.getExecution(), flow, null, null, Optional.empty());
                     executor = executor.withExecution(newExecution, "retryFailedFlow");
                 }
-                // Handle WaitFor — skip if the execution is over (killed while it waited): it must never be revived
+                // Handle WaitFor: skip if the execution is over (killed while it waited), it must never be revived, or if a restart dropped the task run
                 else if (
                     executionDelay.getDelayType().equals(ExecutionDelay.DelayType.CONTINUE_FLOWABLE)
                         && !execution.getState().isTerminated()
+                        && execution.findTaskRunByTaskRunIdIfPresent(executionDelay.getTaskRunId()).isPresent()
                 ) {
                     Execution newExecution = executionService.retryWaitFor(executor.getExecution(), executionDelay.getTaskRunId());
                     executor = executor.withExecution(newExecution, "continueLoop");

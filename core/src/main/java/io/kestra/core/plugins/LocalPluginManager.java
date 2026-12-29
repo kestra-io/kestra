@@ -210,7 +210,12 @@ public class LocalPluginManager implements PluginManager {
     }
 
     private Path getLocalPluginPath(final Path localRepositoryPath, final PluginArtifact artifact) {
-        return localRepositoryPath.resolve(artifact.toFileName());
+        Path repositoryPath = localRepositoryPath.toAbsolutePath().normalize();
+        Path pluginPath = repositoryPath.resolve(artifact.toFileName()).normalize();
+        if (!repositoryPath.equals(pluginPath.getParent())) {
+            throw new IllegalArgumentException("The plugin artifact '%s' does not resolve to a file name inside the local plugin repository.".formatted(artifact));
+        }
+        return pluginPath;
     }
 
     /**

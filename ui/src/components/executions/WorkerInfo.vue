@@ -1,10 +1,11 @@
 <template>
-    <component :is="component" :icon="Server" @click="visible = !visible">
+    <component :is="component" data-test="worker-info-item" :icon="Server" @click="visible = !visible">
         <span v-if="labeled || component !== 'KsButton'">
             {{ label ?? $t("worker information") }}
         </span>
 
         <KsDialog
+            data-test="worker-info-dialog"
             v-if="visible"
             v-model="visible"
             :id="uuid"
@@ -27,7 +28,7 @@
             </template>
 
             <template #footer>
-                <KsButton @click="visible = false">
+                <KsButton data-test="worker-info-close" @click="visible = false">
                     {{ $t("close") }}
                 </KsButton>
             </template>

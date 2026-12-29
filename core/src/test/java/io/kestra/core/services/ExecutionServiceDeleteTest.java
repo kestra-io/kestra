@@ -1,5 +1,6 @@
 package io.kestra.core.services;
 
+import java.util.List;
 import java.util.Optional;
 
 import io.kestra.core.repositories.CheckpointRepositoryInterface;
@@ -20,6 +21,7 @@ import io.kestra.core.repositories.LogDataStoreInterface;
 import io.kestra.core.repositories.MetricRepositoryInterface;
 import io.kestra.core.runners.ApprovalRequestHandler;
 import io.kestra.core.runners.FlowInputOutput;
+import io.kestra.core.runners.LogEntryEmitter;
 import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import io.kestra.core.scheduler.events.TriggerEvent;
@@ -41,6 +43,7 @@ import static org.mockito.Mockito.verify;
 class ExecutionServiceDeleteTest {
 
     private TriggerEventQueue triggerEventQueue;
+    private ExecutionDataPurger executionDataPurger;
     private LogDataStoreInterface logRepository;
     private ExecutionService executionService;
 
@@ -48,6 +51,7 @@ class ExecutionServiceDeleteTest {
     @SuppressWarnings("unchecked")
     void setUp() {
         triggerEventQueue = mock(TriggerEventQueue.class);
+        executionDataPurger = mock(ExecutionDataPurger.class);
         logRepository = mock(LogDataStoreInterface.class);
         executionService = new ExecutionService(
             mock(StorageInterface.class),
@@ -70,7 +74,9 @@ class ExecutionServiceDeleteTest {
             mock(AsyncOperationWaiter.class),
             mock(AsyncOperationsConfiguration.class),
             triggerEventQueue,
-            Optional.empty()
+            mock(LogEntryEmitter.class),
+            Optional.empty(),
+            List.of(executionDataPurger)
         );
     }
 
@@ -84,6 +90,18 @@ class ExecutionServiceDeleteTest {
             .state(new State())
             .build()
             .withState(state);
+    }
+
+    @Test
+    void shouldPurgeExecutionDataWhenDeletingExecution() throws Exception {
+        // Given
+        Execution execution = execution(State.Type.SUCCESS, Schedule.class.getName());
+
+        // When
+        executionService.delete(execution, false, false, false);
+
+        // Then
+        verify(executionDataPurger).purge(List.of(execution));
     }
 
     @Test

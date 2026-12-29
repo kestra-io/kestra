@@ -2,6 +2,7 @@
     <Navbar :title="routeInfo.title">
         <template #actions>
             <Action
+                data-test="namespaces-create"
                 v-if="!isOSS && canCreate"
                 :label="$t('create')"
                 :to="{name: 'namespaces/create', params: {tab: 'edit'}}"
@@ -24,8 +25,8 @@
             }"
         />
 
-        <KsCol v-if="namespaces.length === 0" class="namespaces empty-state">
-            <span>{{ $t("no_namespaces") }}</span>
+        <KsCol v-if="loaded && namespaces.length === 0" class="namespaces empty-state">
+            <span>{{ $t(hasUserFilters ? "no_namespaces" : "no_namespaces_yet") }}</span>
         </KsCol>
 
         <KsCol
@@ -41,6 +42,7 @@
             >
                 <template #default="{data}">
                     <router-link
+                        data-test="namespaces-system-namespace-link"
                         :to="{
                             name: `namespaces/update/${data.system ? 'blueprints' : 'overview'}`,
                             params: {
@@ -59,7 +61,7 @@
                                 {{ $t("system_namespace") }}
                             </span>
                         </div>
-                        <KsButton size="small">
+                        <KsButton data-test="namespaces-text-search" size="small" tabindex="-1" aria-hidden="true">
                             <TextSearch />
                         </KsButton>
                     </router-link>
@@ -125,8 +127,11 @@
     })
 
     const namespaces = ref([]) as Ref<Namespace[]>
+    const loaded = ref(false)
+    const hasUserFilters = computed(() => Object.keys(route.query).some((key) => key.startsWith("filters[")))
     const loadData = async () => {
         namespaces.value = await useNamespaces(1000, {filters: routeQueryToQueryFilters(route.query)}).all()
+        loaded.value = true
     }
 
     watch(
@@ -241,20 +246,17 @@
         background-color: var(--ks-bg-surface);
     }
 
-    & :deep(.kel-tree-node__content) {
-        height: 2.25rem;
-        overflow: hidden;
-        background: transparent;
-        border-radius: var(--kel-border-radius-round);
+    & .namespace-tree {
+        --ks-tree-node-height: 2.25rem;
+        --ks-tree-node-radius: var(--kel-border-radius-round);
+        --ks-tree-node-hover-bg: var(--ks-bg-base);
+        --ks-tree-node-focus-bg: transparent;
+        --ks-tree-node-overflow: hidden;
+    }
 
-        &:hover {
-            background: var(--ks-bg-base);
-        }
-
-        .icon {
-            margin-inline-end: var(--ks-spacing-2);
-            color: var(--ks-text-link);
-        }
+    .icon {
+        margin-inline-end: var(--ks-spacing-2);
+        color: var(--ks-text-link);
     }
 
     .node {

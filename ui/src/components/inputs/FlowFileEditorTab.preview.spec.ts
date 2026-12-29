@@ -47,7 +47,7 @@ vi.mock("../../stores/plugins", () => ({
 
 vi.mock("../../stores/productTour", () => ({useProductTourStore: () => ({isGuidedActive: false})}))
 vi.mock("../../stores/executions", () => ({
-    useExecutionsStore: () => ({triggerExecution: vi.fn(), execution: undefined}),
+    useExecutionsStore: () => ({triggerExecution: vi.fn(), execution: undefined, reusedTaskRunIdsOf: () => [], reusedTaskRunSourceOf: () => undefined}),
 }))
 vi.mock("../../stores/playground", () => ({
     usePlaygroundStore: () => ({enabled: false}),

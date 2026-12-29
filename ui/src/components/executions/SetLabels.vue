@@ -1,5 +1,6 @@
 <template>
     <KsPopover
+        data-test="set-labels-manage-labels-popover"
         v-model:visible="isOpen"
         :disabled="!enabled"
         trigger="click"
@@ -9,10 +10,9 @@
         :popperStyle="{padding: '0', overflow: 'hidden', borderRadius: '0.875rem', background: 'var(--ks-bg-elevated)', boxShadow: '0px 8px 24px 0px var(--ks-shadow-elevated)'}"
     >
         <template #reference>
-            <button class="set-labels-tag" :class="{'is-active': isOpen}" :disabled="!enabled">
-                <Plus />
+            <KsButton size="small" class="set-labels-tag" :icon="Plus" :disabled="!enabled" data-test="set-labels-manage-labels">
                 {{ $t("manage labels") }}
-            </button>
+            </KsButton>
         </template>
 
         <div class="set-labels">
@@ -25,7 +25,7 @@
                         <span class="set-labels-title">{{ $t("Set labels") }}</span>
                     </template>
                     <template #header-end>
-                        <KsIconButton :tooltip="$t('close')" placement="top" @click="isOpen = false">
+                        <KsIconButton data-test="set-labels-close" :tooltip="$t('close')" placement="top" @click="isOpen = false">
                             <Close />
                         </KsIconButton>
                     </template>
@@ -37,10 +37,10 @@
                     <template #id><code>{{ execution.id }}</code></template>
                 </i18n-t>
                 <div class="set-labels__actions">
-                    <KsButton @click="onCancel">
+                    <KsButton data-test="set-labels-cancel" @click="onCancel">
                         {{ $t("cancel") }}
                     </KsButton>
-                    <KsButton type="primary" :loading="isSaving" :disabled="hasInvalidLabels" @click="setLabels()">
+                    <KsButton data-test="set-labels" type="primary" :loading="isSaving" :disabled="hasInvalidLabels" @click="setLabels()">
                         {{ $t("save") }}
                     </KsButton>
                 </div>
@@ -58,7 +58,7 @@
 
     import LabelInput from "../labels/LabelInput.vue"
     import {filterValidLabels} from "./utils"
-    import {hasInvalidLabelKeys} from "../../utils/executionLabels"
+    import {hasInvalidLabelKeys, type ExecutionLabelInput} from "../../utils/executionLabels"
     import action from "../../models/action"
     import resource from "../../models/resource"
     import {useExecutionsStore} from "../../stores/executions"
@@ -91,7 +91,7 @@
     const authStore = useAuthStore()
 
     const isOpen = ref(false)
-    const executionLabels = ref<Label[]>([])
+    const executionLabels = ref<ExecutionLabelInput[]>([])
     const isSaving = ref(false)
 
     const hasInvalidLabels = computed(() => hasInvalidLabelKeys(executionLabels.value))
@@ -157,33 +157,8 @@
 
 <style scoped>
     .set-labels-tag {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--ks-spacing-1);
-        background: var(--ks-btn-secondary-bg-default);
-        padding: var(--ks-spacing-1) var(--ks-spacing-3);
-        border-radius: var(--ks-radius-sm);
-        color: var(--ks-text-link);
-        font-size: var(--ks-font-size-sm);
-        border: 1px solid var(--ks-btn-secondary-border-default);
-        cursor: pointer;
-        white-space: nowrap;
-        font-family: inherit;
         flex-shrink: 0;
-
-        &:hover:not(:disabled) {
-            background: var(--ks-btn-secondary-bg-hover);
-        }
-
-        &.is-active {
-            background: var(--ks-btn-secondary-bg-active);
-            border-color: var(--ks-btn-secondary-border-active);
-        }
-
-        &:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
+        white-space: nowrap;
     }
 
     .set-labels-title {

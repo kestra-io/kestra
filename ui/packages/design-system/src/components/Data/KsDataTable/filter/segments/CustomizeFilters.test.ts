@@ -64,6 +64,24 @@ describe("CustomizeFilters", () => {
         wrapper.unmount()
     })
 
+    test("shouldLeaveHiddenKeysOutOfThePicker", () => {
+        const wrapper = i18nMount(CustomizeFilters, {
+            props: {
+                configuration: {
+                    keys: [
+                        ...configuration.keys,
+                        {key: "scope", label: "Scope", comparators: [Comparators.IN], valueType: "multi-select", hidden: true},
+                    ],
+                } as FilterConfiguration,
+                appliedFilters: [],
+            },
+        })
+
+        expect(visibleLabels(wrapper)).toEqual(["Namespace", "State", "Flow"])
+
+        wrapper.unmount()
+    })
+
     test("shouldFocusSearchWhenOpened", async () => {
         const wrapper = mountPanel()
         await new Promise((resolve) => setTimeout(resolve))

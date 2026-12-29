@@ -66,14 +66,16 @@ import KsNewBadge from "./components/Data/KsNewBadge.vue"
 import KsBreadcrumb from "./components/Navigation/KsBreadcrumb/KsBreadcrumb.vue"
 import KsDrillRow from "./components/Navigation/KsDrillRow/KsDrillRow.vue"
 import KsButton from "./components/Basic/KsButton/KsButton.vue"
-export type {KsButtonType} from "./components/Basic/KsButton/KsButton.vue"
+export type {KsButtonProps, KsButtonType} from "./components/Basic/KsButton/KsButton.vue"
 export type {KsTooltipProps} from "./components/Feedback/KsTooltip.vue"
+export type {NativeAttributes} from "./utils/nativeAttributes"
 import KsButtonGroup from "./components/Basic/KsButton/KsButtonGroup.vue"
 import KsCard from "./components/Data/KsCard.vue"
 import KsTopologyDetails from "./components/Data/KsTopologyDetails.vue"
 import KsDateAgo from "./components/Data/KsDateAgo.vue"
 import KsDataTable from "./components/Data/KsDataTable/KsDataTable.vue"
-export type {SortItem} from "./components/Data/KsDataTable/KsDataTable.vue"
+export type {SortItem, KsDataTableInstance} from "./components/Data/KsDataTable/KsDataTable.vue"
+export type {KsDataTableMobileColumns} from "./components/Data/KsDataTable/mobileColumns"
 import KsCascaderPanel from "./components/Form/KsCascaderPanel.vue"
 import KsChangeReview from "./components/Data/KsChangeReview.vue"
 export type {KsChangeReviewTone, KsChangeReviewSegment, KsChangeReviewTab} from "./components/Data/KsChangeReview.vue"
@@ -91,6 +93,9 @@ import KsColorPicker from "./components/Form/KsColorPicker.vue"
 import KsContainer from "./components/Basic/KsContainer/KsContainer.vue"
 import KsHeader from "./components/Basic/KsContainer/KsHeader.vue"
 import KsListingPage from "./components/Basic/KsContainer/KsListingPage.vue"
+import KsSettingsPage from "./components/Basic/KsContainer/KsSettingsPage.vue"
+import KsSettingsSection from "./components/Data/KsSettings/KsSettingsSection.vue"
+import KsSettingRow from "./components/Data/KsSettings/KsSettingRow.vue"
 import KsMain from "./components/Basic/KsContainer/KsMain.vue"
 import KsDatePicker from "./components/Form/KsDatePicker.vue"
 import KsDialog from "./components/Feedback/KsDialog.vue"
@@ -103,7 +108,7 @@ import type KsEditorSfc from "./components/Form/KsEditor.vue"
 const KsEditor = asyncComponent("KsEditor",
     () => import("./components/Form/KsEditor.vue"),
 ) as unknown as typeof KsEditorSfc
-export type {KsEditorSchemaType, KsEditorExposes, EditorOptions, KsEditorOptions} from "./utils/editorTypes"
+export type {KsEditorSchemaType, KsEditorExposes, EditorOptions, KsEditorOptions, KsEditorRunGlyph, KsEditorRunLines} from "./utils/editorTypes"
 export {TASK_ICON_INJECTION_KEY, useTaskIcon} from "./composables/taskIcon"
 export type {TaskIconProps, PluginIconData, PluginIconMap} from "./composables/taskIcon"
 export {findDuplicateTaskIds} from "./utils/yamlValidation"
@@ -233,7 +238,7 @@ export {Comparators} from "./components/Data/KsDataTable/filter/utils/filterType
 export {ALL_TIME_RANGE} from "./components/Data/KsDataTable/filter/utils/constants"
 export {normalizeRelativeDate} from "./components/Data/KsDataTable/filter/utils/relativeDates"
 export type {InputInstance, FormItemRule, FormRules, FormInstance, CascaderOption, CascaderProps} from "element-plus"
-export {TooltipType, ChartRenderer, ChartFeature, categoryLabel} from "./utils/chart"
+export {TooltipType, ChartRenderer, ChartFeature} from "./utils/chart"
 export {designSystemLocale, setDesignSystemLocale, registerDesignSystemI18n} from "./i18n"
 
 let i18nRegistration: Promise<void> = Promise.resolve()
@@ -364,6 +369,9 @@ const components: Record<string, Component> = {
     KsContainer,
     KsHeader,
     KsListingPage,
+    KsSettingsPage,
+    KsSettingsSection,
+    KsSettingRow,
     KsMain,
     KsDatePicker,
     KsDialog,
@@ -478,6 +486,9 @@ export {
     KsContainer,
     KsHeader,
     KsListingPage,
+    KsSettingsPage,
+    KsSettingsSection,
+    KsSettingRow,
     KsMain,
     KsDatePicker,
     KsDialog,
@@ -627,12 +638,18 @@ declare module "vue" {
         KsContainer: typeof KsContainer
         KsHeader: typeof KsHeader
         KsListingPage: typeof KsListingPage
+        KsSettingsPage: typeof KsSettingsPage
+        KsSettingsSection: typeof KsSettingsSection
+        KsSettingRow: typeof KsSettingRow
         KsMain: typeof KsMain
         KsDatePicker: typeof KsDatePicker
+        KsDescriptions: typeof KsDescriptions
+        KsDescriptionsItem: typeof KsDescriptionsItem
         KsDialog: typeof KsDialog
         KsDivider: typeof KsDivider
         KsDrawer: typeof KsDrawer
         KsDurationPicker: typeof KsDurationPicker
+        KsEditor: typeof KsEditor
         KsDropdown: typeof KsDropdown
         KsDropdownItem: typeof KsDropdownItem
         KsDropdownMenu: typeof KsDropdownMenu

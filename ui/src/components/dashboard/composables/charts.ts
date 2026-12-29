@@ -1,9 +1,30 @@
 import {ref} from "vue"
 
-import {cssVar, dateUtils, dayjs, type Dayjs} from "@kestra-io/design-system"
+import {cssVar, dateUtils, dayjs, stringUtils, type Dayjs} from "@kestra-io/design-system"
 import {getSchemeValue} from "../../../utils/scheme"
-import {DateGrouping} from "../../../utils/utils"
-import type {ColorByValue} from "../types"
+import {DateGrouping, getLanguageTag} from "../../../utils/utils"
+import type {ColorByValue, Column} from "../types"
+
+type NumberFormatOptionsWithRounding = Intl.NumberFormatOptions & {roundingPriority?: "morePrecision"}
+
+const numberFormats = new Map<string, Intl.NumberFormat>()
+
+/** Rounds to 2 decimals, or to 2 significant digits for a tiny value, so that a non-zero value never shows as 0. */
+export function formatNumber(value: number): string {
+    const language = getLanguageTag()
+    let format = numberFormats.get(language)
+    if (!format) {
+        const options: NumberFormatOptionsWithRounding = {
+            maximumFractionDigits: 2,
+            maximumSignificantDigits: 2,
+            roundingPriority: "morePrecision",
+            useGrouping: true,
+        }
+        format = new Intl.NumberFormat(language, options)
+        numberFormats.set(language, format)
+    }
+    return format.format(value)
+}
 
 export interface RankedStackedBars {
     categories: string[]
@@ -232,12 +253,26 @@ export function byCategoryRank(colorByValues?: ColorByValue[]): (a: string, b: s
     return (a, b) => rank(a) - rank(b)
 }
 
-/** The configured label of a value, replacing each part of a stacked value on its own, or undefined when none is configured. */
-export function categoryDisplayName(value: string, colorByValues?: ColorByValue[]): string | undefined {
-    const labelOf = (key: string) => colorByValues?.find((entry) => String(entry.value) === key)?.label
+const ENUM_FIELDS = new Set(["STATE", "LEVEL", "KIND", "SCOPE"])
+
+const CLASS_NAME_PATTERN = /\.[A-Z][^.]*$/
+
+function columnValueLabel(value: string, column?: Column): string | undefined {
+    if (column?.field && ENUM_FIELDS.has(column.field)) {
+        return stringUtils.enumLabel(value)
+    }
+    if (column?.field === "TYPE" && CLASS_NAME_PATTERN.test(value)) {
+        return stringUtils.afterLastDot(value)
+    }
+    return undefined
+}
+
+export function categoryDisplayName(value: string, colorByValues?: ColorByValue[], columns: (Column | undefined)[] = []): string | undefined {
+    const configured = (key: string) => colorByValues?.find((entry) => String(entry.value) === key)?.label
     const parts = value.split(", ")
-    return labelOf(value) ?? (parts.some((part) => labelOf(part) !== undefined)
-        ? parts.map((part) => labelOf(part) ?? part).join(", ")
+    const labels = parts.map((part, index) => configured(part) ?? columnValueLabel(part, parts.length === columns.length ? columns[index] : undefined))
+    return configured(value) ?? (labels.some((label) => label !== undefined)
+        ? parts.map((part, index) => labels[index] ?? part).join(", ")
         : undefined)
 }
 

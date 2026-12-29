@@ -24,13 +24,21 @@ function replaceLinkTags(message: string, render: (link: LinkTag) => string): st
 }
 
 /**
- * Converts [[link execution="..." flowId="..." namespace="..."]] patterns
- * in a message string into <router-md> tags for later DOM linkification.
+ * Applies `replace` to the text between the tags of sanitized HTML and leaves the tags as they are,
+ * since markup inserted in an attribute value would undo the sanitization.
  */
-export function processLinkTags(message: string): string {
-    return replaceLinkTags(message, ({execution, flowId, namespace}) =>
+export function replaceInText(html: string, replace: (text: string) => string): string {
+    return html.replace(/<[^>]*>|[^<]+/g, (token) => token.startsWith("<") ? token : replace(token))
+}
+
+/**
+ * Converts [[link execution="..." flowId="..." namespace="..."]] patterns in the text
+ * of sanitized HTML into <router-md> tags for later DOM linkification.
+ */
+export function processLinkTags(html: string): string {
+    return replaceInText(html, (text) => replaceLinkTags(text, ({execution, flowId, namespace}) =>
         `<router-md execution="${execution}" flowId="${flowId}" namespace="${namespace}"></router-md>`,
-    )
+    ))
 }
 
 export function linkTagsAsText(message: string): string {
@@ -78,10 +86,10 @@ export default function linkify(element?: HTMLElement, router?: Router) {
     const flowUrl = router.resolve(flowRoute)
 
     // we create the anchor nodes
-    const anchorNodeExection = document.createElement("a")
-    anchorNodeExection.href = executionUrl.href
-    anchorNodeExection.textContent = execution
-    anchorNodeExection.onclick = (event: MouseEvent) => {
+    const anchorNodeExecution = document.createElement("a")
+    anchorNodeExecution.href = executionUrl.href
+    anchorNodeExecution.textContent = execution
+    anchorNodeExecution.onclick = (event: MouseEvent) => {
         gotoRoute(event, executionRoute, router)
     }
 
@@ -93,8 +101,8 @@ export default function linkify(element?: HTMLElement, router?: Router) {
     }
 
     // finally we rebuild the router-md component with the new links
-    link.replaceWith(anchorNodeExection)
-    anchorNodeExection.after(anchorNodeFlow)
-    anchorNodeExection.after(document.createTextNode(" for flow "))
+    link.replaceWith(anchorNodeExecution)
+    anchorNodeExecution.after(anchorNodeFlow)
+    anchorNodeExecution.after(document.createTextNode(" for flow "))
   })
 }

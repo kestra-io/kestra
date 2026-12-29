@@ -1,5 +1,6 @@
 <template>
     <KsEntityLink
+        data-test="namespace-namespaces-update-entity-link"
         v-if="props.field"
         entity="namespace"
         :value="props.field"

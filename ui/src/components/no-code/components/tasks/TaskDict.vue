@@ -1,5 +1,6 @@
 <template>
     <KsAlert
+        data-test="task-dict-duplicate-pair-alert"
         v-if="duplicatedKeys?.length"
         :title="$t('duplicate-pair', {label: $t('key'), key: duplicatedKeys[0]})"
         type="error"
@@ -11,7 +12,7 @@
             <Wrapper v-for="(item, index) in currentValue" :key="rowKey(item)" class="item-wrapper">
                 <template #tasks>
                     <InputText
-                        :ref="el => { if (el) keyInputRefs[index] = el }"
+                        :ref="el => { if (el) keyInputRefs[index] = el as InstanceType<typeof InputText> }"
                         :modelValue="item[0]"
                         @update:model-value="onKey(index, $event)"
                         noMargin
@@ -25,15 +26,15 @@
                         :modelValue="item[1]"
                         @update:model-value="onValueChange(index, $event)"
                         :root="getKey(item[0])"
-                        :schema="schema.additionalProperties"
+                        :schema="valueSchema"
                         :required="isRequired(item[0])"
                         :disabled
                         merge
                     />
                     <div class="delete-container">
-                        <button @click="removeItem(index)" class="remove-entry">
+                        <KsButton link size="small" class="remove-entry" @click="removeItem(index)" data-test="task-dict-remove-item">
                             {{ te(`no_code.remove.${root}`) ? $t(`no_code.remove.${root}`) : $t('no_code.remove.default') }} <Delete />
-                        </button>
+                        </KsButton>
                     </div>
                 </template>
             </Wrapper>
@@ -42,7 +43,7 @@
             <KsRow v-for="(item, index) in currentValue" :key="rowKey(item)" :gutter="10" class="dict-row" style="align-items: center;" :data-testid="`task-dict-item-${item[0]}-${index}`">
                 <KsCol :span="6">
                     <InputText
-                        :ref="el => { if (el) keyInputRefs[index] = el }"
+                        :ref="el => { if (el) keyInputRefs[index] = el as InstanceType<typeof InputText> }"
                         :modelValue="item[0]"
                         @update:model-value="onKey(index, $event)"
                         noMargin
@@ -56,13 +57,11 @@
                         :modelValue="item[1]"
                         @update:model-value="onValueChange(index, $event)"
                         :root="getKey(item[0])"
-                        :schema="schema.additionalProperties"
-                        :required="isRequired(item[0])"
                         :disabled
                     />
                 </KsCol>
                 <KsCol :span="2" class="delete">
-                    <Delete @click="removeItem(index)" />
+                    <Delete data-test="task-dict-remove-item" @click="removeItem(index)" />
                 </KsCol>
             </KsRow>
         </template>
@@ -81,6 +80,7 @@
     import Add from "../Add.vue"
     import Wrapper from "./Wrapper.vue"
     import {useBlockComponent} from "./useBlockComponent"
+    import type {Schema} from "./getTaskComponent"
 
     const {te} = useI18n()
 
@@ -89,8 +89,8 @@
     })
 
     const props = withDefaults(defineProps<{
-        modelValue?: Record<string, any>;
-        schema?: any;
+        modelValue?: Record<string, unknown> | null;
+        schema?: Schema;
         root?: string;
         disabled?: boolean;
     }>(), {
@@ -105,15 +105,21 @@
     const addTargetName = computed(() =>
         props.root?.split(".").pop()?.replace(/\[\d+\]$/, "") || undefined)
 
-    const componentType = computed(() => {
-        return props.schema?.additionalProperties ? getBlockComponent.value(
-            props.schema.additionalProperties,
-            props.root,
-        ) : undefined
+    // A secret dict masks each value instead of turning the whole map into one masked field.
+    const valueSchema = computed<Schema | undefined>(() => {
+        const additionalProperties = props.schema?.additionalProperties
+        const base = additionalProperties === true ? {} : additionalProperties || undefined
+        if (props.schema?.$secret === true) {
+            return {...(base ?? {type: "string"}), $secret: true}
+        }
+        return base
     })
 
-    const currentValue = ref<[string, any][]>([])
-    const keyInputRefs: Record<number, any> = {}
+    const componentType = computed(() =>
+        valueSchema.value ? getBlockComponent.value(valueSchema.value, props.root) : undefined)
+
+    const currentValue = ref<[string, unknown][]>([])
+    const keyInputRefs: Record<number, InstanceType<typeof InputText>> = {}
 
     const localEdit = ref(false)
 
@@ -155,7 +161,9 @@
     // A debounced update still pending when the panel closes would be dropped, losing the user's last edit
     onBeforeUnmount(() => emitUpdate.flush())
 
-    const emit = defineEmits(["update:modelValue"])
+    const emit = defineEmits<{
+        "update:modelValue": [value: Record<string, unknown>];
+    }>()
 
     function getKey(key: string) {
         if (!props.root) return key
@@ -171,7 +179,7 @@
         emitUpdate()
     }
 
-    function onValueChange(key: number, val: any) {
+    function onValueChange(key: number, val: unknown) {
         currentValue.value[key][1] = val
         emitUpdate()
     }
@@ -205,22 +213,6 @@
     align-items: center;
     margin-left: 1rem;
     justify-content: end;
-}
-
-.remove-entry{
-    color: var(--ks-text-secondary);
-    background-color: var(--ks-btn-secondary-bg-default);
-    border: none;
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    opacity: 0.7;
-    padding: 0;
-    height: .75rem;
-    &:hover {
-        color: var(--ks-text-secondary);
-        opacity: 1;
-    }
 }
 
 .item-wrapper {

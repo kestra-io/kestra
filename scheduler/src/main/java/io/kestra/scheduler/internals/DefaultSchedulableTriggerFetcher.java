@@ -94,6 +94,7 @@ public class DefaultSchedulableTriggerFetcher implements SchedulableTriggerFetch
                 final FlowWithSource rawFlow = maybeFlowTrigger.get();
 
                 final boolean disabledInDefinition = isDisabledInDefinition(rawFlow, triggerState.getTriggerId());
+                final boolean reEnabledInDefinition = triggerState.isSourceDisabled() && !disabledInDefinition;
 
                 // The mirror is only refreshed by a trigger event, so correct it here: it is what the search
                 // filter and the API report, and a state written before it existed carries the wrong value.
@@ -131,6 +132,11 @@ public class DefaultSchedulableTriggerFetcher implements SchedulableTriggerFetch
                 // non-draft revision), so no draft check is needed here — a draft never reaches this point.
                 if (flow.isDisabled() || maybeTrigger.isEmpty() || maybeTrigger.get().isDisabled()) {
                     // Skip processing this trigger to avoid acting on stale or invalid trigger.
+                    // No event tells the scheduler that a flow is enabled again, so remember the skip:
+                    // the schedules missed meanwhile are recovered once the trigger is seen enabled.
+                    if (maybeTrigger.isPresent() && !triggerState.isSuspended()) {
+                        triggerState = triggerStateStore.save(triggerState.suspended(clock, true));
+                    }
                     clearBlock(clock, triggerState);
                     return null;
                 }
@@ -141,6 +147,20 @@ public class DefaultSchedulableTriggerFetcher implements SchedulableTriggerFetch
                 ConditionContext conditionContext = ConditionContext.builder().flow(flow).runContext(runContext).build();
 
                 try {
+                    // The trigger or its flow is enabled again: the stored date still predates every schedule
+                    // missed while it was off, whether or not the trigger event was processed yet.
+                    if (reEnabledInDefinition || triggerState.isSuspended()) {
+                        TriggerState resumed = triggerState.suspended(clock, false);
+                        if (trigger instanceof Schedulable) {
+                            resumed = TriggerResumer.resume(clock, new TriggerEvaluationContext(flow, trigger, resumed, conditionContext));
+                        }
+                        resumed = triggerStateStore.save(resumed);
+                        if (resumed.getNextEvaluationDate() != null && resumed.getNextEvaluationDate().isAfter(now.toInstant())) {
+                            return null;
+                        }
+                        triggerState = resumed;
+                    }
+
                     if (triggerState.getBlockedBy() != null) {
                         TriggerState unblocked = unblock(clock, flow, triggerState, trigger, conditionContext);
                         if (unblocked.getNextEvaluationDate() != null && unblocked.getNextEvaluationDate().isAfter(now.toInstant())) {

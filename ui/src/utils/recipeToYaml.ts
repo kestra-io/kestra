@@ -16,11 +16,11 @@ export const DEFAULT_EMAIL_TO = "team@your-domain.com"
 
 export interface RecipeState {
     triggerType: TriggerType
-    watchNamespace: string
+    watchNamespace: string | undefined
     includeSub: boolean
     states: string[]
     cron: string
-    timezone: string
+    timezone: string | undefined
     webhookKey: string
     otherTriggerType: string
     notify: {
@@ -57,23 +57,17 @@ export const NOTIFY_TASK_CONFIGS: Record<Exclude<NotifyChannel, "custom">, Notif
 }
 
 function buildExecutionTrigger(state: RecipeState): object[] {
-    const conditions: object[] = []
-    if (state.watchNamespace) {
-        conditions.push({
-            type: "io.kestra.plugin.core.condition.ExecutionNamespace",
-            namespace: state.watchNamespace,
-            prefix: state.includeSub,
-        })
-    }
-
     const trigger: Record<string, unknown> = {
         id: "on_flow_state",
         type: "io.kestra.plugin.core.trigger.Flow",
         states: state.states.length > 0 ? state.states : DEFAULT_STATES,
     }
 
-    if (conditions.length > 0) {
-        trigger.conditions = conditions
+    if (state.watchNamespace) {
+        const ns = state.watchNamespace
+        trigger.when = state.includeSub
+            ? `{{ flow.namespace == '${ns}' or flow.namespace | startsWith('${ns}.') }}`
+            : `{{ flow.namespace == '${ns}' }}`
     }
 
     return [trigger]

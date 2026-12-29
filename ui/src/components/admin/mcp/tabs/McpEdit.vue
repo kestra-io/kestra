@@ -1,20 +1,37 @@
 <template>
     <div class="mcp-edit">
+        <KsAlert
+            data-test="mcp-edit-mcp-server-load-failed-alert"
+            v-if="!serverReady && mcpStore.loadFailed"
+            type="error"
+            :closable="false"
+        >
+            {{ $t("mcp.server_load_failed") }}
+        </KsAlert>
+        <KsSkeleton
+            v-else-if="!serverReady"
+            animated
+            :rows="6"
+        />
         <KsForm
+            v-else
             ref="formRef"
             :model="form"
             labelPosition="top"
             @submit.prevent="save"
         >
             <KsFormItem
+                data-test="mcp-edit-id-field"
                 :label="$t('mcp.server_id')"
                 prop="id"
                 required
                 labelPosition="left"
-                class="id-row"
+                class="field"
+                inline
                 :rules="idRules"
             >
                 <KsInput
+                    data-test="mcp-edit-id-input"
                     v-model="form.id"
                     :placeholder="$t('mcp.id_placeholder')"
                     :disabled="idDisabled"
@@ -29,21 +46,27 @@
                 </KsInput>
             </KsFormItem>
 
-            <KsFormItem :label="$t('description')">
+            <KsFormItem data-test="mcp-edit-description-field" class="field" :label="$t('description')">
                 <KsInput
+                    data-test="mcp-edit-description-input"
                     v-model="form.description"
                     type="textarea"
                     :rows="2"
+                    resize="none"
+                    thinScrollbar
                     :placeholder="$t('description')"
                     :disabled="readOnly"
                 />
             </KsFormItem>
 
-            <KsFormItem :label="$t('mcp.instructions')">
+            <KsFormItem data-test="mcp-edit-mcp-instructions-field" class="field" :label="$t('mcp.instructions')">
                 <KsInput
+                    data-test="mcp-edit-instructions-input"
                     v-model="form.instructions"
                     type="textarea"
                     :rows="3"
+                    resize="none"
+                    thinScrollbar
                     :placeholder="$t('mcp.instructions')"
                     class="mono"
                     :disabled="readOnly"
@@ -51,17 +74,21 @@
             </KsFormItem>
 
             <KsFormItem
+                data-test="mcp-edit-mcp-private-server-field"
                 :label="$t('mcp.private_server')"
                 labelPosition="left"
-                class="spread-row"
+                class="field spread-row"
+                inline
             >
                 <KsSwitch
+                    data-test="mcp-edit-private-server-switch"
                     v-model="privateServer"
                     :disabled="readOnly"
                 />
             </KsFormItem>
 
             <KsAlert
+                data-test="mcp-edit-mcp-public-hint-alert"
                 v-if="!isPrivate"
                 type="warning"
                 :closable="false"
@@ -70,8 +97,9 @@
                 {{ $t("mcp.public_hint") }}
             </KsAlert>
 
-            <KsFormItem v-if="isPrivate">
+            <KsFormItem data-test="mcp-edit-field" v-if="isPrivate" class="field">
                 <KsRadioCardGroup
+                    data-test="mcp-edit-auth-type-radio-card-group"
                     v-model="form.authType"
                     :options="authOptions"
                     :ariaLabel="$t('mcp.auth_type')"
@@ -79,12 +107,15 @@
             </KsFormItem>
 
             <KsFormItem
+                data-test="mcp-edit-oauth-provider-field"
                 v-if="isOAuth"
+                class="field"
                 :label="$t('mcp.oauth_provider')"
                 prop="oauthProvider"
                 :rules="oauthProviderRules"
             >
                 <KsSelect
+                    data-test="mcp-edit-oauth-provider-select"
                     v-model="form.oauthProvider"
                     :placeholder="$t('mcp.oauth_provider_placeholder')"
                     :disabled="readOnly"
@@ -100,10 +131,13 @@
             </KsFormItem>
 
             <KsFormItem
+                data-test="mcp-edit-mcp-scopes-supported-field"
                 v-if="isOAuth"
+                class="field"
                 :label="$t('mcp.scopes_supported')"
             >
                 <KsSelect
+                    data-test="mcp-edit-oauth-scopes-supported-select"
                     v-model="form.oauthScopesSupported"
                     multiple
                     filterable
@@ -119,11 +153,14 @@
             </KsFormItem>
 
             <KsFormItem
+                data-test="mcp-edit-enabled-field"
                 :label="$t('enabled')"
                 labelPosition="left"
-                class="spread-row"
+                class="field spread-row"
+                inline
             >
                 <KsSwitch
+                    data-test="mcp-edit-enabled-switch"
                     v-model="enabled"
                     :disabled="readOnly"
                 />
@@ -133,10 +170,11 @@
                 v-if="canSave"
                 class="form-actions"
             >
-                <KsButton @click="cancel">
+                <KsButton data-test="mcp-edit-cancel" @click="cancel">
                     {{ $t("cancel") }}
                 </KsButton>
                 <KsButton
+                    data-test="mcp-edit-save"
                     type="primary"
                     :disabled="submitting"
                     @click="save"
@@ -149,7 +187,7 @@
 </template>
 
 <script lang="ts" setup>
-    import {computed, onMounted, ref, watch} from "vue"
+    import {computed, onBeforeUnmount, onMounted, ref, watch} from "vue"
     import {useI18n} from "vue-i18n"
     import {useRoute, useRouter} from "vue-router"
 
@@ -159,6 +197,7 @@
     import {useAuthStore} from "override/stores/auth"
 
     import {useToast} from "../../../../utils/toast"
+    import {useUnsavedChangesStore} from "../../../../stores/unsavedChanges"
 
     import Lock from "vue-material-design-icons/Lock.vue"
     import LockOutline from "vue-material-design-icons/LockOutline.vue"
@@ -201,6 +240,17 @@
 
     const formRef = ref<FormInstance>()
     const form = ref<McpForm>(defaultForm())
+    const savedForm = ref(JSON.stringify(form.value))
+    const unsavedChangesStore = useUnsavedChangesStore()
+    const markSaved = () => savedForm.value = JSON.stringify(form.value)
+
+    watch(() => JSON.stringify(form.value) !== savedForm.value, (dirty) => {
+        unsavedChangesStore.unsavedChange = dirty
+    })
+
+    onBeforeUnmount(() => {
+        unsavedChangesStore.unsavedChange = false
+    })
     const submitting = ref(false)
 
     const isOss = computed(() => miscStore.configs?.edition === "OSS")
@@ -208,6 +258,7 @@
     const noOauthProviders = computed(() => oauthProviders.value.length === 0)
 
     const isUpdate = computed(() => !!route.params.id)
+    const serverReady = computed(() => !isUpdate.value || mcpStore.server?.id === route.params.id)
     const isPrivate = computed(() => form.value.serverType === "PRIVATE")
     const isOAuth = computed(() => isPrivate.value && form.value.authType === "OAUTH")
 
@@ -298,7 +349,7 @@
     }
 
     const save = async (): Promise<void> => {
-        if (readOnly.value || !formRef.value || submitting.value) {
+        if (!serverReady.value || readOnly.value || !formRef.value || submitting.value) {
             return
         }
 
@@ -311,9 +362,11 @@
             try {
                 if (isUpdate.value) {
                     await mcpStore.update(form.value.id, buildPayload())
+                    markSaved()
                     toast.saved(form.value.id)
                 } else {
                     const created = await mcpStore.create(buildPayload())
+                    markSaved()
                     toast.saved(created.id)
                     router.push({
                         name: "admin/mcp-servers/update",
@@ -329,12 +382,13 @@
     }
 
     const cancel = (): void => {
+        markSaved()
         router.push(listRoute.value)
     }
 
     onMounted(() => {
         if (!authStore.auths) {
-            authStore.loadAuths({})
+            authStore.loadAuths()
         }
     })
 
@@ -352,8 +406,10 @@
                     oauthScopesSupported: server.oauthScopesSupported ?? [],
                     disabled: server.disabled,
                 }
+                markSaved()
             } else if (!isUpdate.value) {
                 form.value = defaultForm()
+                markSaved()
             }
         },
         {immediate: true},
@@ -362,6 +418,7 @@
 
 <style scoped>
     .mcp-edit {
+        --ks-form-item-label-font-weight: var(--ks-font-weight-semibold);
         max-width: 653px;
         border: 1px solid var(--ks-border-default);
         border-radius: 8px;
@@ -372,53 +429,13 @@
         margin-inline: auto;
     }
 
-    .mono :deep(input),
-    .mono :deep(textarea) {
+    .mono {
         font-family: var(--ks-font-family-mono);
     }
 
-    .mcp-edit :deep(textarea) {
-        resize: none;
-    }
-
-    .mcp-edit :deep(textarea)::-webkit-scrollbar {
-        width: 0.5rem;
-    }
-
-    .mcp-edit :deep(textarea)::-webkit-scrollbar-thumb {
-        background-color: var(--ks-scrollbar-content);
-        background-clip: padding-box;
-        border: 2px solid transparent;
-        border-radius: 999px;
-    }
-
-    :deep(.kel-form-item__label) {
-        font-weight: var(--ks-font-weight-semibold);
-    }
-
-    .mcp-edit :deep(.kel-form-item:not(:first-child)) {
+    .field:not(:first-child) {
         border-top: 1px solid var(--ks-border-subtle);
         padding-top: var(--ks-spacing-4);
-    }
-
-    .id-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-    }
-
-    .id-row :deep(.kel-form-item__content) {
-        flex: 0 0 auto;
-    }
-
-    .spread-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-    }
-
-    .spread-row :deep(.kel-form-item__content) {
-        flex: 0 0 auto;
     }
 
     .spread-row:last-child {

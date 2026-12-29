@@ -48,13 +48,15 @@ public class UpdateFlowTool implements McpPlatformTool {
         value = "Replace the YAML source of an existing Kestra flow, saving it as a new revision; the flow's namespace and id are read from the YAML and cannot be changed. "
             + "Read the current source with read_flow first and send the full updated YAML, not a fragment. Fails when the flow does not exist (use create_flow) or when the YAML is invalid (check it first with validate_flow). "
             + "Earlier revisions are kept and can be read with read_flow. Sending a source identical to the current one changes nothing. "
+            + "Pass `message` to record why the flow changed; it is stored on the new revision and listed by list_flow_revisions, so do not explain the change in a YAML comment. "
             + "Returns an object { namespace, id, revision } where `revision` is the flow's revision after the call."
     )
     public Result updateFlow(
         @P(name = "flowYaml", value = "The full updated YAML source of the flow, including its `id` and `namespace`") String flowYaml,
+        @P(name = "message", value = "Why the flow changed, in one short sentence, stored on the new revision. Write the reason here, not as a comment in the YAML", required = false) String message,
         final AgentCallContext.Context context) {
         String tenant = context.tenant();
-        GenericFlow flow = GenericFlow.fromYaml(tenant, flowYaml);
+        GenericFlow flow = FlowWrites.withMessage(GenericFlow.fromYaml(tenant, flowYaml), message);
         beforeUpdate(flow, context);
         FlowWithSource previous = flowRepository.findByIdWithSource(tenant, flow.getNamespace(), flow.getId())
             .orElseThrow(() -> new IllegalArgumentException("Flow not found: '%s.%s'. Use create_flow to create it.".formatted(flow.getNamespace(), flow.getId())));

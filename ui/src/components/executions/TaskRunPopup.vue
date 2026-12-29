@@ -16,7 +16,7 @@
             <header class="popup-header">
                 <div class="popup-identity">
                     <span class="popup-icon">
-                        <TaskIcon :cls="taskType" :icons="pluginsStore.icons" :loadIcon="pluginsStore.loadIcon" onlyIcon />
+                        <TaskIcon :cls="taskType" variable="--ks-topology-icon-color" :icons="pluginsStore.icons" :loadIcon="pluginsStore.loadIcon" onlyIcon />
                     </span>
                     <div class="popup-titles">
                         <div class="popup-title-row">
@@ -26,11 +26,11 @@
                         <div class="popup-meta">
                             <code v-if="taskType" data-test="task-run-popup-type">{{ taskType }}</code>
                             <span v-if="histories.length" class="popup-meta-item" data-test="task-run-popup-duration">
-                                <KsIcon size="xs"><TimerOutline /></KsIcon>
+                                <KsIcon size="sm"><TimerOutline /></KsIcon>
                                 <Duration :histories="histories" :interval="100" :attemptCount="attemptCount" :subject="taskId" />
                             </span>
                             <span class="popup-meta-item" data-test="task-run-popup-attempt">
-                                <KsIcon size="xs"><SourceBranch /></KsIcon>
+                                <KsIcon size="sm"><SourceBranch /></KsIcon>
                                 {{ $t("attempt") }} {{ attemptCount }}
                             </span>
                         </div>
@@ -38,10 +38,10 @@
                 </div>
 
                 <div class="popup-actions">
-                    <KsDropdown v-if="currentTaskRuns.length > 1" trigger="click" :persistent="true">
+                    <KsDropdown data-test="task-run-popup-dropdown" v-if="currentTaskRuns.length > 1" trigger="click" :persistent="true">
                         <KsButton data-test="task-run-popup-picker">
                             {{ currentIterationLabel }}
-                            <KsIcon size="xs"><ChevronDown /></KsIcon>
+                            <KsIcon size="sm"><ChevronDown /></KsIcon>
                         </KsButton>
                         <template #dropdown>
                             <KsDropdownMenu>
@@ -62,7 +62,6 @@
                             :execution="execution"
                             :taskRun="currentTaskRun"
                             :attemptIndex="attemptIndex"
-                            @follow="emit('follow', $event)"
                         />
                     </span>
                     <span class="popup-action">
@@ -72,7 +71,6 @@
                             :execution="execution"
                             :taskRun="currentTaskRunWithExecution"
                             :attemptIndex="attemptIndex"
-                            @follow="emit('follow', $event)"
                         />
                     </span>
                     <span class="popup-action">
@@ -105,6 +103,15 @@
                             :execution="execution"
                             :taskRun="currentTaskRun"
                             :attemptIndex="attemptIndex"
+                            @follow="emit('follow', $event)"
+                        />
+                    </span>
+                    <span v-if="currentTaskRun.state.current === State.SUBMITTED" class="popup-action">
+                        <Resubmit
+                            :key="`resubmit-${runKey}`"
+                            labeled
+                            :execution="execution"
+                            :taskRun="currentTaskRun"
                             @follow="emit('follow', $event)"
                         />
                     </span>
@@ -160,7 +167,7 @@
             </div>
 
             <KsTabs v-model="tab" type="box" class="popup-tabs" paneScroll data-test="task-run-popup-tabs">
-                <KsTabPane name="metrics" lazy>
+                <KsTabPane data-test="task-run-popup-metrics-tab" name="metrics" lazy>
                     <template #label>
                         <TaskRunPopupTabLabel
                             :label="$t('metrics')"
@@ -172,13 +179,13 @@
                     <div class="tab-body">
                         <MetricsTable :key="currentTaskRun.id" :taskRunId="currentTaskRun.id" :execution="execution">
                             <template #empty>
-                                <KsEmpty :imageSize="96" :description="$t('no metrics available')" />
+                                <KsNoData :description="$t('no metrics available')" />
                             </template>
                         </MetricsTable>
                     </div>
                 </KsTabPane>
 
-                <KsTabPane name="logs" lazy>
+                <KsTabPane data-test="task-run-popup-logs-tab" name="logs" lazy>
                     <template #label>
                         <TaskRunPopupTabLabel
                             :label="$t('logs')"
@@ -190,6 +197,7 @@
                     <div class="tab-body">
                         <TaskRunLogs
                             :key="`${currentTaskRun.id}-${logsRefresh}`"
+                            v-model:level="logLevel"
                             :executionId="execution.id"
                             :taskRunIds="logTaskRunIds"
                             hideTaskHeader
@@ -201,7 +209,7 @@
                     </div>
                 </KsTabPane>
 
-                <KsTabPane name="outputs" lazy class="popup-pane--fill">
+                <KsTabPane data-test="task-run-popup-outputs-tab" name="outputs" lazy class="popup-pane--fill">
                     <template #label>
                         <TaskRunPopupTabLabel
                             :label="$t('outputs')"
@@ -214,14 +222,13 @@
                         <KsSkeleton v-if="outputs.status.value === 'loading'" animated :rows="4" data-test="task-run-popup-outputs-loading" />
                         <KsAlert v-else-if="outputs.status.value === 'error'" type="error" :closable="false" data-test="task-run-popup-outputs-error">
                             {{ $t("task_run_popup.load_error") }}
-                            <KsButton size="small" @click="dataReload">
+                            <KsButton data-test="task-run-popup-data-reload" size="small" @click="dataReload">
                                 {{ $t("task_run_popup.retry") }}
                             </KsButton>
                         </KsAlert>
-                        <KsEmpty
+                        <KsNoData
                             v-else-if="outputsCount === 0"
                             class="tab-empty"
-                            :imageSize="96"
                             :description="$t('no outputs available')"
                             data-test="task-run-popup-outputs-empty"
                         />
@@ -235,7 +242,7 @@
                     </div>
                 </KsTabPane>
 
-                <KsTabPane name="artifacts" lazy class="popup-pane--fill">
+                <KsTabPane data-test="task-run-popup-artifacts-tab" name="artifacts" lazy class="popup-pane--fill">
                     <template #label>
                         <TaskRunPopupTabLabel
                             :label="$t('execution_artifacts.title')"
@@ -247,10 +254,9 @@
                     </template>
                     <div class="tab-body tab-body--fill">
                         <KsSkeleton v-if="artifactsStatus === 'loading'" animated :rows="4" data-test="task-run-popup-artifacts-loading" />
-                        <KsEmpty
+                        <KsNoData
                             v-else-if="!selectedArtifact"
                             class="tab-empty"
-                            :imageSize="96"
                             :description="$t('task_run_popup.no_artifacts')"
                             data-test="task-run-popup-artifacts-empty"
                         />
@@ -272,7 +278,7 @@
 <script setup lang="ts">
     import {computed, inject, ref, watch} from "vue"
     import {useI18n} from "vue-i18n"
-    import {dayjs} from "@kestra-io/design-system"
+    import {dayjs, State} from "@kestra-io/design-system"
     import {Duration, type NodeAction} from "@kestra-io/topology"
     import ChevronDown from "vue-material-design-icons/ChevronDown.vue"
     import Close from "vue-material-design-icons/Close.vue"
@@ -292,6 +298,7 @@
     import Restart from "./overview/components/actions/Restart.vue"
     import ChangeStatus from "./ChangeStatus.vue"
     import Interrupt from "./Interrupt.vue"
+    import Resubmit from "./Resubmit.vue"
     import WorkerInfo from "./WorkerInfo.vue"
     import MetricsTable from "./MetricsTable.vue"
     import TaskRunActions from "./TaskRunActions.vue"
@@ -304,6 +311,8 @@
     import {useSelectedTaskRun} from "./composables/useSelectedTaskRun"
     import {useTaskRunPopupData} from "./composables/useTaskRunPopupData"
     import {iterationLabel} from "./iterationLabel"
+    import {defaultTaskRunLogLevel} from "./taskRunLogLevel"
+    import type {LevelKey} from "../../utils/logs"
 
     export type TaskRunPopupTab = "metrics" | "logs" | "outputs" | "artifacts"
 
@@ -403,6 +412,8 @@
 
     const fullscreenLabel = computed(() => t(isFullscreen.value ? "execution_artifacts.exit_fullscreen" : "execution_artifacts.fullscreen"))
 
+    const logLevel = ref<LevelKey>(defaultTaskRunLogLevel())
+
     const {metricsCount, logsCount, outputs, outputsCount, reload: dataReload} = useTaskRunPopupData({
         enabled: () => open.value,
         executionId: () => props.execution.id,
@@ -411,6 +422,7 @@
         logTaskRunId: () => currentTaskRun.value.id,
         logAttemptNumber: () => attemptIndex.value,
         logChildTaskRunIds: () => logChildTaskRunIds.value,
+        logLevel: () => logLevel.value,
         taskRunState: () => currentTaskRun.value.state.current,
     })
 

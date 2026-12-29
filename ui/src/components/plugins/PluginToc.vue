@@ -2,6 +2,7 @@
     <KsSideBar class="plugin-toc" :aria-label="$t('plugins.names')">
         <template #header>
             <KsSearch
+                data-test="plugin-toc-search-input-search"
                 class="plugin-toc__search"
                 :placeholder="$t('pluginPage.searchTasks', {count: totalElementsCount})"
                 v-model="searchInput"
@@ -41,6 +42,7 @@
     import {KsSearch} from "@kestra-io/design-system"
     import {isEntryAPluginElementPredicate, type Plugin, type PluginElement} from "../../utils/pluginUtils"
     import {usePluginsStore} from "../../stores/plugins"
+    import {capitalize} from "../../utils/global"
     import PluginTocItems from "./PluginTocItems.vue"
 
     const props = defineProps<{
@@ -118,7 +120,7 @@
     )
 
     const sectionTitle = (sub: Plugin): string => {
-        const base = sub.title?.capitalize() ?? ""
+        const base = capitalize(sub.title ?? "")
         const count = elementsCount(sub)
         return count > 0 ? `${base} (${count})` : base
     }

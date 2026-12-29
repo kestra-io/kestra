@@ -10,6 +10,7 @@
 
         <div class="action-buttons">
             <KsButton
+                data-test="filter-footer-emits"
                 :tooltip="$t('filter.reset_tooltip')"
                 tooltipPlacement="top"
                 size="small"

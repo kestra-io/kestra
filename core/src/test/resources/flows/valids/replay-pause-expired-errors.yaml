@@ -1,0 +1,12 @@
+id: replay-pause-expired-errors
+namespace: io.kestra.tests
+
+tasks:
+  - id: pause
+    type: io.kestra.plugin.core.flow.Pause
+    pauseDuration: PT1S
+    behavior: FAIL
+    errors:
+      - id: on_error
+        type: io.kestra.plugin.core.log.Log
+        message: "expired"

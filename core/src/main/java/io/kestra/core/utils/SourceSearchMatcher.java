@@ -129,34 +129,32 @@ public final class SourceSearchMatcher {
         }
     }
 
-    public static List<SourceMatch> findMatches(String source, String query, boolean caseSensitive, boolean wholeWord, boolean regex, SourceSearchScope scope) {
-        List<SourceMatch> matches = findMatches(source, query, caseSensitive, wholeWord, regex);
-        if (scope == null || scope == SourceSearchScope.ALL || matches.isEmpty()) {
-            return matches;
-        }
-
-        int[] range = topLevelBlockLineRange(source, scope.name().toLowerCase(Locale.ROOT));
-        if (range == null) {
-            return List.of();
-        }
-
-        return matches.stream().filter(match -> match.line() >= range[0] && match.line() <= range[1]).toList();
+    public static List<SourceMatch> findMatches(String source, String query, boolean caseSensitive, boolean wholeWord, boolean regex) {
+        return findMatches(source, query, caseSensitive, wholeWord, regex, SourceSearchScope.ALL);
     }
 
-    public static List<SourceMatch> findMatches(String source, String query, boolean caseSensitive, boolean wholeWord, boolean regex) {
+    public static List<SourceMatch> findMatches(String source, String query, boolean caseSensitive, boolean wholeWord, boolean regex, SourceSearchScope scope) {
         if (source == null || query == null || query.isEmpty()) {
             return List.of();
         }
 
         Pattern pattern = toPattern(query, caseSensitive, wholeWord, regex);
-        Matcher matcher = RegexUtils.matcher(pattern, source);
         List<int[]> lineBounds = lineBounds(source);
+        int[] range = scope == null || scope == SourceSearchScope.ALL
+            ? new int[]{1, lineBounds.size()}
+            : topLevelBlockLineRange(source, scope.name().toLowerCase(Locale.ROOT));
+        if (range == null) {
+            return List.of();
+        }
+
+        Matcher matcher = RegexUtils.matcher(pattern, source);
+        int endOffset = lineBounds.get(range[1] - 1)[1];
 
         List<SourceMatch> matches = new ArrayList<>();
-        int lineIndex = 0;
-        int searchFrom = 0;
+        int lineIndex = range[0] - 1;
+        int searchFrom = lineBounds.get(lineIndex)[0];
         while (searchFrom <= source.length() && matches.size() < MAX_MATCHES_PER_SOURCE) {
-            if (!matcher.find(searchFrom)) {
+            if (!matcher.find(searchFrom) || matcher.start() > endOffset) {
                 break;
             }
 

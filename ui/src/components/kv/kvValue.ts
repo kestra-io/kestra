@@ -24,6 +24,34 @@ export function formatKvValueForDisplay(type: KvType, value: unknown, timezone?:
 }
 
 /**
+ * Returns the source text of the `value` member of a KV detail response body,
+ * so a number past 2^53 keeps every digit instead of being rounded by `JSON.parse`.
+ */
+export function kvValueSource(body: string): string | undefined {
+    let depth = 0
+    let key: unknown
+    let start = -1
+    for (const {0: token, index} of body.matchAll(/"(?:[^"\\]|\\.)*"|[{}[\],:]/g)) {
+        if (depth === 1 && start >= 0 && (token === "," || token === "}")) {
+            if (key === "value") {
+                return body.slice(start, index).trim()
+            }
+            start = -1
+        }
+        if (token === "{" || token === "[") {
+            depth++
+        } else if (token === "}" || token === "]") {
+            depth--
+        } else if (depth === 1 && token === ":") {
+            start = index + 1
+        } else if (depth === 1 && start < 0 && token.startsWith("\"")) {
+            key = JSON.parse(token)
+        }
+    }
+    return undefined
+}
+
+/**
  * Converts a KV value returned by the API into what the edit form's value control expects.
  */
 export function hydrateKvValueForForm(type: KvType, value: unknown, timezone?: string): KvFormValue {

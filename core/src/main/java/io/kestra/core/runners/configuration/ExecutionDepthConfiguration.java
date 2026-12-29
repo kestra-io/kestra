@@ -1,5 +1,7 @@
 package io.kestra.core.runners.configuration;
 
+import io.kestra.core.models.executions.Execution;
+
 import io.micronaut.context.annotation.ConfigurationProperties;
 import io.micronaut.core.bind.annotation.Bindable;
 
@@ -15,4 +17,8 @@ import io.micronaut.core.bind.annotation.Bindable;
 @ConfigurationProperties("kestra.execution.depth")
 public record ExecutionDepthConfiguration(
     @Bindable(defaultValue = "100") int maxDepth) {
+
+    public boolean isExceededByTriggering(Execution execution) {
+        return execution.getMetadata().executionDepthOrZero() + 1 > maxDepth;
+    }
 }

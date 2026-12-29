@@ -1,5 +1,6 @@
 <template>
     <KsDialog
+        data-test="task-edit-modal-settings-label-dialog"
         :modelValue="true"
         width="min(1400px, 94vw)"
         top="4vh"
@@ -100,7 +101,7 @@
                 <KsText size="small">
                     <i18n-t keypath="block_editor.open_mode_hint" tag="span" scope="global">
                         <template #settings>
-                            <router-link :to="{name: 'preferences'}">{{ $t("settings.label") }}</router-link>
+                            <router-link data-test="task-edit-modal-settings-label-link" :to="{name: 'preferences'}">{{ $t("settings.label") }}</router-link>
                         </template>
                     </i18n-t>
                 </KsText>

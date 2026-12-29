@@ -2,6 +2,7 @@
     <div class="curl-wrapper">
         <div class="code">
             <KsEditor
+                data-test="curl-command-editor"
                 v-bind="editorBindings"
                 :modelValue="curlCommand"
                 lang="shell"
@@ -22,7 +23,7 @@
 
         <CopyToClipboard :text="curlCommand" />
 
-        <KsAlert class="curl-alert" type="info" :closable="false">
+        <KsAlert data-test="curl-note-alert" class="curl-alert" type="info" :closable="false">
             {{ $t('curl.note') }}
         </KsAlert>
     </div>
@@ -30,12 +31,12 @@
 
 <script setup lang="ts">
     import {computed, ref} from "vue"
-    import {baseUrl, basePath, apiUrl} from "override/utils/route"
+    import {apiUrl} from "override/utils/route"
     import CopyToClipboard from "../layout/CopyToClipboard.vue"
     import {dayjs, KsEditor} from "@kestra-io/design-system"
     import {useEditorBindings} from "../../composables/useEditorBindings"
     import {Flow} from "../../stores/flow"
-    import {Label} from "../../stores/executions"
+    import type {ExecutionLabelInput} from "../../utils/executionLabels"
     import {flattenInputs} from "../../utils/inputs"
 
     type DateInput = Parameters<typeof dayjs>[0]
@@ -45,7 +46,7 @@
     const props = withDefaults(defineProps<{
         flow: Flow;
         inputs?: Record<string, unknown>;
-        executionLabels?: Label[];
+        executionLabels?: ExecutionLabelInput[];
         verbose?: boolean;
         replay?: {executionId: string; taskRunId?: string; revision?: number};
     }>(),{
@@ -117,7 +118,8 @@
     }
 
     const url = computed(() => {
-        const origin = baseUrl ? apiUrl() : `${location.origin}${basePath()}`
+        const api = apiUrl()
+        const origin = /^https?:\/\//.test(api) ? api : `${location.origin}${api}`
 
         if (props.replay) {
             const replayParams = [
@@ -129,7 +131,7 @@
         }
 
         const queryParams = (props.executionLabels || [])
-            .filter((label) => label.key && label.value)
+            .filter((label): label is {key: string; value: string} => Boolean(label.key && label.value))
             .map((label) => generateExecutionLabel(label.key, label.value))
 
         let ret = `${origin}/executions/${props.flow.namespace}/${props.flow.id}`

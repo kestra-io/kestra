@@ -1,5 +1,6 @@
 package io.kestra.core.runners.pebble.functions;
 
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Path;
@@ -21,7 +22,14 @@ public class FileExistsFunction extends AbstractFileFunction {
     @Override
     protected Object fileFunction(EvaluationContext context, URI path, String namespace, String tenantId, Map<String, Object> args) throws IOException {
         return switch (path.getScheme()) {
-            case StorageContext.KESTRA_SCHEME -> storageInterface.get().exists(tenantId, namespace, path);
+            case StorageContext.KESTRA_SCHEME -> {
+                try {
+                    requireLiveNamespaceFile(path, namespace, tenantId);
+                } catch (FileNotFoundException e) {
+                    yield false;
+                }
+                yield storageInterface.get().exists(tenantId, namespace, path);
+            }
             case LocalPath.FILE_SCHEME -> localPathFactory.get().createLocalPath().exists(path);
             case Namespace.NAMESPACE_FILE_SCHEME -> {
                 Namespace namespaceStorage = namespaceFactory.get().of(tenantId, namespace);

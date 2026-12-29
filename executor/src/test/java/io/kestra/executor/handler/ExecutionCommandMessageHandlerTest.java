@@ -10,6 +10,7 @@ import java.util.function.Function;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -19,6 +20,7 @@ import io.kestra.core.async.AsyncOperationProcessedEvent.Outcome;
 import io.kestra.core.async.AsyncOperationService;
 import io.kestra.core.events.Actor;
 import io.kestra.core.events.CrudEvent;
+import io.kestra.core.exceptions.ConflictException;
 import io.kestra.core.executor.command.ChangeTaskRunState;
 import io.kestra.core.executor.command.Create;
 import io.kestra.core.executor.command.ExecutionCommand;
@@ -27,6 +29,7 @@ import io.kestra.core.executor.command.Pause;
 import io.kestra.core.executor.command.Replay;
 import io.kestra.core.executor.command.Reschedule;
 import io.kestra.core.executor.command.Restart;
+import io.kestra.core.executor.command.ResubmitTaskRun;
 import io.kestra.core.executor.command.Resume;
 import io.kestra.core.executor.command.ResumeFromBreakpoint;
 import io.kestra.core.executor.command.Unqueue;
@@ -37,11 +40,17 @@ import io.kestra.core.killswitch.KillSwitchService;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionId;
+import io.kestra.core.models.executions.ExecutionKind;
+import io.kestra.core.models.executions.ExecutionTrigger;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.check.Check;
+import io.kestra.core.models.triggers.TriggerId;
 import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.runners.ProcessedFlow;
+import io.kestra.core.scheduler.events.TriggerEvent;
+import io.kestra.core.scheduler.events.TriggerExecutionDeleted;
+import io.kestra.core.scheduler.queue.TriggerEventQueue;
 import io.kestra.core.services.ExecutionOutputService;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.FlowService;
@@ -50,6 +59,7 @@ import io.kestra.executor.ExecutionDelayStateStore;
 import io.kestra.executor.ExecutionStateStore;
 import io.kestra.executor.ExecutorContext;
 import io.kestra.executor.KillSwitchActionService;
+import io.kestra.plugin.core.trigger.Schedule;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -91,6 +101,8 @@ class ExecutionCommandMessageHandlerTest {
     KillSwitchService killSwitchService;
     @Mock
     KillSwitchActionService killSwitchActionService;
+    @Mock
+    TriggerEventQueue triggerEventQueue;
 
     ExecutionCommandMessageHandler handler;
     Create createCommand;
@@ -110,7 +122,8 @@ class ExecutionCommandMessageHandlerTest {
             asyncOperationService,
             executionEventMessageHandler,
             killSwitchService,
-            killSwitchActionService
+            killSwitchActionService,
+            triggerEventQueue
         );
         createCommand = Create.of(new ExecutionId("tenant", "ns", "flow-id", "exec-1", null))
             .withOperationId("op-1");
@@ -154,6 +167,41 @@ class ExecutionCommandMessageHandlerTest {
 
         // Then — FAILED outcome must be signalled so the controller gets a 409, not a 504
         verify(asyncOperationService).emitProcessedIfAsync(eq(createCommand), eq("tenant"), eq("exec-1"), eq(Outcome.FAILED), any());
+    }
+
+    @Test
+    void shouldReleaseTriggerLockWhenCreateFailsBeforeTheExecutionExists() {
+        // Given
+        Create scheduled = createCommand.withTrigger(ExecutionTrigger.builder().id("schedule").type(Schedule.class.getName()).build());
+        when(flowMetaStore.findByIdForRuntime(any(), any(), any(), any())).thenReturn(Optional.empty());
+
+        // When
+        handler.handle(scheduled);
+
+        // Then
+        ArgumentCaptor<TriggerEvent> released = ArgumentCaptor.forClass(TriggerEvent.class);
+        verify(triggerEventQueue).send(released.capture());
+        assertThat(released.getValue()).isInstanceOfSatisfying(
+            TriggerExecutionDeleted.class, event ->
+            {
+                assertThat(event.id().uid()).isEqualTo(TriggerId.of("tenant", "ns", "flow-id", "schedule").uid());
+                assertThat(event.executionId()).isEqualTo("exec-1");
+            }
+        );
+    }
+
+    @Test
+    void shouldKeepTriggerLockWhenCreateFailsForAnExistingExecution() {
+        // Given
+        Create scheduled = createCommand.withTrigger(ExecutionTrigger.builder().id("schedule").type(Schedule.class.getName()).build());
+        when(flowMetaStore.findByIdForRuntime(any(), any(), any(), any())).thenReturn(Optional.empty());
+        when(executionStateStore.findByIdWithoutAcl("exec-1")).thenReturn(mock(Execution.class));
+
+        // When
+        handler.handle(scheduled);
+
+        // Then
+        verifyNoInteractions(triggerEventQueue);
     }
 
     @Test
@@ -323,7 +371,7 @@ class ExecutionCommandMessageHandlerTest {
         var context = mock(ExecutorContext.class);
         when(executionStateStore.findByIdWithoutAcl("source-exec-id")).thenReturn(sourceExecution);
         when(flowMetaStore.findByExecutionForRuntime(any())).thenReturn(Optional.of(flow));
-        when(executionService.replay(any(), eq(flow), isNull(), isNull(), any(), eq(true), eq("new-exec-id")))
+        when(executionService.replay(any(), eq(flow), isNull(), isNull(), any(), eq(true), eq("new-exec-id"), any()))
             .thenReturn(newExecution);
         when(executionEventMessageHandler.handle(any())).thenReturn(Optional.of(context));
 
@@ -367,7 +415,7 @@ class ExecutionCommandMessageHandlerTest {
         var newExecution = mockExecution("new-exec-id", "tenant", "ns", "flow-id");
         when(executionStateStore.findByIdWithoutAcl("source-exec-id")).thenReturn(sourceExecution);
         when(flowMetaStore.findByExecutionForRuntime(any())).thenReturn(Optional.of(flow));
-        when(executionService.replay(any(), any(), any(), any(), any(), eq(true), eq("new-exec-id")))
+        when(executionService.replay(any(), any(), any(), any(), any(), eq(true), eq("new-exec-id"), any()))
             .thenReturn(newExecution);
         doThrow(new RuntimeException("DB unavailable")).when(executionStateStore).create(newExecution);
 
@@ -387,7 +435,7 @@ class ExecutionCommandMessageHandlerTest {
         when(newExecution.getState().getCurrent()).thenReturn(State.Type.KILLED);
         when(executionStateStore.findByIdWithoutAcl("source-exec-id")).thenReturn(sourceExecution);
         when(flowMetaStore.findByExecutionForRuntime(any())).thenReturn(Optional.of(flow));
-        when(executionService.replay(any(), eq(flow), isNull(), isNull(), any(), eq(true), eq("new-exec-id")))
+        when(executionService.replay(any(), eq(flow), isNull(), isNull(), any(), eq(true), eq("new-exec-id"), any()))
             .thenReturn(newExecution);
         when(killSwitchService.evaluate(newExecution)).thenReturn(EvaluationType.KILL);
         when(newExecution.withState(State.Type.KILLED)).thenReturn(newExecution);
@@ -411,7 +459,7 @@ class ExecutionCommandMessageHandlerTest {
         var newExecution = mockExecution("new-exec-id", "tenant", "ns", "flow-id");
         when(executionStateStore.findByIdWithoutAcl("source-exec-id")).thenReturn(sourceExecution);
         when(flowMetaStore.findByExecutionForRuntime(any())).thenReturn(Optional.of(flow));
-        when(executionService.replay(any(), eq(flow), isNull(), isNull(), any(), eq(true), eq("new-exec-id")))
+        when(executionService.replay(any(), eq(flow), isNull(), isNull(), any(), eq(true), eq("new-exec-id"), any()))
             .thenReturn(newExecution);
         when(killSwitchService.evaluate(newExecution)).thenReturn(EvaluationType.IGNORE);
 
@@ -434,7 +482,7 @@ class ExecutionCommandMessageHandlerTest {
         var context = mock(ExecutorContext.class);
         when(executionStateStore.findByIdWithoutAcl("source-exec-id")).thenReturn(sourceExecution);
         when(flowMetaStore.findByIdForRuntime("tenant", "ns", "flow-id", Optional.of(3))).thenReturn(Optional.of(ProcessedFlow.of(flow)));
-        when(executionService.replay(any(), eq(flow), isNull(), eq(3), any(), eq(true), eq("new-exec-id")))
+        when(executionService.replay(any(), eq(flow), isNull(), eq(3), any(), eq(true), eq("new-exec-id"), any()))
             .thenReturn(newExecution);
         when(executionEventMessageHandler.handle(any())).thenReturn(Optional.of(context));
 
@@ -449,6 +497,50 @@ class ExecutionCommandMessageHandlerTest {
         verify(flowMetaStore, never()).findById(any(), any(), any(), any());
     }
 
+    @Test
+    void replayShouldForwardOutputOverridesToExecutionService() throws Exception {
+        Map<String, Map<String, Object>> overrides = Map.of("reused-task-run", Map.of("value", "overridden"));
+        var command = replayCommand.withTaskRunId("replayed-task-run").withOutputOverrides(overrides);
+        var flow = mock(FlowWithSource.class);
+        var newExecution = mockExecution("new-exec-id", "tenant", "ns", "flow-id");
+        var context = mock(ExecutorContext.class);
+        when(executionStateStore.findByIdWithoutAcl("source-exec-id")).thenReturn(sourceExecution);
+        when(flowMetaStore.findByExecutionForRuntime(any())).thenReturn(Optional.of(flow));
+        when(executionService.replay(any(), eq(flow), eq("replayed-task-run"), isNull(), any(), eq(true), eq("new-exec-id"), eq(overrides)))
+            .thenReturn(newExecution);
+        when(executionEventMessageHandler.handle(any())).thenReturn(Optional.of(context));
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).contains(context);
+    }
+
+    @Test
+    void replayShouldCreateTheReplayAsTheRequestedKind() throws Exception {
+        // Given
+        var source = Execution.builder()
+            .id("source-exec-id").tenantId("tenant").namespace("ns").flowId("flow-id").flowRevision(1)
+            .state(new State().withState(State.Type.FAILED))
+            .build();
+        var command = Replay.from(source, "new-exec-id", null, 2, null).withKind(ExecutionKind.PLAYGROUND);
+        var flow = mock(FlowWithSource.class);
+        var newExecution = mockExecution("new-exec-id", "tenant", "ns", "flow-id");
+        when(executionStateStore.findByIdWithoutAcl("source-exec-id")).thenReturn(source);
+        when(flowMetaStore.findByIdForRuntime("tenant", "ns", "flow-id", Optional.of(2))).thenReturn(Optional.of(ProcessedFlow.of(flow)));
+        var replayedFrom = new AtomicReference<Execution>();
+        when(executionService.replay(any(), eq(flow), isNull(), eq(2), any(), eq(true), eq("new-exec-id"), any())).thenAnswer(invocation -> {
+            replayedFrom.set(invocation.getArgument(0));
+            return newExecution;
+        });
+
+        // When
+        handler.handle(command);
+
+        // Then
+        assertThat(replayedFrom.get().getKind()).isEqualTo(ExecutionKind.PLAYGROUND);
+        assertThat(replayedFrom.get().getId()).isEqualTo("source-exec-id");
+    }
+
     // ---- lock-path command dispatch ----
 
     @Test
@@ -457,6 +549,7 @@ class ExecutionCommandMessageHandlerTest {
         var updated = lockedExecution("exec-1", State.Type.RESTARTED);
         var flow = mock(FlowWithSource.class);
         stubLock(existing, flow);
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(true);
         var command = Restart.from(existing, 3).withOperationId("op");
         when(executionService.restart(existing, flow, 3, true)).thenReturn(updated);
 
@@ -469,11 +562,41 @@ class ExecutionCommandMessageHandlerTest {
     }
 
     @Test
+    void shouldEmitFailedOutcomeWhenRestartingAnExecutionOfADeletedFlow() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.FAILED);
+        stubLock(existing, mock(FlowWithSource.class));
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(false);
+        var command = Restart.from(existing, null).withOperationId("op");
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(executionService, never()).restart(any(), any(), any(), anyBoolean());
+        verify(asyncOperationService).emitProcessedIfAsync(command, "tenant", "exec-1", Outcome.FAILED, "Flow 'ns.flow-id' was not found.");
+    }
+
+    @Test
+    void shouldEmitFailedOutcomeWhenRestartingAnExecutionOfADisabledFlow() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.FAILED);
+        stubLock(existing, mock(FlowWithSource.class));
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(true);
+        when(flowService.isDisabled("tenant", "ns", "flow-id", Optional.empty())).thenReturn(true);
+        var command = Restart.from(existing, null).withOperationId("op");
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(executionService, never()).restart(any(), any(), any(), anyBoolean());
+        verify(asyncOperationService).emitProcessedIfAsync(command, "tenant", "exec-1", Outcome.FAILED, "Flow 'ns.flow-id' is disabled.");
+    }
+
+    @Test
     void shouldEmitFailedOutcomeWhenRestartIsBlockedByFailedChecks() throws Exception {
         var existing = lockedExecution("exec-1", State.Type.FAILED);
         var flow = mock(FlowWithSource.class);
         stubLock(existing, flow);
         var command = Restart.from(existing, null).withOperationId("op");
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(true);
         when(flowService.getFailedChecks(eq(flow), any()))
             .thenReturn(List.of(Check.builder().when("{{ false }}").message("The size can't be more than 100").behavior(Check.Behavior.FAIL_EXECUTION).build()));
 
@@ -495,7 +618,7 @@ class ExecutionCommandMessageHandlerTest {
         Optional<ExecutorContext> result = handler.handle(replayCommand);
 
         assertThat(result).isEmpty();
-        verify(executionService, never()).replay(any(), any(), any(), any(), any(), anyBoolean(), any());
+        verify(executionService, never()).replay(any(), any(), any(), any(), any(), anyBoolean(), any(), any());
         verify(executionStateStore, never()).create(any());
         verify(asyncOperationService).emitProcessedIfAsync(eq(replayCommand), eq("tenant"), eq("new-exec-id"), eq(Outcome.FAILED), contains("blocked"));
     }
@@ -509,7 +632,7 @@ class ExecutionCommandMessageHandlerTest {
         when(newExecution.withState(State.Type.FAILED)).thenReturn(failedExecution);
         when(executionStateStore.findByIdWithoutAcl("source-exec-id")).thenReturn(sourceExecution);
         when(flowMetaStore.findByExecutionForRuntime(any())).thenReturn(Optional.of(flow));
-        when(executionService.replay(any(), eq(flow), isNull(), isNull(), any(), eq(true), eq("new-exec-id"))).thenReturn(newExecution);
+        when(executionService.replay(any(), eq(flow), isNull(), isNull(), any(), eq(true), eq("new-exec-id"), any())).thenReturn(newExecution);
         when(killSwitchService.evaluate(failedExecution)).thenReturn(EvaluationType.PASS);
         when(flowService.getFailedChecks(eq(flow), any()))
             .thenReturn(List.of(Check.builder().when("{{ false }}").message("failed").behavior(Check.Behavior.FAIL_EXECUTION).build()));
@@ -577,6 +700,7 @@ class ExecutionCommandMessageHandlerTest {
         var flow = mock(FlowWithSource.class);
         stubLock(existing, flow);
         var command = ChangeTaskRunState.from(existing, "taskrun-1", State.Type.SUCCESS).withOperationId("op");
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(true);
         when(executionService.changeTaskRunState(existing, flow, "taskrun-1", State.Type.SUCCESS)).thenReturn(updated);
 
         Optional<ExecutorContext> result = handler.handle(command);
@@ -584,6 +708,67 @@ class ExecutionCommandMessageHandlerTest {
         assertThat(result).isPresent();
         assertThat(result.get().getExecution()).isEqualTo(updated);
         verify(executionService).changeTaskRunState(existing, flow, "taskrun-1", State.Type.SUCCESS);
+    }
+
+    @Test
+    void shouldRouteResubmitTaskRunCommand() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.RUNNING);
+        var updated = lockedExecution("exec-1", State.Type.RUNNING);
+        var flow = mock(FlowWithSource.class);
+        stubLock(existing, flow);
+        var command = ResubmitTaskRun.from(existing, "taskrun-1").withOperationId("op");
+        when(executionService.resubmitTaskRun(existing, flow, "taskrun-1")).thenReturn(updated);
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isPresent();
+        assertThat(result.get().getExecution()).isEqualTo(updated);
+        verify(executionService).resubmitTaskRun(existing, flow, "taskrun-1");
+        verify(asyncOperationService).emitProcessedIfAsync(command, "tenant", "exec-1", Outcome.SUCCEEDED, null);
+    }
+
+    @Test
+    void shouldFailResubmitTaskRunWhenValidationFails() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.RUNNING);
+        var flow = mock(FlowWithSource.class);
+        stubLock(existing, flow);
+        var command = ResubmitTaskRun.from(existing, "taskrun-1").withOperationId("op");
+        when(executionService.resubmitTaskRun(existing, flow, "taskrun-1"))
+            .thenThrow(new ConflictException("Cannot resubmit task run 'taskrun-1': the task run is not submitted, its current state is RUNNING."));
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.FAILED), contains("not submitted"));
+    }
+
+    @Test
+    void shouldEmitFailedOutcomeWhenChangingATaskRunStateOfADeletedFlow() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.FAILED);
+        stubLock(existing, mock(FlowWithSource.class));
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(false);
+        var command = ChangeTaskRunState.from(existing, "taskrun-1", State.Type.SUCCESS).withOperationId("op");
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(executionService, never()).changeTaskRunState(any(), any(), any(), any());
+        verify(asyncOperationService).emitProcessedIfAsync(command, "tenant", "exec-1", Outcome.FAILED, "Flow 'ns.flow-id' was not found.");
+    }
+
+    @Test
+    void shouldEmitFailedOutcomeWhenChangingATaskRunStateOfADisabledFlow() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.FAILED);
+        stubLock(existing, mock(FlowWithSource.class));
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(true);
+        when(flowService.isDisabled("tenant", "ns", "flow-id", Optional.empty())).thenReturn(true);
+        var command = ChangeTaskRunState.from(existing, "taskrun-1", State.Type.SUCCESS).withOperationId("op");
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(executionService, never()).changeTaskRunState(any(), any(), any(), any());
+        verify(asyncOperationService).emitProcessedIfAsync(command, "tenant", "exec-1", Outcome.FAILED, "Flow 'ns.flow-id' is disabled.");
     }
 
     @Test
@@ -717,7 +902,7 @@ class ExecutionCommandMessageHandlerTest {
         AtomicReference<CrudEvent<Execution>> published = new AtomicReference<>();
         when(executionStateStore.findByIdWithoutAcl("source-exec-id")).thenReturn(sourceExecution);
         when(flowMetaStore.findByExecutionForRuntime(any())).thenReturn(Optional.of(flow));
-        when(executionService.replay(any(), eq(flow), isNull(), isNull(), any(), eq(true), eq("new-exec-id"))).thenAnswer(invocation ->
+        when(executionService.replay(any(), eq(flow), isNull(), isNull(), any(), eq(true), eq("new-exec-id"), any())).thenAnswer(invocation ->
         {
             published.set(CrudEvent.create(newExecution));
             return newExecution;

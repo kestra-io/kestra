@@ -6,6 +6,7 @@
         </div>
 
         <KsAlert
+            data-test="recipe-summary-alert"
             v-if="!isValid && hasInteracted"
             type="warning"
             class="summary-alert"

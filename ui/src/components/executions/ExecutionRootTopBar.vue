@@ -9,7 +9,6 @@
             />
         </template>
         <template #actions>
-            <ReviewLink v-if="execution" :execution="execution" />
             <template v-if="execution && isMobile">
                 <NavBarActionsDropdown>
                     <component
@@ -26,14 +25,14 @@
                         :namespace="execution.namespace"
                     >
                         <template #button="{execute, disabled}">
-                            <NavBarAction :icon="Play" :label="$t('execute')" :disabled="disabled" @click="execute" />
+                            <NavBarAction data-test="execution-root-top-bar-execute" :icon="Play" :label="$t('execute')" :disabled="disabled" @click="execute" />
                         </template>
                     </TriggerFlow>
 
                     <component :is="ACTIONS.delete.component" :execution="execution" />
                 </NavBarActionsDropdown>
 
-                <BottomActionBar>
+                <BottomActionBar v-if="!reviewOpen">
                     <slot name="secondary">
                         <component
                             :is="ACTIONS[secondaryKey].component"
@@ -47,6 +46,9 @@
                         v-bind="ACTIONS.replay.props ?? {}"
                         :execution="execution"
                     />
+                    <NavBarAction v-if="reviewInTopBar" type="primary" :icon="ClipboardCheckOutline" data-test="review-action" @click="reviewOpen = true">
+                        {{ $t("approval.review") }}
+                    </NavBarAction>
                 </BottomActionBar>
             </template>
             <NavBarActions v-else-if="execution">
@@ -57,6 +59,16 @@
                     v-bind="item.props"
                     :execution="execution"
                 />
+
+                <TriggerFlow
+                    v-if="reviewInTopBar && isAllowedTrigger"
+                    :flowId="execution.flowId"
+                    :namespace="execution.namespace"
+                >
+                    <template #button="{execute, disabled}">
+                        <NavBarAction data-test="execution-root-top-bar-play" :icon="Play" :label="$t('execute')" :disabled="disabled" @click="execute" />
+                    </template>
+                </TriggerFlow>
 
                 <component :is="ACTIONS.delete.component" :execution="execution" />
 
@@ -81,8 +93,11 @@
                 </template>
 
                 <template #primary>
+                    <NavBarAction v-if="reviewInTopBar" type="primary" :icon="ClipboardCheckOutline" data-test="review-action" @click="reviewOpen = true">
+                        {{ $t("approval.review") }}
+                    </NavBarAction>
                     <TriggerFlow
-                        v-if="isAllowedTrigger"
+                        v-else-if="isAllowedTrigger"
                         type="primary"
                         :flowId="execution?.flowId"
                         :namespace="execution?.namespace"
@@ -104,6 +119,7 @@
     import NavBarActions from "../layout/NavBarActions.vue"
     import NavBarActionsDropdown from "../layout/NavBarActionsDropdown.vue"
     import BottomActionBar from "../layout/BottomActionBar.vue"
+    import ClipboardCheckOutline from "vue-material-design-icons/ClipboardCheckOutline.vue"
     import Play from "vue-material-design-icons/Play.vue"
     import TriggerFlow from "../flows/TriggerFlow.vue"
     import Api from "./overview/components/actions/Api.vue"
@@ -114,8 +130,6 @@
     import Pause from "./overview/components/actions/Pause.vue"
     import Restart from "./overview/components/actions/Restart.vue"
     import Resume from "./overview/components/actions/Resume.vue"
-    import Review from "./overview/components/actions/Review.vue"
-    import ReviewLink from "./ReviewLink.vue"
     import CancelApproval from "./overview/components/actions/CancelApproval.vue"
     import {findApprovalTask, findApprovalTaskRun} from "../../utils/approval"
     import * as ExecutionUtils from "../../utils/executionUtils"
@@ -135,6 +149,8 @@
         };
     }>()
 
+    const reviewOpen = defineModel<boolean>("reviewOpen", {default: false})
+
     const executionsStore = useExecutionsStore()
     const authStore = useAuthStore()
     const isMobile = useIsMobile()
@@ -151,7 +167,6 @@
         | "kill"
         | "pause"
         | "resume"
-        | "review"
         | "cancelApproval"
         | "resumeFromBreakpoint"
         | "unqueue"
@@ -166,7 +181,6 @@
         kill: {component: Kill},
         pause: {component: Pause},
         resume: {component: Resume},
-        review: {component: Review},
         cancelApproval: {component: CancelApproval},
         resumeFromBreakpoint: {component: ResumeFromBreakpoint},
         unqueue: {component: Unqueue},
@@ -186,6 +200,9 @@
         execution.value !== undefined && findApprovalTaskRun(execution.value, executionsStore.flow, "PAUSED") !== undefined,
     )
 
+    /** Review takes Execute's place while the review panel is closed. */
+    const reviewInTopBar = computed(() => executionFlowLoaded.value && pausedOnApproval.value && !reviewOpen.value)
+
     const pausedBesideApproval = computed(() =>
         execution.value !== undefined && executionsStore.flow !== undefined
         && ExecutionUtils.findTaskRunsByState(execution.value, "PAUSED").some(taskRun => findApprovalTask(executionsStore.flow, taskRun.taskId) === undefined),
@@ -193,8 +210,8 @@
 
     /**
      * The single visible secondary action: the one action that only makes sense for the
-     * execution's current state, falling back to Edit Flow. Execute owns the primary slot on
-     * every tab, so replaying is one click away without being what a user hits by reflex.
+     * execution's current state, falling back to Edit Flow. Execute owns the primary slot unless
+     * Review takes it, so replaying is one click away without being what a user hits by reflex.
      */
     const secondaryKey = computed<ActionKey>(() => {
         const current = execution.value?.state?.current
@@ -211,7 +228,7 @@
             if (!executionFlowLoaded.value) {
                 return "editFlow"
             }
-            return pausedOnApproval.value ? "review" : "resume"
+            return pausedOnApproval.value ? "editFlow" : "resume"
         }
 
         if ((current as string) === State.PAUSING) {
@@ -247,7 +264,7 @@
         if (!pausedOnApproval.value) {
             return ["resume"]
         }
-        return ["review", "cancelApproval", ...(pausedBesideApproval.value ? ["resume" as const] : [])]
+        return ["cancelApproval", ...(pausedBesideApproval.value ? ["resume" as const] : [])]
     }
 
     const overflowKeys = computed<ActionKey[]>(() => {

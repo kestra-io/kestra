@@ -2,6 +2,7 @@ package io.kestra.core.models.hierarchies;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
 import lombok.Getter;
@@ -10,7 +11,21 @@ import lombok.ToString;
 
 @ToString
 @Getter
-@JsonTypeInfo(use = JsonTypeInfo.Id.CLASS, property = "type", visible = true, include = JsonTypeInfo.As.EXISTING_PROPERTY)
+// Type ids are the class names that the type field already carries, so the serialized graph is unchanged.
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type", visible = true, include = JsonTypeInfo.As.EXISTING_PROPERTY)
+@JsonSubTypes(
+    {
+        @JsonSubTypes.Type(value = GraphCluster.class, name = "io.kestra.core.models.hierarchies.GraphCluster"),
+        @JsonSubTypes.Type(value = GraphClusterAfterExecution.class, name = "io.kestra.core.models.hierarchies.GraphClusterAfterExecution"),
+        @JsonSubTypes.Type(value = GraphClusterEnd.class, name = "io.kestra.core.models.hierarchies.GraphClusterEnd"),
+        @JsonSubTypes.Type(value = GraphClusterFinally.class, name = "io.kestra.core.models.hierarchies.GraphClusterFinally"),
+        @JsonSubTypes.Type(value = GraphClusterRoot.class, name = "io.kestra.core.models.hierarchies.GraphClusterRoot"),
+        @JsonSubTypes.Type(value = GraphTask.class, name = "io.kestra.core.models.hierarchies.GraphTask"),
+        @JsonSubTypes.Type(value = GraphTrigger.class, name = "io.kestra.core.models.hierarchies.GraphTrigger"),
+        @JsonSubTypes.Type(value = SubflowGraphCluster.class, name = "io.kestra.core.models.hierarchies.SubflowGraphCluster"),
+        @JsonSubTypes.Type(value = SubflowGraphTask.class, name = "io.kestra.core.models.hierarchies.SubflowGraphTask")
+    }
+)
 public abstract class AbstractGraph {
     @Setter
     protected String uid;

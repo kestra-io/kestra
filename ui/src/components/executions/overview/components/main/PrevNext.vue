@@ -1,6 +1,8 @@
 <template>
     <div v-if="canList" id="buttons" data-test="prev-next">
         <KsButton
+            class="nav-button"
+            data-test="prev-next-navigate"
             :icon="ChevronLeft"
             :disabled="!results.previous"
             @click="navigate('previous')"
@@ -8,7 +10,7 @@
             {{ $t("prev_execution") }}
         </KsButton>
 
-        <KsButton :disabled="!results.next" @click="navigate('next')">
+        <KsButton class="nav-button" data-test="prev-next-execution" :disabled="!results.next" @click="navigate('next')">
             {{ $t("next_execution") }}
             <KsIcon class="next-icon">
                 <ChevronRight />
@@ -56,9 +58,8 @@
 
     const loadExecutions = async () => {
         const baseParams = {
-            "filters[namespace][PREFIX]": props.execution.namespace,
+            "filters[namespace][EQUALS]": props.execution.namespace,
             "filters[flowId][EQUALS]": props.execution.flowId,
-            sort: "state.startDate:desc",
             size: 1,
         }
 
@@ -67,11 +68,13 @@
             store.findExecutions({
                 ...baseParams,
                 "filters[startDate][GREATER_THAN]": props.execution.state.startDate,
+                sort: "state.startDate:asc",
             }),
             // one execution BEFORE (older than) current startDate
             store.findExecutions({
                 ...baseParams,
                 "filters[startDate][LESS_THAN]": props.execution.state.startDate,
+                sort: "state.startDate:desc",
             }),
         ])
 
@@ -104,7 +107,7 @@
     align-items: center;
     margin-bottom: 1rem;
 
-    .kel-button {
+    .nav-button {
         font-size: var(--ks-font-size-sm);
     }
 

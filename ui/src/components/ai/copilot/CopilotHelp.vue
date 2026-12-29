@@ -6,18 +6,21 @@
 
         <div class="list">
             <OverviewCard
+                data-value="tour"
                 :title="$t('onboarding.tour.menu')"
                 :description="$t('onboarding.tour.menu_description')"
                 :icon="Play"
                 :to="{name: 'ai', query: {tour: 'start'}}"
             />
             <OverviewCard
+                data-value="blueprints"
                 :title="$t('welcome_copilot.success_page.items.blueprints.title')"
                 :description="$t('welcome_copilot.success_page.items.blueprints.description')"
                 :icon="FileTreeOutline"
                 :to="{name: 'blueprints', params: {kind: 'flow', tab: 'community'}}"
             />
             <OverviewCard
+                data-value="slack"
                 :title="$t('welcome_copilot.success_page.items.slack.title')"
                 :description="$t('welcome_copilot.success_page.items.slack.description')"
                 :icon="Slack"

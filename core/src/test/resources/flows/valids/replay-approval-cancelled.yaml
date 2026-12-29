@@ -1,0 +1,10 @@
+id: replay-approval-cancelled
+namespace: io.kestra.tests
+
+tasks:
+  - id: approval
+    type: io.kestra.plugin.core.flow.Approval
+    onWait:
+      - id: on_wait
+        type: io.kestra.plugin.core.log.Log
+        message: "waiting"

@@ -91,7 +91,7 @@ public class URIFetcher {
             case LocalPath.FILE_SCHEME -> runContext.localPath().get(uri);
             case Namespace.NAMESPACE_FILE_SCHEME -> {
                 var namespace = uri.getAuthority() == null ? runContext.storage().namespace() : runContext.storage().namespace(uri.getAuthority());
-                yield namespace.getFileContent(namespace.get(Path.of(uri.getPath())));
+                yield namespace.getFileContent(Path.of(uri.getPath()));
             }
             default -> throw new IllegalArgumentException("Scheme not supported: " + uri.getScheme());
         };

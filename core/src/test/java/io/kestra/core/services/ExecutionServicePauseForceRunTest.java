@@ -1,5 +1,6 @@
 package io.kestra.core.services;
 
+import java.util.List;
 import java.util.Optional;
 
 import io.kestra.core.async.AsyncOperationsConfiguration;
@@ -15,6 +16,7 @@ import io.kestra.core.repositories.LogDataStoreInterface;
 import io.kestra.core.repositories.MetricRepositoryInterface;
 import io.kestra.core.runners.ApprovalRequestHandler;
 import io.kestra.core.runners.FlowInputOutput;
+import io.kestra.core.runners.LogEntryEmitter;
 import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import io.kestra.core.scheduler.queue.TriggerEventQueue;
@@ -69,7 +71,9 @@ class ExecutionServicePauseForceRunTest {
             mock(AsyncOperationWaiter.class),
             mock(AsyncOperationsConfiguration.class),
             mock(TriggerEventQueue.class),
-            Optional.empty()
+            mock(LogEntryEmitter.class),
+            Optional.empty(),
+            List.of()
         );
     }
 

@@ -113,7 +113,7 @@ class GrpcBasicAuthWireTest {
         return new DefaultController(
             List.of(echoService()),
             grpcConfiguration(),
-            new ControllerConfiguration(0, Duration.ZERO, Duration.ZERO),
+            new ControllerConfiguration(0, "localhost", Duration.ZERO, Duration.ZERO),
             Mockito.mock(MetricRegistry.class),
             Mockito.mock(ApplicationEventPublisher.class),
             interceptor,

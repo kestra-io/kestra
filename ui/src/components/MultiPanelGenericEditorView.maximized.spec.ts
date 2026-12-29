@@ -1,9 +1,10 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest"
-import {nextTick} from "vue"
+import {flushPromises} from "@vue/test-utils"
+import {markRaw, nextTick} from "vue"
 import {createPinia, setActivePinia} from "pinia"
-import KestraDesignSystem from "@kestra-io/design-system"
+import KestraDesignSystem, {KsMessageBox} from "@kestra-io/design-system"
 import MultiPanelGenericEditorView from "./MultiPanelGenericEditorView.vue"
-import type {EditorElement, Tab} from "../utils/multiPanelTypes"
+import type {EditorElement, Tab, TabLive} from "../utils/multiPanelTypes"
 import {i18nMount} from "../../tests/unit/i18nMount"
 
 vi.mock("vue-router", () => ({
@@ -11,12 +12,12 @@ vi.mock("vue-router", () => ({
     useRouter: () => ({replace: vi.fn(), push: vi.fn()}),
 }))
 
-const IconStub = {template: "<span />"}
-const PaneStub = {template: "<div />"}
+const IconStub = markRaw({template: "<span />"})
+const PaneStub = markRaw({template: "<div />"})
 
 function makeElement(uid: string, extra: Partial<EditorElement> = {}): EditorElement {
     const tab: Tab = {uid, button: {label: uid, icon: IconStub}, component: PaneStub}
-    return {...tab, ...extra, deserialize: (value: string) => value === uid ? tab : undefined}
+    return {...tab, ...extra, deserialize: (value: string) => value === uid ? {...tab} : undefined}
 }
 
 const editorElements = [
@@ -49,7 +50,10 @@ describe("MultiPanelGenericEditorView with a maximized panel", () => {
         localStorage.clear()
     })
 
-    afterEach(() => localStorage.clear())
+    afterEach(() => {
+        localStorage.clear()
+        vi.restoreAllMocks()
+    })
 
     test("opening a closed tab from the header leaves fullscreen so the new panel is visible", async () => {
         // Given
@@ -106,6 +110,23 @@ describe("MultiPanelGenericEditorView with a maximized panel", () => {
         expect(visibleTabs(wrapper)).toEqual(["topology", "files"])
     })
 
+    test("canceling a dirty tab close from the header keeps the current panel maximized", async () => {
+        const confirm = vi.spyOn(KsMessageBox, "confirm").mockRejectedValueOnce("cancel")
+        const wrapper = mountEditor()
+        const hiddenTab: TabLive = wrapper.vm.panels[1].tabs[0]
+        hiddenTab.dirty = true
+        hiddenTab.confirmDiscardOnClose = true
+        await maximizeFirstPanel(wrapper)
+
+        await headerButton(wrapper, "topology").trigger("click")
+        await flushPromises()
+
+        expect(confirm).toHaveBeenCalledTimes(1)
+        expect(wrapper.vm.openTabs).toEqual(["code", "topology"])
+        expect(wrapper.get("[data-test='panel-maximize']").attributes("aria-pressed")).toBe("true")
+        expect(visibleTabs(wrapper)).toEqual(["code"])
+    })
+
     test("focusing a tab hidden behind the maximized panel leaves fullscreen and shows it", async () => {
         // Given
         const wrapper = mountEditor()
@@ -132,5 +153,35 @@ describe("MultiPanelGenericEditorView with a maximized panel", () => {
         // Then
         expect(wrapper.find(".panel-maximized").exists()).toBe(true)
         expect(visibleTabs(wrapper)).toEqual(["code"])
+    })
+
+    test("clicking a main-view tab hidden behind the maximized panel brings it to the front", async () => {
+        // Given
+        const wrapper = i18nMount(MultiPanelGenericEditorView, {
+            global: {plugins: [KestraDesignSystem]},
+            props: {editorElements: [makeElement("code", {main: true}), makeElement("topology")], defaultActiveTabs: ["code", "topology"]},
+        })
+        await maximizeFirstPanel(wrapper)
+
+        // When
+        await headerButton(wrapper, "topology").trigger("click")
+        await nextTick()
+
+        // Then
+        expect(wrapper.find(".panel-maximized").exists()).toBe(false)
+        expect(visibleTabs(wrapper)).toEqual(["code", "topology"])
+    })
+
+    test("marks each header button as shown, hidden behind the maximized panel, or closed", async () => {
+        // Given
+        const wrapper = mountEditor()
+
+        // When
+        await maximizeFirstPanel(wrapper)
+
+        // Then
+        const states = Object.fromEntries(["code", "topology", "files"]
+            .map(label => [label, headerButton(wrapper, label).attributes("data-panel-state")]))
+        expect(states).toEqual({code: "shown", topology: "hidden", files: "closed"})
     })
 })

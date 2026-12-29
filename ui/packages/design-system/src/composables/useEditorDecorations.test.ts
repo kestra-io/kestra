@@ -1,7 +1,8 @@
 import {describe, test, expect, vi} from "vitest"
-import {ref, effectScope} from "vue"
+import {ref, effectScope, nextTick} from "vue"
 import * as monaco from "monaco-editor/editor/editor.api"
 import {useEditorDecorations, type EditorDecorationsContext} from "./useEditorDecorations"
+import type {KsEditorRunLines} from "../utils/editorTypes"
 
 interface MockEditorHarness {
     editor: monaco.editor.IStandaloneCodeEditor
@@ -58,8 +59,9 @@ function createEditorHarness(initialText = ""): MockEditorHarness {
 
     const editor = {
         getModel: () => currentModel,
-        createDecorationsCollection: vi.fn(() => {
+        createDecorationsCollection: vi.fn((initial: monaco.editor.IModelDeltaDecoration[] = []) => {
             createCollectionCalls++
+            currentDecorations.push(...initial)
             return collection as unknown as monaco.editor.IEditorDecorationsCollection
         }),
         focus: vi.fn(),
@@ -85,6 +87,7 @@ function createHarnessContext(harness: MockEditorHarness, overrides: Partial<Edi
         pebbleEnabled: ref(true),
         highlightLine: ref(undefined),
         initialHighlight: ref(undefined),
+        runLines: ref(undefined),
         codeEditor: () => harness.editor,
         modifiedEditor: () => harness.editor,
         ...overrides,
@@ -101,10 +104,14 @@ describe("useEditorDecorations", () => {
         dec.highlightPebble()
 
         expect(harness.collection.decorations.map(({options, range}) => [options.inlineClassName, range.startLineNumber, range.startColumn, range.endColumn])).toEqual([
-            ["highlight-pebble-pebble", 2, 9, 22],
+            ["highlight-pebble-pebble", 2, 9, 12],
+            ["highlight-pebble-pebbleVariable", 2, 12, 19],
+            ["highlight-pebble-pebble", 2, 19, 22],
             ["highlight-pebble-pebble", 3, 14, 17],
             ["highlight-pebble-keyword", 3, 17, 19],
-            ["highlight-pebble-pebble", 3, 19, 30],
+            ["highlight-pebble-pebble", 3, 19, 20],
+            ["highlight-pebble-pebbleVariable", 3, 20, 27],
+            ["highlight-pebble-pebble", 3, 27, 30],
             ["highlight-pebble-pebble", 3, 33, 36],
             ["highlight-pebble-keyword", 3, 36, 41],
             ["highlight-pebble-pebble", 3, 41, 44],
@@ -122,13 +129,13 @@ describe("useEditorDecorations", () => {
         dec.highlightPebble()
         dec.highlightPebble()
         expect(harness.collection.clear).toHaveBeenCalledTimes(1)
-        expect(harness.collection.length).toBe(2)
+        expect(harness.collection.length).toBe(6)
 
         version = 2
         harness.setText("only {{ single }}")
         dec.highlightPebble()
         expect(harness.collection.clear).toHaveBeenCalledTimes(2)
-        expect(harness.collection.length).toBe(1)
+        expect(harness.collection.length).toBe(3)
     })
 
     test("applying lines range creates a collection entry for the specified range", () => {
@@ -144,25 +151,38 @@ describe("useEditorDecorations", () => {
         expect(harness.collection.decorations[0].range).toEqual(new monaco.Range(2, 1, 3, 1))
     })
 
+    test("run lines are painted when the editor mounts, follow their list and keep the other decorations", async () => {
+        const harness = createEditorHarness("line 1\nline 2\nline 3\nline 4")
+        const runLines = ref<KsEditorRunLines[] | undefined>([{start: 2, end: 3, status: "running"}])
+        const dec = useEditorDecorations(createHarnessContext(harness, {runLines}))
+
+        dec.attach(harness.editor)
+        expect(harness.collection.decorations.map(({options, range}) => [options.className, options.isWholeLine, range.startLineNumber, range.endLineNumber]))
+            .toEqual([["ks-editor-run-lines-running", true, 2, 3]])
+
+        dec.highlightLinesRange({start: 1, end: 1})
+        runLines.value = [{start: 4, end: 4, status: "breakpoint"}]
+        await nextTick()
+        expect(harness.collection.decorations.map(({options}) => options.className)).toEqual(["ks-editor-run-lines-breakpoint", "highlight-lines"])
+
+        runLines.value = undefined
+        await nextTick()
+        expect(harness.collection.decorations.map(({options}) => options.className)).toEqual(["highlight-lines"])
+    })
+
     test("applying again replaces the previous set rather than adding to it", () => {
         const harness = createEditorHarness("{{ first }} and {{ second }}")
         const dec = useEditorDecorations(createHarnessContext(harness))
 
         dec.attach(harness.editor)
         dec.highlightPebble()
-        expect(harness.collection.length).toBe(2)
+        expect(harness.collection.length).toBe(6)
 
         harness.setText("only {{ single }}")
         dec.highlightPebble()
 
         expect(harness.collection.clear).toHaveBeenCalled()
-        expect(harness.collection.length).toBe(1)
-        expect(harness.collection.decorations[0].range).toEqual({
-            startLineNumber: 1,
-            startColumn: 6,
-            endLineNumber: 1,
-            endColumn: 18,
-        })
+        expect(harness.collection.decorations.map(({range}) => [range.startColumn, range.endColumn])).toEqual([[6, 9], [9, 15], [15, 18]])
     })
 
     test("applying line range again replaces previous line range rather than adding to it", () => {
@@ -187,10 +207,10 @@ describe("useEditorDecorations", () => {
         dec.attach(harness.editor)
         dec.highlightPebble()
         dec.highlightLinesRange({start: 1, end: 1})
-        expect(harness.collection.length).toBe(2)
+        expect(harness.collection.length).toBe(4)
 
         dec.clearLinesRangeHighlights()
-        expect(harness.collection.length).toBe(1)
+        expect(harness.collection.length).toBe(3)
         expect(harness.collection.decorations[0].options.inlineClassName).toBe("highlight-pebble-pebble")
 
         pebbleEnabled.value = false
@@ -204,7 +224,7 @@ describe("useEditorDecorations", () => {
 
         dec.attach(harness.editor)
         dec.highlightPebble()
-        expect(harness.collection.length).toBe(1)
+        expect(harness.collection.length).toBe(3)
         expect(harness.getCreateCollectionCalls()).toBe(1)
 
         harness.setText("plain text with no block")
@@ -226,7 +246,7 @@ describe("useEditorDecorations", () => {
 
         dec.attach(harness.editor)
         dec.highlightPebble()
-        expect(harness.collection.length).toBe(1)
+        expect(harness.collection.length).toBe(3)
 
         scope.stop()
 

@@ -10,9 +10,10 @@
         <div class="plugin-page__body">
             <div class="plugin-detail">
                 <div :class="['plugin-detail__main', {'plugin-detail__main--flat': flat}]">
-                    <header class="plugin-header">
+                    <header v-if="headerTitle" class="plugin-header">
                         <div class="plugin-header__row">
                             <KsIconButton
+                                data-test="plugin-layout-plugin-page-header-back"
                                 class="plugin-header__back"
                                 :ariaLabel="$t('pluginPage.header.back')"
                                 :to="backTo"

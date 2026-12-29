@@ -13,6 +13,7 @@ import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.crypto.Mac;
@@ -31,14 +32,19 @@ import io.kestra.plugin.core.trigger.AbstractWebhookTrigger;
 import io.kestra.plugin.core.trigger.AbstractWebhookTrigger.FetchType;
 import io.kestra.plugin.core.trigger.Webhook;
 
+import io.micronaut.core.annotation.Nullable;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.http.MediaType;
 import io.micronaut.http.ServerHttpRequest;
 import io.micronaut.http.body.ByteBody;
 import io.micronaut.http.exceptions.HttpStatusException;
+import io.micronaut.http.form.FormCapableHttpRequest;
 import io.micronaut.http.multipart.CompletedFileUpload;
 import io.micronaut.http.multipart.CompletedPart;
+import io.micronaut.http.reactive.execution.ReactiveExecutionFlow;
+import io.micronaut.http.server.multipart.FormFactory;
 import io.micronaut.http.server.multipart.MultipartBody;
+import io.micronaut.http.server.netty.NettyHttpRequest;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
@@ -62,9 +68,28 @@ public class WebhookBodyService {
 
     private final StorageInterface storageInterface;
 
+    private final FormFactory formFactory;
+
     @Inject
-    public WebhookBodyService(StorageInterface storageInterface) {
+    public WebhookBodyService(StorageInterface storageInterface, FormFactory formFactory) {
         this.storageInterface = Objects.requireNonNull(storageInterface);
+        this.formFactory = Objects.requireNonNull(formFactory);
+    }
+
+    /**
+     * Bind the parts in the order they were sent: a bound {@link MultipartBody} emits each part once it is buffered,
+     * so a part that was streamed can come after the one that follows it.
+     */
+    public @Nullable MultipartBody parts(io.micronaut.http.HttpRequest<?> request) {
+        FormCapableHttpRequest<?> form = request instanceof FormCapableHttpRequest<?> formRequest ? formRequest : NettyHttpRequest.findBodyRequest(request);
+        if (form == null || !form.hasFormBody()) {
+            return null;
+        }
+
+        Flux<? extends CompletedPart> parts = Flux.from(form.getRawFormFields())
+            .flatMapSequential(raw -> ReactiveExecutionFlow.toPublisher(formFactory.completePart(form, raw)))
+            .doOnDiscard(CompletedPart.class, part -> part.closeAsync(formFactory.getDiskWriteExecutor()));
+        return parts::subscribe;
     }
 
     /**
@@ -148,8 +173,9 @@ public class WebhookBodyService {
      * The parts are collected whatever the {@link FetchType} of the trigger: a file part is stored rather than
      * read into the flow in any case, so the fetch type has nothing to choose between here.
      * <p>
-     * When collection fails or is cancelled, what was already stored for the execution is deleted, as no
-     * execution will ever carry it. A part still being written at the moment of a cancellation may outlive it.
+     * When collection fails, or is cancelled before it emits the body, what was already stored for the execution
+     * is deleted, as no execution will ever carry it. A part still being written at the moment of a cancellation
+     * may outlive it.
      *
      * @param parts       the parts of the request, {@code null} if it has none
      * @param flow        the flow the webhook trigger belongs to
@@ -159,6 +185,7 @@ public class WebhookBodyService {
      */
     public Mono<MultipartFormDataRequestBody> collect(MultipartBody parts, Flow flow, String executionId, String contentType) {
         AtomicInteger index = new AtomicInteger();
+        AtomicBoolean emitted = new AtomicBoolean();
 
         // Reading a part is blocking, so it happens off the event loop thread that emits it, as file inputs are
         // read in FlowInputOutput#readData. Note that both CompletedPart#getBytes and CompletedFileUpload#getInputStream
@@ -180,8 +207,15 @@ public class WebhookBodyService {
                 .charset(StandardCharsets.UTF_8)
                 .content(collected)
                 .build())
+            .doOnNext(_ -> emitted.set(true))
             .doOnError(e -> deleteStored(flow, executionId))
-            .doOnCancel(() -> Schedulers.boundedElastic().schedule(() -> deleteStored(flow, executionId)));
+            // A downstream flatMap cancels within onNext, once the body already belongs to the execution.
+            .doOnCancel(() ->
+            {
+                if (!emitted.get()) {
+                    Schedulers.boundedElastic().schedule(() -> deleteStored(flow, executionId));
+                }
+            });
     }
 
     /**

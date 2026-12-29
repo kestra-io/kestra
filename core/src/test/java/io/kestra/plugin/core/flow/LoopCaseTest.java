@@ -257,6 +257,27 @@ public class LoopCaseTest {
         }));
     }
 
+    public void loopDynamicConcurrency(Execution execution) throws InternalException {
+        // Then — limits coming from an input, an upstream task output and the parent item all resolve
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+
+        List<Execution> outerExecutions = executionRepository.findLoopSubExecutions(execution.getTenantId(), execution.getId(), null);
+        assertThat(outerExecutions).hasSize(3);
+        for (Execution outerExecution : outerExecutions) {
+            assertThat(outerExecution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+
+            List<Execution> fromOutputExecutions = executionRepository.findLoopSubExecutions(outerExecution.getTenantId(), outerExecution.getId(), null);
+            assertThat(fromOutputExecutions).hasSize(4);
+            for (Execution fromOutputExecution : fromOutputExecutions) {
+                assertThat(fromOutputExecution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+
+                List<Execution> fromItemExecutions = executionRepository.findLoopSubExecutions(fromOutputExecution.getTenantId(), fromOutputExecution.getId(), null);
+                assertThat(fromItemExecutions).hasSize(2);
+                assertThat(fromItemExecutions).allMatch(sub -> sub.getState().getCurrent() == State.Type.SUCCESS);
+            }
+        }
+    }
+
     public void loopFlowable(Execution execution) throws InternalException {
         // Then
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
@@ -513,6 +534,14 @@ public class LoopCaseTest {
         }
     }
 
+    public void loopNestedOutputs(Execution execution) throws InternalException, JsonProcessingException {
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+
+        var endOutputs = taskOutputService.getOutputs(execution.getTaskRunList().getLast());
+        var batches = JacksonMapper.ofJson().readValue((String) endOutputs.get("value"), new TypeReference<List<List<String>>>() {});
+        assertThat(batches).containsExactly(List.of("c1", "c2"), List.of("c3"));
+    }
+
     public void loopOutputsFailedRender(Execution execution) {
         // Then — the loop output expression references a non-existent task, causing render to fail.
         // The LoopExecutionEvent carries FAILED state and, with transmitFailed=true (default),
@@ -572,6 +601,38 @@ public class LoopCaseTest {
     public void loopEmpty(Execution execution) {
         assertThat(execution.getTaskRunList()).hasSize(2);
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+    }
+
+    public void loopOutputsEmpty(Execution execution) throws InternalException {
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(execution.getTaskRunList()).hasSize(2);
+
+        TaskRun loopTaskRun = execution.getTaskRunList().getFirst();
+        Map<String, Object> loopTaskOutputs = taskOutputService.getOutputs(loopTaskRun);
+        assertThat(loopTaskOutputs)
+            .containsEntry(Loop.ITERATION_COUNT_OUTPUT, 0)
+            .containsEntry(Loop.OUTPUTS_OUTPUT, List.of());
+
+        TaskRun endTaskRun = execution.getTaskRunList().getLast();
+        Map<String, Object> endTaskOutputs = taskOutputService.getOutputs(endTaskRun);
+        assertThat(endTaskOutputs).containsEntry("value", "[]");
+    }
+
+    public void loopOutputsFailedIterations(Execution execution) throws InternalException {
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(execution.getTaskRunList()).hasSize(2);
+
+        TaskRun loopTaskRun = execution.getTaskRunList().getFirst();
+        assertThat(taskOutputService.getOutputs(loopTaskRun))
+            .containsEntry(Loop.OUTPUTS_OUTPUT, List.of())
+            .containsEntry(Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("FAILED", 2));
+        assertThat(execution.getTaskRunList().getLast().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+        {
+            var logs = logRepositoryInterface.findByExecutionId(execution.getTenantId(), execution.getId(), Level.INFO);
+            assertThat(logs).anyMatch(log -> "[]".equals(log.getMessage()));
+        });
     }
 
     public void loopWithNull(Execution execution) {

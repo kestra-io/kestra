@@ -6,6 +6,7 @@
         :effect="props.effect ?? 'light'"
         v-bind="({...filteredProps(), ...$attrs} as UseTooltipProps)"
         :popperClass="['ks-tooltip', props.popperClass]"
+        :popperOptions="popperOptions"
     >
         <template v-if="$slots.default" #default>
             <slot />
@@ -27,6 +28,7 @@
 </script>
 
 <script setup lang="ts">
+    import {computed} from "vue"
     import {ElTooltip} from "element-plus"
     import {usePassedProps} from "../../utils/filteredProps"
 
@@ -39,7 +41,17 @@
         content?(): unknown
     }>()
 
-    const filteredProps = usePassedProps(props, ["effect", "popperClass"])
+    const VIEWPORT_GAP = 8
+
+    const filteredProps = usePassedProps(props, ["effect", "popperClass", "popperOptions"])
+
+    const popperOptions = computed(() => ({
+        ...props.popperOptions,
+        modifiers: [
+            {name: "preventOverflow", options: {padding: VIEWPORT_GAP}},
+            ...(props.popperOptions?.modifiers ?? []),
+        ],
+    }))
 </script>
 
 <style lang="scss">

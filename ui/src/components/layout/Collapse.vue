@@ -1,11 +1,11 @@
 <template>
     <div class="collapse">
         <div class="button">
-            <KsButton :tooltip="$t('toggle menu')" @click="isNavbarVisible = !isNavbarVisible">
+            <KsButton data-test="collapse-toggle-menu" :tooltip="$t('toggle menu')" @click="isNavbarVisible = !isNavbarVisible">
                 <MenuIcon />
             </KsButton>
         </div>
-        <KsForm :inline="true" @submit.prevent :class="{open: isNavbarVisible}">
+        <KsForm class="collapse-form" :inline="true" @submit.prevent :class="{open: isNavbarVisible}">
             <slot />
         </KsForm>
     </div>
@@ -19,45 +19,6 @@
 </script>
 
 <style scoped>
-    @media only screen and (min-width: 768px) {
-        :deep(.kel-form--inline) {
-            .kel-form-item {
-                margin-right: 5px;
-
-                .kel-radio-group {
-                    margin-right: 5px;
-                }
-
-                .kel-form-item__content {
-                    & > *:not(.kel-button-group) {
-                        width: 200px;
-                    }
-
-                    & > .kel-button-group {
-                        max-width: 200px;
-                    }
-                }
-            }
-        }
-    }
-
-    @media only screen and (max-width: 767px) {
-        :deep(.kel-form--inline) {
-            .kel-form-item {
-                display: block;
-                margin-right: 0;
-
-                .kel-input {
-                    margin: 0;
-                }
-
-                &:last-child {
-                    margin-bottom: 0;
-                }
-            }
-        }
-    }
-
     .collapse {
         /* Bootstrap's sm breakpoint; the query below starts at 768px */
         @media (min-width: 576px) {
@@ -83,12 +44,12 @@
         }
 
         @media only screen and (max-width: 767px) {
-            .kel-form--inline {
+            .collapse-form {
                 display: none;
             }
         }
 
-        .kel-form--inline.open {
+        .collapse-form.open {
             display: block;
         }
     }

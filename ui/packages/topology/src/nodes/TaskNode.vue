@@ -7,7 +7,6 @@
         :class="classes"
         :icons="icons"
         :loadIcon="loadIcon"
-        :lod="lod"
         @mouseover="emit(EVENTS.MOUSE_OVER, $event)"
         @mouseleave="emit(EVENTS.MOUSE_LEAVE)"
         :focused="isKeyboardFocused"
@@ -27,22 +26,20 @@
                 <AlertCircle />
             </span>
         </template>
-        <template #details>
-            <slot name="details" />
-        </template>
         <template v-if="execution" #footer>
             <span v-if="loopRunsLabel" class="loop-runs" data-test="loop-task-runs">{{ loopRunsLabel }}</span>
             <Duration v-else compact :histories="histories" :execution="taskExecution" />
         </template>
         <template #content>
             <button
+                data-test="task-node-playground-button"
                 v-if="data.node.task && playgroundEnabled && playgroundReadyToStart"
                 type="button"
                 class="playground-button"
                 @click="emit(EVENTS.RUN_TASK, {task: data.node.task})"
             >
                 <KsTooltip style="display: flex;" :content="$t('run task in playground')">
-                    <PlayIcon class="button-play-icon" :alt="$t('run task in playground')" />
+                    <PlayIcon class="button-play-icon" :title="$t('run task in playground')" />
                 </KsTooltip>
             </button>
         </template>
@@ -86,7 +83,7 @@
 <script setup lang="ts">
     import {computed, inject} from "vue"
     import {useI18n} from "vue-i18n"
-    import {Handle, Position} from "@vue-flow/core"
+    import {Handle, Position} from "@xyflow/vue"
     import {
         KsTooltip,
         SECTIONS,
@@ -107,7 +104,6 @@
     import {
         EXECUTION_INJECTION_KEY,
         SUBFLOWS_EXECUTIONS_INJECTION_KEY,
-        LOD_INJECTION_KEY,
         VALIDATION_ISSUES_INJECTION_KEY,
         FOCUSED_TASK_INJECTION_KEY,
         DRAGGING_NODE_INJECTION_KEY,
@@ -136,6 +132,7 @@
         };
         namespace?: string;
         flowId?: string;
+        revision?: number;
     }
 
     export interface NodeData {
@@ -152,6 +149,7 @@
         link?: {
             namespace?: string;
             id?: string;
+            revision?: number;
             executionId?: string;
         };
     }
@@ -223,18 +221,22 @@
         (event: typeof EVENTS.SHOW_DETAILS, data: {task: TaskType; showDetails: ShowDetailsConfig}) :void;
         (event: typeof EVENTS.TASK_DRAG_START, payload: {nodeId: string; label: string; cls?: string}) :void;
         (event: typeof EVENTS.TASK_DRAG_END) :void;
+        (event: typeof EVENTS.CARD_CLICK, data: {uid: string}) :void;
     }>()
 
     const execution = inject(EXECUTION_INJECTION_KEY)
     const subflowsExecutions = inject(SUBFLOWS_EXECUTIONS_INJECTION_KEY)
-    const lod = inject(LOD_INJECTION_KEY, computed(() => "default"))
     const isDraggingNode = inject(DRAGGING_NODE_INJECTION_KEY, undefined)
     const loopLanes = inject(LOOP_LANES_INJECTION_KEY, undefined)
     const artifactCounts = inject(ARTIFACT_COUNTS_INJECTION_KEY, undefined)
 
     function onCardClick() {
         const task = props.data.node.task
-        if (props.data.isReadOnly || !task || isDraggingNode?.value) return
+        if (isDraggingNode?.value) return
+        if (!task || props.data.isReadOnly) {
+            emit(EVENTS.CARD_CLICK, {uid: props.data.node.uid})
+            return
+        }
         emit(EVENTS.EDIT, {task, section: SECTIONS.TASKS})
     }
 
@@ -251,6 +253,9 @@
         validationIssuesByTask?.value?.get(taskId.value ?? "") ?? [],
     )
 
+    // these plugins ship the built-in runners, so their name tells nothing about where the task runs
+    const GENERIC_RUNNER_PLUGINS = new Set(["core", "scripts"])
+
     const runnerType = computed(() => props.data.node?.task?.taskRunner?.type)
 
     const runnerLabel = computed(() => {
@@ -261,7 +266,7 @@
         const runnerIdx = parts.indexOf("runner")
         const plugin = runnerIdx > 0 ? parts[runnerIdx - 1] : ""
         const titleCase = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "")
-        if (!plugin || cls.toLowerCase().includes(plugin.toLowerCase())) return titleCase(cls)
+        if (!plugin || GENERIC_RUNNER_PLUGINS.has(plugin) || cls.toLowerCase().includes(plugin.toLowerCase())) return titleCase(cls)
         return `${plugin.toUpperCase()} ${titleCase(cls)}`
     })
 
@@ -306,7 +311,7 @@
         isRootExecutionTask.value ? artifactCounts?.value[taskId.value ?? ""] ?? 0 : 0,
     )
 
-    const rendersStatusRow = computed(() => Boolean(execution?.value) && lod.value !== "pill")
+    const rendersStatusRow = computed(() => Boolean(execution?.value))
     const sourceHandleStyle = computed(() => statusRowHandleStyle(props.sourcePosition, rendersStatusRow.value))
     const targetHandleStyle = computed(() => statusRowHandleStyle(props.targetPosition, rendersStatusRow.value))
 
@@ -373,6 +378,7 @@
                 link: {
                     namespace: subflowIdContainer.namespace,
                     id: subflowIdContainer.flowId,
+                    revision: props.data.node.task.revision,
                     executionId: taskRuns.value.find((taskRun) => taskRun.outputs?.executionId)?.outputs?.executionId,
                 },
             }

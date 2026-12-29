@@ -13,10 +13,10 @@
                         {{ $t("pluginPage.management.upsellDescription") }}
                     </KsText>
                     <div class="plugin-versioning-upsell-actions">
-                        <KsButton type="primary" size="small" tag="a" target="_blank" :href="CONTACT_SALES_URL">
+                        <KsButton data-test="plugin-versioning-upsell-talk-to-us" type="primary" size="small" tag="a" target="_blank" :href="CONTACT_SALES_URL">
                             {{ $t("pluginPage.management.talkToUs") }}
                         </KsButton>
-                        <KsButton size="small" tag="a" target="_blank" :href="DOCS_URL">
+                        <KsButton data-test="plugin-versioning-upsell-read-docs" size="small" tag="a" target="_blank" :href="DOCS_URL">
                             {{ $t("pluginPage.management.readTheDocs") }}
                             <OpenInNew :size="14" class="plugin-versioning-upsell-external" />
                         </KsButton>

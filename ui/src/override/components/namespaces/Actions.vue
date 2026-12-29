@@ -5,12 +5,14 @@
     />
 
     <Action
+        data-test="actions-create-flow"
         v-if="tab === 'flows'"
         :label="$t('create_flow')"
         :to="createFlowTarget"
     />
 
     <Action
+        data-test="actions-inherited-kv"
         v-if="tab === 'kv'"
         :label="$t('kv.inherited')"
         :icon="FamilyTree"
@@ -19,6 +21,7 @@
     />
 
     <Action
+        data-test="actions-add-kv"
         v-if="tab === 'kv'"
         :label="$t('kv.add')"
         @click="namespacesStore.addKvModalVisible = true"

@@ -1,6 +1,6 @@
 <template>
     <div v-if="taskType" class="task-icon-box">
-        <TaskIcon :cls="taskType" onlyIcon :loadIcon="pluginsStore.loadIcon" />
+        <TaskIcon :cls="taskType" onlyIcon variable="--ks-black" :loadIcon="pluginsStore.loadIcon" />
     </div>
 </template>
 
@@ -19,7 +19,7 @@
     .task-icon-box {
         box-sizing: content-box;
         flex-shrink: 0;
-        display: inline-flex;
+        display: var(--gantt-task-icon-display, inline-flex);
         align-items: center;
         justify-content: center;
         width: 1.5rem;

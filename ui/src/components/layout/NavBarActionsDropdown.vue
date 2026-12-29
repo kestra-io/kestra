@@ -1,6 +1,6 @@
 <template>
-    <KsDropdown ref="dropdown" trigger="click" persistent>
-        <KsIconButton :ariaLabel="$t('actions')">
+    <KsDropdown data-test="nav-bar-actions-dropdown-topnav-bookmark-dropdown" ref="dropdown" trigger="click" persistent>
+        <KsIconButton data-test="nav-bar-actions-dropdown-actions" :ariaLabel="$t('actions')">
             <DotsVertical />
         </KsIconButton>
         <template #dropdown>

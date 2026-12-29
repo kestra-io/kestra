@@ -1,10 +1,10 @@
 <template>
     <div v-if="hasLoopIterations" class="loop-iterations-notice" data-test="loop-iterations-notice">
-        <KsAlert type="info" :closable="false">
+        <KsAlert data-test="loop-iterations-notice-view-iterations-alert" type="info" :closable="false">
             <div class="notice-body">
                 <span>{{ $t(`loop_iterations_notice.${props.kind}`) }}</span>
 
-                <KsButton :tag="RouterLink" :to="iterationsRoute" size="small" link>
+                <KsButton data-test="loop-iterations-notice-view-iterations" :tag="RouterLink" :to="iterationsRoute" size="small" link>
                     {{ $t("loop_iterations_notice.view_iterations") }}
                 </KsButton>
             </div>

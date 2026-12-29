@@ -2,7 +2,8 @@ import {describe, it, expect, vi, afterEach} from "vitest"
 import {defineComponent, ref, type Ref} from "vue"
 import {mount} from "@vue/test-utils"
 
-import {useBlockEditorKeyboard, type BlockEditorKeyBindingLike} from "./useBlockEditorKeyboard"
+import {resolveBlockEditorBinding, useBlockEditorKeyboard, type BlockEditorKeyBindingLike} from "./useBlockEditorKeyboard"
+import {BLOCK_EDITOR_KEYMAP} from "./keymap"
 
 const KEYMAP: BlockEditorKeyBindingLike[] = [
     {id: "move", keys: ["ArrowDown"], alt: ["j"]},
@@ -516,5 +517,12 @@ describe("useBlockEditorKeyboard", () => {
 
         // Then
         expect(dispatch).not.toHaveBeenCalled()
+    })
+
+    it("leaves Ctrl+Alt+S to the page-wide publish shortcut, though the help lists it", () => {
+        const event = new KeyboardEvent("keydown", {key: "s", ctrlKey: true, altKey: true})
+
+        expect(BLOCK_EDITOR_KEYMAP.some(binding => binding.id === "publish")).toBe(true)
+        expect(resolveBlockEditorBinding(event, BLOCK_EDITOR_KEYMAP)).toBeUndefined()
     })
 })

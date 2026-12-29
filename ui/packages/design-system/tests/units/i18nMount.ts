@@ -1,6 +1,7 @@
+import {afterEach} from "vitest"
 import {mount, shallowMount, type ComponentMountingOptions} from "@vue/test-utils"
 import {createI18n} from "vue-i18n"
-import KestraDesignSystem from "../../src/index"
+import KestraDesignSystem, {designSystemAsyncComponentsReady, designSystemI18nReady} from "../../src/index"
 
 type MessageValue = string | MessageValue[] | {[key: string]: MessageValue}
 type Messages = {[key: string]: MessageValue}
@@ -13,6 +14,12 @@ interface AppOptions {
 }
 
 export type I18nMountOptions<T> = ComponentMountingOptions<T> & AppOptions
+
+/** The plugin loads its locale files lazily, and a spec that ends first fails the run with an EnvironmentTeardownError. */
+afterEach(async () => {
+    await designSystemI18nReady()
+    await designSystemAsyncComponentsReady()
+})
 
 function withApp<T>({messages = {}, locales, global: globalOptions = {}, ...mountOptions}: I18nMountOptions<T>) {
     // A spec that asserts on raw keys leaves most of them unset on purpose, so the warnings are off.

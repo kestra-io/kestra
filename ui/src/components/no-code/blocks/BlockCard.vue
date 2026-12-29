@@ -2,6 +2,7 @@
     <div
         class="block-card"
         :class="{'block-card--selected': selected, 'block-card--drag-over': dragOver, 'block-card--drag-forbidden': dragForbidden, 'block-kbd-focused': focused, 'block-card--error': issues.length > 0}"
+        :data-focused="focused || undefined"
         role="button"
         :tabindex="focused ? 0 : -1"
         :aria-pressed="selected"
@@ -17,8 +18,9 @@
     >
         <DragVertical
             v-if="draggable"
+            data-test="block-card-grip"
             class="block-card-grip"
-            :aria-label="$t('block_editor.drag_reorder')"
+            :title="$t('block_editor.drag_reorder')"
             @mousedown.stop
         />
 

@@ -6,7 +6,7 @@
                 <Toc />
             </template>
             <template #content>
-                <KsAlert v-if="loadError === 'failed'" type="error" :closable="false">
+                <KsAlert data-test="docs-page-load-error-alert" v-if="loadError === 'failed'" type="error" :closable="false">
                     {{ $t("docsPage.loadError") }}
                 </KsAlert>
 
@@ -16,7 +16,7 @@
                         :title="$t('errors.404.title')"
                         :description="$t('docsPage.notFound')"
                     />
-                    <KsButton tag="router-link" :to="docsHome" type="primary">
+                    <KsButton data-test="docs-page-back-to-docs" tag="router-link" :to="docsHome" type="primary">
                         {{ $t("docsPage.backToDocs") }}
                     </KsButton>
                 </div>
@@ -53,7 +53,7 @@
     import HomePageHeader from "../content/HomePageHeader.vue"
     import ProseImg from "../content/ProseImg.vue"
     import ProseA from "../content/ProseA.vue"
-    import ChildTableOfContents from "../content/ChildTableOfContents.vue"
+    import ChildTableOfContents from "../content/ChildTableOfContents"
     import ChildCard from "../content/ChildCard.vue"
     import ApiDoc from "../content/ApiDoc.vue"
     import ApiDocee from "../content/ApiDocee.vue"

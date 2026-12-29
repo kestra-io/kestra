@@ -3,7 +3,6 @@ import {flushPromises} from "@vue/test-utils"
 import {createPinia, setActivePinia} from "pinia"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 import type {Plugin} from "../../utils/pluginUtils"
-import "../../utils/global"
 
 vi.mock("vue-router", () => ({useRoute: () => ({params: {tenant: "main"}})}))
 const EE_RELEASE_NOTES = "https://api.kestra.io/v1/plugins/artifacts/ee/release-notes/plugin-ee-secrets?version=1.2.0"

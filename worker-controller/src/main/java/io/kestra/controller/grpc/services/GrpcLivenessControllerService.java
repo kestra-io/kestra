@@ -11,6 +11,7 @@ import io.kestra.core.server.ServiceStateTransition;
 import io.kestra.core.services.MaintenanceService;
 import io.kestra.core.utils.Disposable;
 
+import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
 import jakarta.annotation.PreDestroy;
 import jakarta.inject.Inject;
@@ -21,14 +22,18 @@ public class GrpcLivenessControllerService extends LivenessControllerServiceGrpc
 
     private final ServiceLivenessUpdater serviceLivenessUpdater;
 
+    private final WorkerTenantAccessGuard workerTenantAccessGuard;
+
     private final AtomicBoolean maintenanceMode = new AtomicBoolean(false);
 
     private final Disposable maintenanceListenerDisposable;
 
     @Inject
     public GrpcLivenessControllerService(ServiceLivenessUpdater serviceLivenessUpdater,
+        WorkerTenantAccessGuard workerTenantAccessGuard,
         MaintenanceService maintenanceService) {
         this.serviceLivenessUpdater = serviceLivenessUpdater;
+        this.workerTenantAccessGuard = workerTenantAccessGuard;
         this.maintenanceMode.set(maintenanceService.isInMaintenanceMode());
         this.maintenanceListenerDisposable = maintenanceService.listen(new MaintenanceService.MaintenanceListener() {
             @Override
@@ -52,6 +57,13 @@ public class GrpcLivenessControllerService extends LivenessControllerServiceGrpc
 
         HeartbeatMessage message = messageFormat
             .fromByteString(request.getMessage(), HeartbeatMessage.class);
+
+        try {
+            workerTenantAccessGuard.checkHeartbeatIdentity(message.instance());
+        } catch (StatusRuntimeException e) {
+            responseObserver.onError(e);
+            return;
+        }
 
         ServiceStateTransition.Response response;
         if (message.newState() != null) {

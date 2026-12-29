@@ -19,3 +19,6 @@ export function useApprovalLink(
 ): Readonly<Ref<ApprovalLink | undefined>> {
     return computed(() => undefined)
 }
+
+// No-op in OSS; EE links the approval and shows its assignees, given the `execution`, the `taskRun` and its `outputs`.
+export const approvalReviewDetailsComponent: Component | undefined = undefined

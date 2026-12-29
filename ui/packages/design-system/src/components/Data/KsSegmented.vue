@@ -1,9 +1,11 @@
 <template>
     <ElSegmented
-        v-model="model"
-        :class="[props.disabled ? 'is-disabled' : undefined, props.variant === 'neutral' ? 'ks-segmented-neutral' : undefined]"
+        ref="segmented"
+        :modelValue="props.modelValue"
+        @update:modelValue="(value: string | number | boolean) => emit('update:modelValue', value as T)"
+        :class="[props.disabled ? 'is-disabled' : undefined, props.variant === 'neutral' ? 'ks-segmented-neutral' : undefined, {'ks-segmented-equal': props.equalWidth}]"
         v-bind="({...filteredProps(), ...$attrs} as SegmentedProps)"
-        @change="emit('change', $event)"
+        @change="(value: string | number | boolean) => emit('change', value as T)"
     >
         <template v-if="$slots.default" #default="scope">
             <slot v-bind="scope" />
@@ -17,31 +19,48 @@
     </ElSegmented>
 </template>
 
-<script setup lang="ts">
-    import {computed, type Component} from "vue"
+<script setup lang="ts" generic="T extends string | number | boolean = string">
+    import type {NativeAttributes} from "../../utils/nativeAttributes"
+    import {computed, onMounted, useTemplateRef, watch, type Component, type ComponentPublicInstance, type HTMLAttributes} from "vue"
     import {ElSegmented, type SegmentedProps} from "element-plus"
     import KsIcon from "../Basic/KsIcon.vue"
     import {useFilteredProps} from "../../utils/filteredProps"
 
     defineOptions({inheritAttrs: false})
 
-    const model = defineModel<string | number | boolean>()
-
     type SegmentedObjectOption = {label: string; value: string | number | boolean; disabled?: boolean; icon?: Component}
 
     const props = defineProps<{
+        modelValue?: T
         options?: Array<string | number | SegmentedObjectOption>
         size?: "large" | "default" | "small"
         disabled?: boolean
         block?: boolean
         variant?: "primary" | "neutral"
-    }>()
+        /** Every item takes the width of the widest one, in a control that still shrink-wraps its content. */
+        equalWidth?: boolean
+    } & /* @vue-ignore */ NativeAttributes<HTMLAttributes>>()
 
     const emit = defineEmits<{
-        change: [value: string | number | boolean]
+        "update:modelValue": [value: T]
+        change: [value: T]
     }>()
 
-    const filteredProps = useFilteredProps(props, ["variant"])
+    const segmented = useTemplateRef<ComponentPublicInstance>("segmented")
+
+    /** Element Plus gives its items no attribute of their own. Lets a test choose one by its value, not its translated label. */
+    function nameItems() {
+        const items = (segmented.value?.$el as HTMLElement | undefined)?.querySelectorAll(".kel-segmented__item") ?? []
+        items.forEach((item, index) => {
+            const option = props.options?.[index]
+            item.setAttribute("data-value", String(typeof option === "object" ? option.value : option))
+        })
+    }
+
+    onMounted(nameItems)
+    watch(() => props.options, nameItems, {flush: "post", deep: true})
+
+    const filteredProps = useFilteredProps(props, ["variant", "equalWidth", "modelValue"])
 
     // Only take over the item rendering when an icon is actually in play, so options without one
     // keep Element Plus's own markup.
@@ -99,6 +118,12 @@
         & .kel-segmented__item {
             padding: var(--ks-spacing-1) var(--ks-spacing-3);
         }
+    }
+
+    .kel-segmented.ks-segmented-equal .kel-segmented__group {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
     }
 
     html:not(.dark) .kel-segmented.ks-segmented-neutral {

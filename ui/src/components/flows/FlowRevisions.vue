@@ -26,7 +26,6 @@
     import {useToast} from "../../utils/toast"
     import {useFlowStore} from "../../stores/flow"
     import {useUnsavedChangesStore} from "../../stores/unsavedChanges"
-    import {isReportedCentrally, type KestraHttpError} from "../../utils/kestraHttp"
     const route = useRoute()
     const router = useRouter()
     const toast = useToast()
@@ -94,14 +93,14 @@
         return [...Array(flow.value.revision).keys()].map(idx => ({revision: idx + 1}))
     })
 
-    async function restoreRevision(revisionSource: string) {
+    async function restoreRevision(revisionSource: string, restoredRevision: number) {
         if (!flow.value) return
 
         const {namespace, id, revision: previousRevision} = flow.value
         const revisionsPath = route.path
 
         try {
-            const saved = await flowStore.saveFlow({flow: revisionSource})
+            const saved = await flowStore.saveFlow({flow: revisionSource, message: t("restored revision message", {revision: restoredRevision})})
             flowStore.initYamlSource().catch(onRestoreError)
             unsavedChangeStore.unsavedChange = false
             toast.saved(saved.id)
@@ -126,9 +125,7 @@
     }
 
     function onRestoreError(error: unknown) {
-        if (!isReportedCentrally(error as KestraHttpError)) {
-            toast.error(asProblem(error)?.detail ?? t("error"))
-        }
+        toast.requestError(error, asProblem(error)?.detail ?? t("error"))
     }
 
     async function loadRevisionContent(revision: number) {

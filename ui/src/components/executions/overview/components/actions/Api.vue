@@ -1,5 +1,6 @@
 <template>
     <NavBarAction
+        data-test="execution-api"
         v-if="isAllowedEdit"
         :icon="Api"
         :href="href"

@@ -244,6 +244,47 @@ export const Scrollable: Story = {
     },
 }
 
+function scrollParent(element: HTMLElement): HTMLElement {
+    let node = element.parentElement
+    while (node && !/auto|scroll/.test(getComputedStyle(node).overflowY)) node = node.parentElement
+    return node ?? document.documentElement
+}
+
+export const ScrollableStickyFooter: Story = {
+    parameters: {controls: {disable: true}},
+    render: () => ({
+        components: {KsButton, KsDialog},
+        setup() {
+            const visible = ref(false)
+            const paragraphs = Array.from({length: 40}, (_, i) => `Paragraph ${i + 1} of a very tall dialog body.`)
+            return {visible, paragraphs}
+        },
+        template: `
+            <div style="padding:24px">
+                <ks-button type="primary" @click="visible = true">Open dialog with a sticky footer</ks-button>
+                <ks-dialog v-model="visible" title="Sticky footer" scrollable destroy-on-close>
+                    <p v-for="p in paragraphs" :key="p">{{ p }}</p>
+                    <div style="position:sticky;bottom:0;padding:var(--ks-spacing-2) 0;background:var(--ks-bg-surface)">
+                        Pinned to the bottom of the dialog body while it scrolls
+                    </div>
+                    <template #footer>
+                        <ks-button type="primary" @click="visible = false">Close</ks-button>
+                    </template>
+                </ks-dialog>
+            </div>
+        `,
+    }),
+    async play({canvasElement}) {
+        const canvas = within(canvasElement)
+        await userEvent.click(canvas.getByRole("button", {name: "Open dialog with a sticky footer"}))
+        const footer = await within(document.body).findByText("Pinned to the bottom of the dialog body while it scrolls")
+        const scrollbar = scrollParent(footer)
+        await waitFor(() => expect(scrollbar.scrollHeight).toBeGreaterThan(scrollbar.clientHeight))
+        scrollbar.scrollTop = 0
+        await waitFor(() => expect(Math.abs(footer.getBoundingClientRect().bottom - scrollbar.getBoundingClientRect().bottom)).toBeLessThan(2))
+    },
+}
+
 /** Destroy on close – remounts content each time */
 export const DestroyOnClose: Story = {
     parameters: {controls: {disable: true}},
@@ -417,4 +458,37 @@ export const Mobile: Story = {
             </div>
         `,
     }),
+}
+
+/** Form labels: `--ks-form-item-label-font-size` and `--ks-form-item-label-font-weight` replace the dialog's md semibold labels, set on the form */
+export const FormLabels: Story = {
+    parameters: {controls: {disable: true}},
+    render: () => ({
+        components: {KsButton, KsDialog, KsForm, KsFormItem, KsInput},
+        setup() {
+            const visible = ref(false)
+            return {visible, name: ref("")}
+        },
+        template: `
+            <div style="padding:24px">
+                <ks-button type="primary" @click="visible = true">Open Dialog</ks-button>
+                <ks-dialog v-model="visible" title="Create" destroy-on-close>
+                    <ks-form labelPosition="top" style="--ks-form-item-label-font-weight:var(--ks-font-weight-medium)">
+                        <ks-form-item label="Name">
+                            <ks-input v-model="name" />
+                        </ks-form-item>
+                    </ks-form>
+                </ks-dialog>
+            </div>
+        `,
+    }),
+    async play({canvasElement}) {
+        await userEvent.click(within(canvasElement).getByRole("button", {name: "Open Dialog"}))
+        const label = await waitFor(() => {
+            const element = document.querySelector<HTMLElement>(".kel-dialog label")
+            if (!element) throw new Error("The dialog has not opened yet.")
+            return element
+        })
+        await expect(getComputedStyle(label).fontWeight).toBe("500")
+    },
 }

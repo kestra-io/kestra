@@ -1,0 +1,32 @@
+id: approval-before-decision
+namespace: io.kestra.tests
+
+inputs:
+  - id: auto
+    type: BOOL
+    defaults: false
+  - id: fail
+    type: BOOL
+    defaults: false
+  - id: failOpen
+    type: BOOL
+    defaults: false
+  - id: failOpenOnce
+    type: BOOL
+    defaults: false
+
+tasks:
+  - id: approval
+    type: io.kestra.core.tasks.test.ApprovalAfterTask
+    onWait:
+      - id: notify
+        type: io.kestra.plugin.core.debug.Return
+        format: "{{ outputs.approval.url }}"
+    onApprove:
+      - id: approved
+        type: io.kestra.plugin.core.log.Log
+        message: "Approved"
+    onDeny:
+      - id: rejected
+        type: io.kestra.plugin.core.log.Log
+        message: "Denied"

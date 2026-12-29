@@ -1,15 +1,17 @@
 <template>
     <KsSelect
+        data-test="condition-row-key-select"
         class="cond-field"
         :modelValue="filter.key"
         :showArrow="false"
         :disabled="readOnly"
         @update:modelValue="changeField"
     >
-        <KsOption v-for="key in allKeys" :key="key.key" :label="key.label" :value="key.key" />
+        <KsOption v-for="key in pickableKeys" :key="key.key" :label="key.label" :value="key.key" />
     </KsSelect>
 
     <KsSelect
+        data-test="condition-row-comparator-select"
         class="cond-op"
         :modelValue="filter.comparator"
         :showArrow="false"
@@ -30,6 +32,7 @@
     />
 
     <KsInput
+        data-test="condition-row-text-value-input"
         v-else-if="isTextValue"
         class="cond-value-input"
         :modelValue="textValue"
@@ -39,6 +42,7 @@
     />
 
     <KsPopover
+        data-test="condition-row-filter-select-option-popover"
         v-else-if="valueKind === 'select' && isMulti"
         v-model:visible="popoverOpen"
         trigger="click"
@@ -48,7 +52,7 @@
         popperClass="cond-value-popover"
     >
         <template #reference>
-            <button class="cond-value-trigger" type="button" :disabled="readOnly">
+            <button data-test="condition-row-filter-select-option" class="cond-value-trigger" type="button" :disabled="readOnly">
                 <span
                     v-if="multiDraft.length && isStatusColored"
                     ref="valueTagsRef"
@@ -81,6 +85,7 @@
     </KsPopover>
 
     <KsSelect
+        data-test="condition-row-select-model-select"
         v-else-if="valueKind === 'select'"
         class="cond-value-select"
         :modelValue="selectModel"
@@ -104,6 +109,7 @@
     </KsSelect>
 
     <KsPopover
+        data-test="condition-row-popover-open-popover"
         v-else
         v-model:visible="popoverOpen"
         trigger="click"
@@ -113,7 +119,7 @@
         popperClass="cond-value-popover"
     >
         <template #reference>
-            <button class="cond-value-trigger" type="button" :disabled="readOnly">
+            <button data-test="condition-row-chevron-down" class="cond-value-trigger" type="button" :disabled="readOnly">
                 <span class="label" :class="{placeholder: !filter.valueLabel}">
                     {{ filter.valueLabel || $t("filter.select_option") }}
                 </span>
@@ -128,6 +134,7 @@
     </KsPopover>
 
     <KsButton
+        data-test="condition-row-remove"
         v-if="!readOnly && keyConfig?.removable !== false"
         link
         class="cond-delete"
@@ -152,6 +159,8 @@
         type AppliedFilter,
         type FilterKeyConfig,
         type FilterValue,
+        isPickableKey,
+        hasStaticOptions,
     } from "./utils/filterTypes"
     import {ChevronDown, Delete} from "./utils/icons"
     import {formatCount} from "./utils/helpers"
@@ -170,6 +179,10 @@
 
     const options = ref<FilterValue[]>([])
     const popoverOpen = ref(false)
+
+    const pickableKeys = computed<FilterKeyConfig[]>(
+        () => props.allKeys.filter((key) => isPickableKey(key, props.filter.key)),
+    )
 
     const keyConfig = computed<FilterKeyConfig | null>(
         () => props.allKeys.find((key) => key.key === props.filter.key) ?? null,
@@ -235,6 +248,8 @@
         emit("update", {...props.filter, value, valueLabel})
 
     const optionsLoaded = ref(false)
+
+    const shouldLoadOptionsUpFront = computed(() => !isMulti.value || hasStaticOptions(keyConfig.value))
 
     const ensureOptions = async () => {
         if (optionsLoaded.value || !keyConfig.value?.valueProvider) return
@@ -364,7 +379,7 @@
     watch(() => props.filter.key, () => {
         optionsLoaded.value = false
         options.value = []
-        if (!isMulti.value) ensureOptions()
+        if (shouldLoadOptionsUpFront.value) ensureOptions()
     })
 
     watch(popoverOpen, (visible) => {
@@ -377,7 +392,7 @@
     })
 
     onMounted(() => {
-        if (!isMulti.value) ensureOptions()
+        if (shouldLoadOptionsUpFront.value) ensureOptions()
     })
 </script>
 

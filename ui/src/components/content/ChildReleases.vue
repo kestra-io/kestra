@@ -1,6 +1,6 @@
 <template>
     <div class="card-group card-centered">
-        <a :href="parsedUrl" class="release-card" v-for="[parsedUrl, metadata] in navigation" :key="parsedUrl">
+        <a data-test="child-releases-release-card-link" :href="parsedUrl" class="release-card" v-for="[parsedUrl, metadata] in navigation" :key="parsedUrl">
             <div class="card">
                 <div class="card-body">
                     <div>

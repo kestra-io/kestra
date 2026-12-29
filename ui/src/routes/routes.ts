@@ -1,5 +1,4 @@
 import type {RouteRecordRaw} from "vue-router"
-// @ts-ignore - no type declarations available for this component
 import OnlyLeftMenuLayout from "../components/layout/OnlyLeftMenuLayout.vue"
 import FullScreenLayout from "../components/layout/FullScreenLayout.vue"
 import Errors from "../components/errors/Errors.vue"
@@ -13,7 +12,7 @@ export type KestraRouteRecord = RouteRecordRaw & {ossOnly?: boolean}
 
 const routes: KestraRouteRecord[] = [
     //Initial
-    {name: "root", path: "/", redirect: {name: "home"}, meta: {layout: {template: "<div />"}, anonymous: true}},
+    {name: "root", path: "/", alias: "/:tenant?", redirect: {name: "home"}, meta: {layout: {template: "<div />"}, anonymous: true}},
 
     {name: "ai",path: "/:tenant?/ai", component: () => import("../components/ai/copilot/CopilotPage.vue"), meta: {docId: "ai-copilot"}, beforeEnter: aiEnabledGuard},
 
@@ -109,7 +108,7 @@ const routes: KestraRouteRecord[] = [
     {name: "login", path: "/:tenant?/login", component: () => import("../components/basicauth/BasicAuthLogin.vue"), meta: {layout: FullScreenLayout, anonymous: true}},
 
     //Errors
-    {name: "errors/404-wildcard", path: "/:tenant?/:pathMatch(.*)", component: Errors, props: {code: 404}},
+    {name: "errors/404-wildcard", path: "/:tenant?/:pathMatch(.*)*", component: Errors, props: {code: 404}},
 
     //Demo Pages
     {name: "dashboards/create", path: "/:tenant?/dashboards/new", component: () => import("../components/demo/Dashboards.vue"), ossOnly: true},

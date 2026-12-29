@@ -37,7 +37,7 @@ export type Plugin = {
 };
 
 // Element group names reach $t() as a bare variable in PluginUnified.vue, PluginCatalog.vue and EE's Plugin.vue.
-// i18n-keys: tasks, triggers, taskRunners, apps, appBlocks, charts, dataFilters, logExporters, additionalPlugins
+// i18n-keys: tasks, triggers, taskRunners, apps, appBlocks, charts, dataFilters, logExporters, assetExporters, additionalPlugins
 export function isEntryAPluginElementPredicate(key: string, value: unknown): value is PluginElement[] {
     return Array.isArray(value) &&
         !["categories", "controllers", "storages", "aliases", "guides"].includes(key) &&
@@ -112,6 +112,9 @@ export function latestVersionEntries(plugins: Plugin[]): Plugin[] {
 
 export const isEnterpriseEditionPlugin = (classOrGroup?: string | null): boolean =>
     Boolean(classOrGroup?.includes(".ee."))
+
+export const isPluginClass = (type?: string | null): boolean =>
+    Boolean(type?.includes("."))
 
 export const getPluginReleaseUrl = (pluginClass?: string): string | null => {
     const [, , groupId, pluginType] = pluginClass?.split(".") ?? []

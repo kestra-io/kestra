@@ -2,7 +2,7 @@
     <div class="property-detail">
         <div v-if="subtype">
             <span>{{ $t("plugins.sub_type") }}</span>
-            <a v-if="subtype.startsWith('#')" :href="subtype" class="ref-type-link" @click.stop>
+            <a data-test="property-detail-ref-type-link" v-if="subtype.startsWith('#')" :href="subtype" class="ref-type-link" @click.stop>
                 <KsTag type="info">
                     {{ className(subtype) }}
                     <template #icon>
@@ -46,7 +46,7 @@
                     :content="sanitizeForMarkdown(property.description)"
                 />
                 <div v-if="property['$internalStorageURI']">
-                    <KsAlert type="info" :closable="false">
+                    <KsAlert data-test="property-detail-alert" type="info" :closable="false">
                         <slot
                             name="markdown"
                             :content="$t('plugins.internal_storage_uri_hint', {example: INTERNAL_STORAGE_URI_EXAMPLE})"
@@ -104,21 +104,32 @@
 </script>
 
 <style scoped>
+    .property-detail {
+        background-color: var(--ks-bg-base);
+        padding: 1rem 0;
+        --ks-markdown-copy-hover-background: var(--ks-bg-hover);
+    }
+
     .property-detail > * {
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: var(--spacer);
-        padding: 1rem 0;
+        padding: 1rem;
         border-top: 1px solid var(--ks-border-default);
 
-        span, .property-description:deep(p) {
+        span {
             line-height: 1.5rem;
             font-size: var(--ks-font-size-sm) !important;
         }
 
         .property-description {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
             color: var(--ks-text-secondary);
+            --ks-markdown-paragraph-size: var(--ks-font-size-sm);
+            --ks-markdown-paragraph-line-height: 1.5rem;
         }
 
         code {

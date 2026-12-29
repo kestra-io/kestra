@@ -23,7 +23,7 @@ test.describe("Block editor — afterExecution section", () => {
     test("renders the section with its task card after Finally", async ({page}) => {
         const section = page.locator("[data-test='block-section-afterExecution']")
         await expect(section).toBeVisible()
-        await expect(section).toContainText("After Execution")
+        await expect(section).toContainText("After execution")
         await expect(section.locator("[data-block-id='notify_task']")).toBeVisible()
 
         // Section order on the canvas mirrors execution semantics
@@ -110,8 +110,8 @@ test.describe("Block editor — afterExecution section", () => {
         await page.keyboard.press("ControlOrMeta+Shift+p")
         const menu = page.locator("[data-test='block-command-menu']")
         await expect(menu).toBeVisible()
-        await menu.getByRole("textbox").fill("After Execution")
-        await menu.getByText("Go to After Execution", {exact: true}).click()
+        await menu.getByRole("textbox").fill("After execution")
+        await menu.getByText("Go to After execution", {exact: true}).click()
         await expectRing(page, "notify_task")
     })
 })

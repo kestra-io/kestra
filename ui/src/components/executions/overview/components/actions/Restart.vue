@@ -256,7 +256,7 @@
     const tooltip = computed(() =>
         props.isReplay
             ? props.taskRun?.id
-                ? t("replay from task tooltip", {taskId: props.taskRun.taskId})
+                ? t("replay from task tooltip", {taskId: escape(props.taskRun.taskId)})
                 : t("replay from beginning tooltip")
             : t("restart tooltip", {state: props.execution.state.current})
     )

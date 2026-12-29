@@ -1,5 +1,6 @@
 <template>
     <KsDialog
+        data-test="add-trigger-modal-dialog"
         v-model="visible"
         :dirty="isDirty"
         destroyOnClose
@@ -19,11 +20,11 @@
             </div>
         </template>
 
-        <KsTabs v-model="activeTab" type="segmented" class="modal-tabs">
-            <KsTabPane name="form" :label="$t('triggers_add_modal_tab_form')">
+        <KsTabs data-test="add-trigger-modal-properties-hint-tabs" v-model="activeTab" type="segmented" class="modal-tabs">
+            <KsTabPane data-test="add-trigger-modal-form-tab" name="form" :label="$t('triggers_add_modal_tab_form')">
                 <div class="form">
                     <KsForm labelPosition="left" labelWidth="122px" :model="formModel">
-                        <KsFormItem :label="$t('namespace')" required>
+                        <KsFormItem data-test="add-trigger-modal-namespace-field" :label="$t('namespace')" required>
                             <NamespaceSelect
                                 v-model="formModel.namespace"
                                 :placeholder="$t('triggers_add_modal_namespace_placeholder')"
@@ -33,8 +34,9 @@
                             />
                         </KsFormItem>
 
-                        <KsFormItem :label="$t('flow')" required>
+                        <KsFormItem data-test="add-trigger-modal-flow-field" :label="$t('flow')" required>
                             <KsSelect
+                                data-test="add-trigger-modal-flow-id-select"
                                 v-model="formModel.flowId"
                                 filterable
                                 :placeholder="$t('triggers_add_modal_flow_placeholder')"
@@ -45,8 +47,9 @@
                             </KsSelect>
                         </KsFormItem>
 
-                        <KsFormItem :label="$t('triggers_add_modal_trigger_id')" required>
+                        <KsFormItem data-test="add-trigger-modal-trigger-id-field" :label="$t('triggers_add_modal_trigger_id')" required>
                             <KsInput
+                                data-test="add-trigger-modal-trigger-id-input"
                                 v-model="formModel.triggerId"
                                 class="id-input"
                                 :placeholder="$t('triggers_add_modal_trigger_id_placeholder')"
@@ -70,9 +73,10 @@
                 </div>
             </KsTabPane>
 
-            <KsTabPane name="source" :label="$t('triggers_add_modal_tab_source')">
+            <KsTabPane data-test="add-trigger-modal-source-tab" name="source" :label="$t('triggers_add_modal_tab_source')">
                 <div class="source">
                     <KsIconButton
+                        data-test="add-trigger-modal-copy-source"
                         class="copy"
                         :aria-label="copied ? $t('copied') : $t('copy')"
                         @click="copySource"
@@ -81,6 +85,7 @@
                         <ContentCopy v-else />
                     </KsIconButton>
                     <KsEditor
+                        data-test="add-trigger-modal-source-yaml-editor"
                         v-bind="editorBindings"
                         :modelValue="sourceYaml"
                         lang="yaml"
@@ -99,7 +104,7 @@
                 </div>
             </KsTabPane>
 
-            <KsTabPane name="documentation" :label="$t('triggers_add_modal_tab_documentation')">
+            <KsTabPane data-test="add-trigger-modal-documentation-tab" name="documentation" :label="$t('triggers_add_modal_tab_documentation')">
                 <div class="docs">
                     <PluginDocumentation
                         v-if="documentationPlugin"
@@ -113,10 +118,10 @@
 
         <template #footer>
             <div class="footer">
-                <KsButton @click="$emit('cancel')">
+                <KsButton data-test="add-trigger-modal-cancel" @click="$emit('cancel')">
                     {{ $t("cancel") }}
                 </KsButton>
-                <KsButton type="primary" :disabled="!canSubmit" @click="addTriggerToFlow">
+                <KsButton data-test="add-trigger-modal-add-trigger-to-flow" type="primary" :disabled="!canSubmit" @click="addTriggerToFlow">
                     + {{ $t("triggers_add_modal_add_button") }}
                 </KsButton>
             </div>

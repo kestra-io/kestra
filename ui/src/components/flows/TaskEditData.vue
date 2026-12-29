@@ -18,6 +18,7 @@
                 <span class="task-edit-data-sub">{{ subtitle }}</span>
             </div>
             <KsIconButton
+                data-test="task-edit-data-collapse"
                 v-if="collapsible"
                 class="task-edit-data-collapse"
                 :tooltip="$t('collapse')"
@@ -34,6 +35,7 @@
         <div v-if="filterable" class="task-edit-data-filter">
             <Magnify class="task-edit-data-filter-ico" />
             <input
+                data-test="task-edit-data-filter-input"
                 v-model="filter"
                 class="task-edit-data-filter-input"
                 :placeholder="$t('block_editor.filter_data')"
@@ -46,6 +48,7 @@
         <div class="task-edit-data-scroll">
             <div v-for="section in visibleSections" :key="section.key" class="task-edit-data-section">
                 <button
+                    data-test="task-edit-data-new"
                     class="task-edit-data-section-head"
                     type="button"
                     :aria-expanded="isExpanded(section.key)"
@@ -60,6 +63,7 @@
                 <div v-if="isExpanded(section.key)" class="task-edit-data-chips">
                     <template v-for="chip in section.chips" :key="`${chip.groupKey ?? ''}|${chip.label}`">
                         <a
+                            data-test="task-edit-data-open-in-new-link"
                             v-if="chip.href"
                             class="task-edit-data-chip task-edit-data-chip--link"
                             :href="chip.href"
@@ -72,6 +76,7 @@
                             <OpenInNew class="task-edit-data-chip-open" />
                         </a>
                         <button
+                            data-test="task-edit-data-chip-activate"
                             v-else-if="interactive && chip.expr"
                             class="task-edit-data-chip"
                             type="button"

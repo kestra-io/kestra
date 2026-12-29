@@ -1,5 +1,6 @@
 <template>
     <KsEditor
+        data-test="task-expression-local-editor-value-editor"
         ref="editorRef"
         v-bind="editorBindings"
         :modelValue="localEditorValue"

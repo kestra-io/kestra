@@ -1,30 +1,33 @@
 <template>
-    <KsButton
-        v-if="aiEnabled && isFlowContext"
-        @click="fixWithAi"
-        size="small"
-    >
-        <AiIcon class="fix-with-ai-icon" />
-        <span>{{ $t("fix_with_ai") }}</span>
-    </KsButton>
+    <div data-test="error-toast">
+        <KsButton
+            data-test="error-toast-container-fix-with-ai"
+            v-if="aiEnabled && isFlowContext"
+            @click="fixWithAi"
+            size="small"
+        >
+            <AiIcon class="fix-with-ai-icon" />
+            <span>{{ $t("fix_with_ai") }}</span>
+        </KsButton>
 
-    <KsMarkdown :content="detail" v-if="items.length === 0" />
+        <KsMarkdown :content="detail" v-if="items.length === 0" />
 
-    <ul v-else class="problem-errors">
-        <li v-for="(item, index) in items" :key="index" class="problem-error-item">
-            <template v-if="fieldLabel(item)">
-                <!-- The JSON Pointer is kept as the tooltip: it is the machine locator, and the one a
-                     jump-to-line feature would resolve against the submitted document. -->
-                <code :title="item.pointer">{{ fieldLabel(item) }}</code>:
-            </template>
-            <span>{{ fieldMessage(item) }}</span>
-        </li>
-    </ul>
+        <ul v-else class="problem-errors">
+            <li v-for="(item, index) in items" :key="index" class="problem-error-item">
+                <template v-if="fieldLabel(item)">
+                    <!-- The JSON Pointer is kept as the tooltip: it is the machine locator, and the one a
+                         jump-to-line feature would resolve against the submitted document. -->
+                    <code :title="item.pointer">{{ fieldLabel(item) }}</code>:
+                </template>
+                <span>{{ fieldMessage(item) }}</span>
+            </li>
+        </ul>
 
-    <footer v-if="traceId" class="problem-trace">
-        <span>{{ $t("errors.trace id") }}</span>
-        <KsId :value="traceId" :shrink="false" data-test="error-toast-trace-id" />
-    </footer>
+        <footer v-if="traceId" class="problem-trace">
+            <span>{{ $t("errors.trace id") }}</span>
+            <KsId :value="traceId" :shrink="false" data-test="error-toast-trace-id" />
+        </footer>
+    </div>
 </template>
 
 <script setup lang="ts">

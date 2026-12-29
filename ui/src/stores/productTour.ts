@@ -152,6 +152,27 @@ export const useProductTourStore = defineStore("productTour", () => {
         }
     }
 
+    const resumeGuided = (variant: {id: string; scenes: {id: string}[]}) => {
+        if (state.value.status === "completed") {
+            return false
+        }
+        if (state.value.status === "in_progress" && state.value.mode === "guided" && state.value.guideId === variant.id) {
+            return false
+        }
+        const hasSavedStep = state.value.status === "skipped"
+            && (state.value.guideId === null || state.value.guideId === variant.id)
+            && variant.scenes.some((scene) => scene.id === state.value.currentStepId)
+        if (!hasSavedStep) {
+            startGuided(variant)
+            return true
+        }
+        state.value.status = "in_progress"
+        state.value.mode = "guided"
+        state.value.guideId = variant.id
+        state.value.completedAt = null
+        return true
+    }
+
     const skip = () => {
         state.value.status = "skipped"
         state.value.completedAt = new Date().toISOString()
@@ -184,6 +205,7 @@ export const useProductTourStore = defineStore("productTour", () => {
         canAutoStart,
         reset,
         startGuided,
+        resumeGuided,
         skip,
         complete,
         setStep,

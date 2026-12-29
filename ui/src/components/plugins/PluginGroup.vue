@@ -20,6 +20,7 @@
                 </h5>
                 <div class="plugin-group__grid">
                     <PluginCard
+                        data-test="plugin-group-open-sub-group"
                         v-for="sub in childSubGroups"
                         :key="sub.subGroup"
                         :iconCls="sub.subGroup"
@@ -41,6 +42,7 @@
                 </h5>
                 <div class="plugin-group__grid">
                     <PluginCard
+                        data-test="plugin-group-open-task"
                         v-for="el in subElements"
                         :key="el.cls"
                         :iconCls="el.cls"
@@ -59,6 +61,7 @@
                 </h5>
                 <div class="plugin-group__grid">
                     <PluginCard
+                        data-test="plugin-group-open-blueprint"
                         v-for="bp in groupBlueprints"
                         :key="bp.id"
                         :title="bp.title"

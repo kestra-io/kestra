@@ -3,7 +3,6 @@ package io.kestra.core.models.tasks.runners;
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.Instant;
 import java.util.*;
 
@@ -19,6 +18,7 @@ import io.kestra.core.models.tasks.runners.TaskLogLineMatcher.TaskLogMatch;
 import io.kestra.core.runners.DefaultRunContext;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.serializers.JacksonMapper;
+import io.kestra.core.utils.PathUtil;
 
 import jakarta.validation.constraints.NotNull;
 
@@ -184,31 +184,23 @@ abstract public class PluginUtilsService {
     }
 
     /**
-     * @param render whether to render file contents using Pebble expressions.
+     * @param render whether to render file names and contents using Pebble expressions.
      */
     private static void createInputFilesInternal(RunContext runContext, Path workingDirectory, Map<String, String> inputFiles, Map<String, Object> additionalVars, boolean render)
         throws Exception {
         if (inputFiles != null && !inputFiles.isEmpty()) {
             for (String fileName : inputFiles.keySet()) {
-                String finalFileName = runContext.render(fileName);
+                String finalFileName = render ? runContext.render(fileName) : fileName;
 
                 PluginUtilsService.validFilename(finalFileName);
 
-                File file = new File(finalFileName);
-
-                // path with "/", create the subfolders
-                if (file.getParent() != null) {
-                    Path subFolder = Paths.get(
-                        workingDirectory.toAbsolutePath().toString(),
-                        new File(finalFileName).getParent()
-                    );
-
-                    if (!subFolder.toFile().exists()) {
-                        Files.createDirectories(subFolder);
-                    }
+                Path baseDir = workingDirectory.toAbsolutePath().normalize();
+                Path filePath = baseDir.resolve(finalFileName).normalize();
+                if (filePath.equals(baseDir) || !PathUtil.isInside(baseDir, filePath)) {
+                    throw new IllegalArgumentException("The input file '%s' must be a relative path inside the working directory.".formatted(finalFileName));
                 }
+                Files.createDirectories(filePath.getParent());
 
-                String filePath = workingDirectory + "/" + finalFileName;
                 String rFile;
                 if (render) {
                     rFile = runContext.render(inputFiles.get(fileName), additionalVars);
@@ -220,7 +212,7 @@ abstract public class PluginUtilsService {
                     var uri = URIFetcher.of(rFile);
                     try (
                         InputStream inputStream = new BufferedInputStream(uri.fetch(runContext));
-                        OutputStream outputStream = new BufferedOutputStream(new FileOutputStream(filePath))
+                        OutputStream outputStream = new BufferedOutputStream(new FileOutputStream(filePath.toFile()))
                     ) {
                         int byteRead;
                         while ((byteRead = inputStream.read()) != -1) {
@@ -229,7 +221,7 @@ abstract public class PluginUtilsService {
                         outputStream.flush();
                     }
                 } else {
-                    try (BufferedWriter writer = new BufferedWriter(new FileWriter(filePath))) {
+                    try (BufferedWriter writer = new BufferedWriter(new FileWriter(filePath.toFile()))) {
                         writer.write(rFile);
                     }
                 }
@@ -238,14 +230,16 @@ abstract public class PluginUtilsService {
     }
 
     /**
-     * Create input files with rendered contents.
+     * Create input files, rendering their names and contents: use
+     * {@link #createInputFilesRaw(RunContext, Path, Map)} when they are already rendered, for example by
+     * {@link #transformInputFiles(RunContext, Map, Object)}.
      */
     public static void createInputFiles(RunContext runContext, Path workingDirectory, Map<String, String> inputFiles, Map<String, Object> additionalVars) throws Exception {
         createInputFilesInternal(runContext, workingDirectory, inputFiles, additionalVars, true);
     }
 
     /**
-     * Create input files without rendering their contents.
+     * Create input files without rendering their names and contents.
      * Useful for tools that rely on their own templating syntax (e.g. Ansible).
      */
     public static void createInputFilesRaw(RunContext runContext, Path workingDirectory, Map<String, String> inputFiles) throws Exception {

@@ -1,6 +1,7 @@
 <template>
-    <KsDropdown trigger="click" @visibleChange="onVisibleChange">
+    <KsDropdown data-test="group-picker-dependency-dag-groups-dropdown" trigger="click" @visibleChange="onVisibleChange">
         <KsButton
+            data-test="group-picker-dependency-dag-group-by"
             size="small"
             class="trigger"
             :title="$t('dependency.dag.group_by')"
@@ -14,6 +15,7 @@
             <KsDropdownMenu class="picker">
                 <div class="search">
                     <KsSearch
+                        data-test="group-picker-query-search"
                         v-model="query"
                         :placeholder="$t('search')"
                         :aria-label="$t('dependency.dag.group_by')"
@@ -22,6 +24,7 @@
 
                 <KsScrollbar :maxHeight="240">
                     <KsDropdownItem
+                        data-test="group-picker-select-item"
                         v-for="group in matches"
                         :key="group.key"
                         @click="onSelect(group.key)"

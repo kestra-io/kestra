@@ -25,6 +25,7 @@
         >
             <template #lead>
                 <span
+                    data-test="cluster-node-collapse"
                     v-if="data.collaspsible"
                     class="circle-button lane-collapse"
                     :style="{backgroundColor: `var(--ks-topology-btn-${data.color})`}"
@@ -60,6 +61,7 @@
                     </KsTooltip>
                 </span>
                 <span
+                    data-test="cluster-node-circle-button"
                     v-if="data.collaspsible"
                     class="circle-button"
                     :style="{backgroundColor: `var(--ks-topology-btn-${data.color})`}"

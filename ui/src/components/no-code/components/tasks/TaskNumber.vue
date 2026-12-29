@@ -1,5 +1,6 @@
 <template>
     <KsInputNumber
+        data-test="task-number-val-input"
         :modelValue="val"
         @update:model-value="onInput"
         :min="schema?.minimum as number | undefined"

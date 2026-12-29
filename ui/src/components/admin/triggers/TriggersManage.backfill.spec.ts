@@ -81,7 +81,7 @@ afterEach(() => {
     vi.useRealTimers()
 })
 
-async function openBackfill() {
+async function openBackfill({realDatePicker = false} = {}) {
     localStorage.setItem("columns_displayTriggersColumns", "flowId,backfill")
     const router = createRouter({
         history: createMemoryHistory(),
@@ -93,7 +93,7 @@ async function openBackfill() {
         attachTo: document.body,
         global: {
             plugins: [createPinia(), router],
-            stubs: {FlowRun: FlowRunStub, KsDatePicker: DatePickerStub, TopNavBar: true, AddTriggerModal: true, TestEventDialog: true},
+            stubs: {FlowRun: FlowRunStub, ...(realDatePicker ? {} : {KsDatePicker: DatePickerStub}), TopNavBar: true, AddTriggerModal: true, TestEventDialog: true},
         },
     })
     mounted.push(wrapper)
@@ -124,5 +124,31 @@ describe("TriggersManage backfill inputs", () => {
         expect(createBackfill).toHaveBeenCalledTimes(1)
         expect(createBackfill.mock.calls[0][0]).toMatchObject({namespace: "company.team", flowId: "daily_report", triggerId: "hourly"})
         expect(createBackfill.mock.calls[0][0].backfill.inputs).toEqual({day: "2026-01-15", at: "09:30:00"})
+    })
+})
+
+// https://github.com/kestra-io/kestra/issues/23085
+describe("TriggersManage backfill dates", () => {
+    const originalTz = process.env.TZ
+
+    afterEach(() => {
+        if (originalTz === undefined) delete process.env.TZ
+        else process.env.TZ = originalTz
+    })
+
+    it("reads the typed start and end in the Time Zone preference, not the browser zone", async () => {
+        process.env.TZ = "Asia/Kolkata"
+        vi.setSystemTime(new Date("2026-11-25T12:00:00Z"))
+        localStorage.setItem("timezone", "Europe/Paris")
+        const wrapper = await openBackfill({realDatePicker: true})
+
+        const [start, end] = wrapper.findAllComponents({name: "ElDatePicker"})
+        start.vm.$emit("update:modelValue", new Date(2026, 10, 24, 9, 0, 0))
+        end.vm.$emit("update:modelValue", new Date(2026, 10, 24, 18, 0, 0))
+        await flushPromises()
+        executeButton()?.click()
+        await flushPromises()
+
+        expect(createBackfill.mock.calls[0][0].backfill).toMatchObject({start: "2026-11-24T08:00:00.000Z", end: "2026-11-24T17:00:00.000Z"})
     })
 })

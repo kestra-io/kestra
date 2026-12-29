@@ -5,6 +5,7 @@
             <KsText class="edition">{{ $t("open source") }}</KsText>
             <div class="actions">
                 <KsButton
+                    data-test="pricing"
                     tag="a"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -14,6 +15,7 @@
                     {{ $t("pricing") }}
                 </KsButton>
                 <KsButton
+                    data-test="pricing-demos-get-a-demo-button"
                     type="primary"
                     tag="a"
                     target="_blank"

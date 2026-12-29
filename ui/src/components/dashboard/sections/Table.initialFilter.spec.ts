@@ -5,7 +5,7 @@ import {i18nMount} from "../../../../tests/unit/i18nMount"
 const {generate} = vi.hoisted(() => ({generate: vi.fn()}))
 
 vi.mock("../composables/useDashboards", () => ({
-    useChartGenerator: () => ({EMPTY_TEXT: "", generate}),
+    useChartGenerator: () => ({EMPTY_TEXT: "", generate, requestFilters: {value: []}}),
     isPaginationEnabled: () => true,
 }))
 
@@ -37,7 +37,7 @@ const mountTable = (where?: unknown) =>
             },
         },
         global: {
-            stubs: {KsDataTable: true, KsTableColumn: true, KsTableEmpty: true, KsNoData: true, TableQuickFilter: true, Motion: true},
+            stubs: {KsTableEmpty: true, KsNoData: true, TableQuickFilter: true, Motion: true},
         },
     })
 

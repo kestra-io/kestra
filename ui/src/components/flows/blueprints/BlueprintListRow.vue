@@ -45,6 +45,7 @@
                 :autoClose="2000"
             >
                 <KsButton
+                    data-test="blueprint-list-row-copy"
                     link
                     :icon="ContentCopy"
                     :aria-label="$t('copy')"

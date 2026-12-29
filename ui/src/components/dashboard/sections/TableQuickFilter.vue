@@ -2,6 +2,8 @@
     <div class="quick-filters">
         <template v-if="hasQuickFilters">
             <button
+                data-test="table-quick-filter-select-tab"
+                :data-value="tab.key"
                 v-for="tab in tabs"
                 :key="tab.key"
                 class="quick-filter-tab"

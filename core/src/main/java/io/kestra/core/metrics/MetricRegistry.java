@@ -1,13 +1,17 @@
 package io.kestra.core.metrics;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 import org.apache.commons.lang3.ArrayUtils;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import io.kestra.core.executor.command.ExecutionCommand;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKilled;
@@ -56,6 +60,8 @@ public class MetricRegistry {
     public static final String METRIC_WORKER_TASKS_RUNNING_COUNT_DESCRIPTION = "The number of tasks currently evaluating inside the Worker";
     public static final String METRIC_WORKER_ENDED_DURATION = "worker.ended.duration";
     public static final String METRIC_WORKER_ENDED_DURATION_DESCRIPTION = "Task run duration inside the Worker";
+    public static final String METRIC_WORKER_TASK_DURATION = "worker.task.duration";
+    public static final String METRIC_WORKER_TASK_DURATION_DESCRIPTION = "Time spent by the Worker processing a task attempt, from the moment it picks the task up, excluding queue time";
     public static final String METRIC_WORKER_TRIGGER_DURATION = "worker.trigger.duration";
     public static final String METRIC_WORKER_TRIGGER_DURATION_DESCRIPTION = "Trigger evaluation duration inside the Worker";
     public static final String METRIC_WORKER_TRIGGER_RUNNING_COUNT = "worker.trigger.running.count";
@@ -131,6 +137,10 @@ public class MetricRegistry {
     public static final String METRIC_EXECUTOR_EXECUTION_DURATION_DESCRIPTION = "Execution duration inside the Executor";
     public static final String METRIC_EXECUTOR_EXECUTION_MESSAGE_PROCESS_DURATION = "executor.execution.message.process";
     public static final String METRIC_EXECUTOR_EXECUTION_MESSAGE_PROCESS_DURATION_DESCRIPTION = "Duration of a single execution message processed by the Executor";
+    public static final String METRIC_EXECUTOR_EXECUTION_COMMAND_LATENCY = "executor.execution.command.latency";
+    public static final String METRIC_EXECUTOR_EXECUTION_COMMAND_LATENCY_DESCRIPTION = "Time between an execution command being sent and the Executor starting to process it";
+    public static final String METRIC_EXECUTOR_EXECUTION_COMMAND_PROCESS_DURATION = "executor.execution.command.process.duration";
+    public static final String METRIC_EXECUTOR_EXECUTION_COMMAND_PROCESS_DURATION_DESCRIPTION = "Duration of a single execution command processed by the Executor";
     public static final String METRIC_EXECUTOR_KILLED_COUNT = "executor.killed.count";
     public static final String METRIC_EXECUTOR_KILLED_COUNT_DESCRIPTION = "The total number of executions killed events received the Executor";
     public static final String METRIC_EXECUTOR_SLA_EXPIRED_COUNT = "executor.sla.expired.count";
@@ -294,6 +304,7 @@ public class MetricRegistry {
     public static final String TAG_TENANT_ID = "tenant_id";
     public static final String TAG_CLASS_NAME = "class_name";
     public static final String TAG_EXECUTION_KILLED_TYPE = "execution_killed_type";
+    public static final String TAG_EXECUTION_COMMAND_TYPE = "execution_command_type";
     public static final String TAG_LABEL_PREFIX = "label";
     /**
      * Sentinel value representing logical absence of label.
@@ -307,6 +318,8 @@ public class MetricRegistry {
     private final MeterRegistry meterRegistry;
 
     private final MetricConfig metricConfig;
+
+    private final Map<GaugeKey, Map<Object, Supplier<? extends Number>>> summedGauges = new ConcurrentHashMap<>();
 
     public MetricRegistry(MeterRegistry meterRegistry, MetricConfig metricConfig) {
         this.meterRegistry = meterRegistry;
@@ -340,7 +353,7 @@ public class MetricRegistry {
      *         statement.
      */
     public <T extends Number> T gauge(String name, String description, T number, String... tags) {
-        gauge(name, description, (Supplier<T>) () -> number, tags);
+        register(name, description, number, (Supplier<T>) () -> number, tags);
         return number;
     }
 
@@ -356,10 +369,46 @@ public class MetricRegistry {
      *         statement.
      */
     public <T extends Number> Gauge gauge(String name, String description, Supplier<T> supplier, String... tags) {
-        return Gauge.builder(metricName(name), supplier)
+        return register(name, description, supplier, supplier, tags);
+    }
+
+    /**
+     * Gauges that become identical once the excluded tags are dropped would otherwise be silently ignored by
+     * Micrometer, so they are reported as the sum of their sources.
+     */
+    private <T extends Number> Gauge register(String name, String description, Object source, Supplier<T> supplier, String[] tags) {
+        String[] keptTags = withoutExcludedTags(metricName(name), tags);
+        if (keptTags.length == tags.length) {
+            return Gauge.builder(metricName(name), supplier)
+                .description(description)
+                .tags(tags)
+                .register(this.meterRegistry);
+        }
+
+        Map<Object, Supplier<? extends Number>> sources = summedGauges.computeIfAbsent(
+            new GaugeKey(metricName(name), Tags.of(keptTags)),
+            key -> new ConcurrentHashMap<>()
+        );
+        sources.put(source, supplier);
+
+        return Gauge.builder(metricName(name), () -> sources.values().stream().mapToDouble(s -> s.get().doubleValue()).sum())
             .description(description)
-            .tags(tags)
+            .tags(keptTags)
             .register(this.meterRegistry);
+    }
+
+    private String[] withoutExcludedTags(String meterName, String[] tags) {
+        List<String> kept = new ArrayList<>(tags.length);
+        for (int i = 0; i + 1 < tags.length; i += 2) {
+            if (!metricConfig.isTagExcluded(meterName, tags[i])) {
+                kept.add(tags[i]);
+                kept.add(tags[i + 1]);
+            }
+        }
+        return kept.size() == tags.length ? tags : kept.toArray(String[]::new);
+    }
+
+    private record GaugeKey(String name, Tags tags) {
     }
 
     /**
@@ -452,6 +501,7 @@ public class MetricRegistry {
      * @param meter The meter to remove
      */
     public void removeMeter(Meter meter) {
+        summedGauges.remove(new GaugeKey(meter.getId().getName(), Tags.of(meter.getId().getTags())));
         meterRegistry.remove(meter);
     }
 
@@ -480,7 +530,8 @@ public class MetricRegistry {
                 tags
             ),
             TAG_NAMESPACE_ID, workerTask.getTaskRun().getNamespace(),
-            TAG_FLOW_ID, workerTask.getTaskRun().getFlowId()
+            TAG_FLOW_ID, workerTask.getTaskRun().getFlowId(),
+            TAG_ATTEMPT_COUNT, String.valueOf(workerTask.getTaskRun().attemptNumber() + 1)
         );
         baseTags = ArrayUtils.addAll(baseTags, TAG_WORKER_GROUP, WorkerGroups.normalize(workerGroupId));
         return workerTask.getTaskRun().getTenantId() == null ? baseTags : ArrayUtils.addAll(baseTags, TAG_TENANT_ID, workerTask.getTaskRun().getTenantId());
@@ -646,6 +697,13 @@ public class MetricRegistry {
             TAG_EXECUTION_KILLED_TYPE, executionKilled.getType(),
         };
         return executionKilled.getTenantId() == null ? baseTags : ArrayUtils.addAll(baseTags, TAG_TENANT_ID, executionKilled.getTenantId());
+    }
+
+    public String[] tags(ExecutionCommand command) {
+        var baseTags = new String[] {
+            TAG_EXECUTION_COMMAND_TYPE, command.type().name(),
+        };
+        return command.tenantId() == null ? baseTags : ArrayUtils.addAll(baseTags, TAG_TENANT_ID, command.tenantId());
     }
 
     /**

@@ -1,6 +1,7 @@
 import type {Meta, StoryFn, StoryObj} from "@storybook/vue3-vite"
 import {expect, userEvent, waitFor} from "storybook/test"
-import {NODE_SIZES, Topology, type FlowGraph} from "@kestra-io/topology"
+import {ref} from "vue"
+import {NODE_SIZES, READABLE_ZOOM, Topology, type FlowGraph} from "@kestra-io/topology"
 import allowFailureDemo from "../../../fixtures/flowgraphs/allow-failure-demo.json"
 import eachSequential from "../../../fixtures/flowgraphs/each-sequential.json"
 import switchCaseLabels from "../../../fixtures/flowgraphs/switch-case-labels.json"
@@ -283,77 +284,30 @@ const LodTemplate: StoryFn<typeof Topology> = (args) => ({
     </div>`,
 })
 
-export const LevelOfDetailPill = LodTemplate.bind({})
-LevelOfDetailPill.storyName = "Level of Detail — Pill (< 50% zoom)"
-LevelOfDetailPill.args = {
-    id: "story-lod-pill",
-    source: STATUS_SHOWCASE_SOURCE,
-    flowGraph: MIXED_LANE_GRAPH as unknown as FlowGraph,
-    isReadOnly: true,
-    isHorizontal: true,
-    execution: MIXED_LANE_EXECUTION,
-    defaultViewport: {x: 0, y: 0, zoom: 0.3},
-}
+const LOW_ZOOM = 0.3
 
-const PILL_ZOOM = 0.3
-
-const PILL_STATUS_EXECUTION = {
-    ...MIXED_LANE_EXECUTION,
-    taskRunList: [...MIXED_LANE_EXECUTION.taskRunList, taskRun("hard_fail_after_parallel", "FAILED")],
-}
-
-export const LevelOfDetailPillStatuses: StoryObj<typeof Topology> = {
-    name: "Level of Detail — Pill, states stay readable",
-    render: (args) => ({
-        components: {Topology},
-        setup() {
-            return {args}
-        },
-        template: `<div style="height: 600px; width: 100%;">
-            <Topology v-bind="args" />
-        </div>`,
-    }),
+// Below 50% a task used to collapse to an icon-only pill and read as missing (kestra-io/kestra-ee#13389).
+export const LevelOfDetailLowZoom: StoryObj<typeof Topology> = {
+    name: "Level of Detail — Low zoom keeps the card",
+    render: LodTemplate,
+    globals: {theme: "dark"},
     args: {
-        ...LevelOfDetailPill.args,
-        id: "story-lod-pill-statuses",
-        execution: PILL_STATUS_EXECUTION,
-        defaultViewport: {x: 0, y: 0, zoom: PILL_ZOOM},
+        id: "story-lod-low-zoom",
+        source: STATUS_SHOWCASE_SOURCE,
+        flowGraph: MIXED_LANE_GRAPH as unknown as FlowGraph,
+        isReadOnly: true,
+        isHorizontal: true,
+        defaultViewport: {x: 0, y: 0, zoom: LOW_ZOOM},
     },
     play: async ({canvasElement}) => {
-        const statuses = () => Array.from(canvasElement.querySelectorAll<HTMLElement>("[data-test=\"topology-task-pill-status\"]"))
+        const node = () => canvasElement.querySelector<HTMLElement>("[data-id=\"root.log_start\"]")
 
-        await waitFor(() => expect(statuses().length).toBeGreaterThan(0))
+        await waitFor(() => expect(node()).not.toBeNull())
 
-        const labels = statuses().map((status) => status.getAttribute("aria-label"))
-        expect(labels).toContain("FAILED")
-        expect(labels).toContain("SUCCESS")
-        expect(labels).toContain("WARNING")
-
-        const pill = canvasElement.querySelector<HTMLElement>("[data-test=\"topology-task-pill\"]")!
-        const ring = parseFloat(getComputedStyle(pill).borderTopWidth)
-        expect(ring * PILL_ZOOM).toBeGreaterThan(0.8)
-        expect(ring * PILL_ZOOM).toBeLessThan(1.25)
-
-        expect(statuses()[0].getBoundingClientRect().height).toBeGreaterThan(8)
-    },
-}
-
-const DEEP_ZOOM = 0.1
-
-export const LevelOfDetailPillDeepZoom: StoryObj<typeof Topology> = {
-    name: "Level of Detail — Pill, compensation stays bounded",
-    render: LevelOfDetailPillStatuses.render,
-    args: {
-        ...LevelOfDetailPillStatuses.args,
-        id: "story-lod-pill-deep-zoom",
-        defaultViewport: {x: 0, y: 0, zoom: DEEP_ZOOM},
-    },
-    play: async ({canvasElement}) => {
-        const pills = () => Array.from(canvasElement.querySelectorAll<HTMLElement>("[data-test=\"topology-task-pill\"]"))
-
-        await waitFor(() => expect(pills().length).toBeGreaterThan(0))
-
-        expect(getComputedStyle(pills()[0]).borderTopWidth).toBe("4px")
+        const card = node()!.querySelector<HTMLElement>(".node-core")
+        expect(card).not.toBeNull()
+        expect(card!.textContent).toContain("log_start")
+        expect(Math.abs(card!.getBoundingClientRect().width - node()!.getBoundingClientRect().width)).toBeLessThan(1)
     },
 }
 
@@ -803,8 +757,8 @@ export const DurationBarRunningFootprint: StoryObj<typeof Topology> = {
     },
 }
 
-// Three independent canvases, the same flow, three different starting zooms — one below the pill
-// threshold, one at rest, one above the expanded threshold. If a level of detail ever changed the
+// Three independent canvases, the same flow, three different starting zooms — one zoomed out,
+// one at rest, one above the expanded threshold. If a level of detail ever changed the
 // laid-out footprint, the same node would measure differently across them; it must not
 // (kestra-io/kestra#19666's hard constraint: crossing a zoom threshold moves no node).
 export const FootprintInvariance: StoryObj<typeof Topology> = {
@@ -818,8 +772,8 @@ export const FootprintInvariance: StoryObj<typeof Topology> = {
         },
         template: `
             <div style="display: flex; gap: 8px;">
-                <div id="footprint-pill" style="height: 420px; width: 420px;">
-                    <Topology id="story-footprint-pill" :source="source" :flowGraph="flowGraph" isReadOnly :isHorizontal="true" :defaultViewport="{x: 0, y: 0, zoom: 0.3}" />
+                <div id="footprint-low" style="height: 420px; width: 420px;">
+                    <Topology id="story-footprint-low" :source="source" :flowGraph="flowGraph" isReadOnly :isHorizontal="true" :defaultViewport="{x: 0, y: 0, zoom: 0.3}" />
                 </div>
                 <div id="footprint-default" style="height: 420px; width: 420px;">
                     <Topology id="story-footprint-default" :source="source" :flowGraph="flowGraph" isReadOnly :isHorizontal="true" :defaultViewport="{x: 0, y: 0, zoom: 1}" />
@@ -834,19 +788,19 @@ export const FootprintInvariance: StoryObj<typeof Topology> = {
         const nodeAt = (containerId: string) =>
             canvasElement.querySelector(`#${containerId} [data-id="root.log_start"]`) as HTMLElement | null
 
-        const pill = nodeAt("footprint-pill")
+        const zoomedOut = nodeAt("footprint-low")
         const atRest = nodeAt("footprint-default")
         const expanded = nodeAt("footprint-expanded")
 
-        await expect(pill).not.toBeNull()
+        await expect(zoomedOut).not.toBeNull()
         await expect(atRest).not.toBeNull()
         await expect(expanded).not.toBeNull()
 
         const dimensionsOf = (el: HTMLElement) => ({width: el.style.width, height: el.style.height})
 
-        expect(dimensionsOf(pill!)).toEqual({width: `${NODE_SIZES.TASK_WIDTH}px`, height: `${NODE_SIZES.TASK_HEIGHT}px`})
-        expect(dimensionsOf(atRest!)).toEqual(dimensionsOf(pill!))
-        expect(dimensionsOf(expanded!)).toEqual(dimensionsOf(pill!))
+        expect(dimensionsOf(zoomedOut!)).toEqual({width: `${NODE_SIZES.TASK_WIDTH}px`, height: `${NODE_SIZES.TASK_HEIGHT}px`})
+        expect(dimensionsOf(atRest!)).toEqual(dimensionsOf(zoomedOut!))
+        expect(dimensionsOf(expanded!)).toEqual(dimensionsOf(zoomedOut!))
     },
 }
 
@@ -907,6 +861,28 @@ export const NestedFlowableLanes: StoryObj<typeof Topology> = {
     },
 }
 
+const NESTED_LOOP_LANES_KEY = "topology-collapsed-lanes:main:company.team:nested-loop"
+
+export const RemembersCollapsedLanes: StoryObj<typeof Topology> = {
+    render: Template,
+    args: {
+        ...NestedFlowableLanes.args,
+        id: "story-remembers-collapsed-lanes",
+        lanesStorageKey: NESTED_LOOP_LANES_KEY,
+    },
+    beforeEach: () => {
+        localStorage.setItem(NESTED_LOOP_LANES_KEY, JSON.stringify(["root.per_region.per_quarter"]))
+    },
+    play: async ({canvasElement}) => {
+        const nodeOf = (id: string) => canvasElement.querySelector<HTMLElement>(`[data-id="${id}"]`)
+
+        await waitFor(() => expect(nodeOf("root.per_region.per_quarter")).not.toBeNull())
+        expect(nodeOf("cluster_root.per_region")).not.toBeNull()
+        expect(nodeOf("cluster_root.per_region.per_quarter")).toBeNull()
+        expect(nodeOf("root.per_region.per_quarter.fetch_sales")).toBeNull()
+    },
+}
+
 /** `--ks-topology-panel-bottom` lifts the bottom panels (the zoom controls) off the canvas edge, set on the topology or an ancestor */
 export const PanelBottomOffset: StoryObj<typeof Topology> = {
     render: (args) => ({
@@ -926,5 +902,239 @@ export const PanelBottomOffset: StoryObj<typeof Topology> = {
     async play({canvasElement}) {
         await waitFor(() => expect(canvasElement.querySelector(".vue-flow__panel.bottom")).not.toBeNull())
         await expect(getComputedStyle(canvasElement.querySelector(".vue-flow__panel.bottom")!).bottom).toBe("32px")
+    },
+}
+
+function largeFlow(taskCount: number) {
+    const taskIds = Array.from({length: taskCount}, (_, index) => `task_${index + 1}`)
+    const rootUid = "root.root-large"
+    const endUid = "root.end-large"
+    const taskUids = taskIds.map((taskId) => `root.${taskId}`)
+    const chain = [rootUid, ...taskUids, endUid]
+    const flowGraph = {
+        nodes: [
+            {uid: rootUid, type: "io.kestra.core.models.hierarchies.GraphClusterRoot"},
+            {uid: endUid, type: "io.kestra.core.models.hierarchies.GraphClusterEnd"},
+            ...taskIds.map((taskId) => ({
+                uid: `root.${taskId}`,
+                type: "io.kestra.core.models.hierarchies.GraphTask",
+                task: {id: taskId, type: "io.kestra.plugin.core.log.Log", message: taskId},
+                relationType: "SEQUENTIAL",
+            })),
+        ],
+        edges: chain.slice(1).map((target, index) => ({source: chain[index], target, relation: {relationType: "SEQUENTIAL"}})),
+        clusters: [],
+    }
+    const source = [
+        `id: large_flow_${taskCount}`,
+        "namespace: qa.topology",
+        "tasks:",
+        ...taskIds.flatMap((taskId) => [`  - id: ${taskId}`, "    type: io.kestra.plugin.core.log.Log", `    message: ${taskId}`]),
+    ].join("\n")
+    return {flowGraph: flowGraph as unknown as FlowGraph, source}
+}
+
+function largeExecution(id: string, states: Record<number, string>, lastTask: number) {
+    return {
+        id,
+        state: {current: Object.values(states).includes("RUNNING") ? "RUNNING" : "FAILED"},
+        taskRunList: Array.from({length: lastTask}, (_, index) => taskRun(`task_${index + 1}`, states[index + 1] ?? "SUCCESS")),
+    }
+}
+
+function viewportOf(canvasElement: HTMLElement) {
+    const pane = canvasElement.querySelector<HTMLElement>(".vue-flow__viewport")!
+    const [x, y, zoom] = pane.style.transform.match(/-?\d+(\.\d+)?/g)!.map(Number)
+    return {x, y, zoom}
+}
+
+function canvasRect(canvasElement: HTMLElement) {
+    return canvasElement.querySelector<HTMLElement>(".vue-flow")!.getBoundingClientRect()
+}
+
+function nodeRect(canvasElement: HTMLElement, uid: string) {
+    return canvasElement.querySelector<HTMLElement>(`[data-id="${uid}"]`)!.getBoundingClientRect()
+}
+
+function isInside(inner: DOMRect, outer: DOMRect) {
+    return inner.left >= outer.left && inner.top >= outer.top && inner.right <= outer.right && inner.bottom <= outer.bottom
+}
+
+function minimapOf(canvasElement: HTMLElement) {
+    return canvasElement.querySelector<HTMLElement>("[data-test='topology-minimap']")
+}
+
+async function untilOpened(canvasElement: HTMLElement, uid: string) {
+    await waitFor(() => expect(canvasElement.querySelector(`[data-id="${uid}"]`)).not.toBeNull(), {timeout: 10000})
+    await waitFor(() => expect(viewportOf(canvasElement).zoom).toBeCloseTo(READABLE_ZOOM, 3), {timeout: 10000})
+}
+
+const LARGE_FLOW = largeFlow(300)
+
+export const LargeFlowOpensAtStart: StoryObj<typeof Topology> = {
+    render: Template,
+    args: {
+        id: "story-large-flow-start",
+        ...LARGE_FLOW,
+        isReadOnly: true,
+        isHorizontal: true,
+    },
+    play: async ({canvasElement}) => {
+        await untilOpened(canvasElement, "root.task_1")
+        const canvas = canvasRect(canvasElement)
+        const first = nodeRect(canvasElement, "root.task_1")
+
+        expect(isInside(first, canvas)).toBe(true)
+        expect(first.left - canvas.left).toBeLessThan(canvas.width / 3)
+        expect(nodeRect(canvasElement, "root.root-large").left).toBeGreaterThanOrEqual(canvas.left)
+    },
+}
+
+export const LargeFlowMinimapPans: StoryObj<typeof Topology> = {
+    render: Template,
+    args: {
+        id: "story-large-flow-minimap",
+        ...LARGE_FLOW,
+        isReadOnly: true,
+        isHorizontal: true,
+    },
+    play: async ({canvasElement}) => {
+        await untilOpened(canvasElement, "root.task_1")
+        await waitFor(() => expect(minimapOf(canvasElement)).not.toBeNull())
+        const minimap = minimapOf(canvasElement)!
+        const opened = viewportOf(canvasElement)
+        const box = minimap.getBoundingClientRect()
+
+        minimap.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true, button: 0, pointerId: 1, clientX: box.right - 4, clientY: box.top + box.height / 2}))
+        minimap.dispatchEvent(new PointerEvent("pointerup", {bubbles: true, button: 0, pointerId: 1}))
+
+        await waitFor(() => expect(viewportOf(canvasElement).x).toBeLessThan(opened.x - 1000))
+        expect(viewportOf(canvasElement).zoom).toBeCloseTo(opened.zoom, 3)
+    },
+}
+
+export const LargeFlowVertical: StoryObj<typeof Topology> = {
+    render: Template,
+    args: {
+        id: "story-large-flow-vertical",
+        ...LARGE_FLOW,
+        isReadOnly: true,
+        isHorizontal: false,
+    },
+    play: async ({canvasElement}) => {
+        await untilOpened(canvasElement, "root.task_1")
+        const canvas = canvasRect(canvasElement)
+        const first = nodeRect(canvasElement, "root.task_1")
+
+        expect(isInside(first, canvas)).toBe(true)
+        expect(first.top - canvas.top).toBeLessThan(canvas.height / 3)
+        expect(Math.abs((first.left + first.right) / 2 - (canvas.left + canvas.right) / 2)).toBeLessThan(2)
+    },
+}
+
+export const LargeExecutionFailedTask: StoryObj<typeof Topology> = {
+    render: Template,
+    args: {
+        id: "story-large-execution-failed",
+        ...LARGE_FLOW,
+        flowGraph: withExecutionId(LARGE_FLOW.flowGraph, "story-large-failed") as unknown as FlowGraph,
+        execution: largeExecution("story-large-failed", {150: "FAILED"}, 150),
+        openingTaskId: "task_150",
+        isReadOnly: true,
+        isHorizontal: true,
+    },
+    play: async ({canvasElement}) => {
+        await untilOpened(canvasElement, "root.task_150")
+        const canvas = canvasRect(canvasElement)
+        const failed = nodeRect(canvasElement, "root.task_150")
+
+        expect(isInside(failed, canvas)).toBe(true)
+        expect(Math.abs((failed.left + failed.right) / 2 - (canvas.left + canvas.right) / 2)).toBeLessThan(2)
+    },
+}
+
+const RUNNING_EXECUTION_ID = "story-large-running"
+
+export const LargeExecutionRunning: StoryObj<typeof Topology> = {
+    render: (args) => ({
+        components: {Topology},
+        setup() {
+            const execution = ref(largeExecution(RUNNING_EXECUTION_ID, {200: "RUNNING"}, 200))
+            function advance() {
+                execution.value = largeExecution(RUNNING_EXECUTION_ID, {200: "FAILED", 201: "RUNNING"}, 201)
+            }
+            return {args, execution, advance}
+        },
+        template: `
+            <button data-test="advance-execution" @click="advance">advance</button>
+            <div style="height: 600px; width: 100%;"><Topology v-bind="args" :execution="execution" /></div>
+        `,
+    }),
+    args: {
+        id: "story-large-execution-running",
+        ...LARGE_FLOW,
+        flowGraph: withExecutionId(LARGE_FLOW.flowGraph, RUNNING_EXECUTION_ID) as unknown as FlowGraph,
+        isReadOnly: true,
+        isHorizontal: true,
+    },
+    play: async ({canvasElement}) => {
+        await untilOpened(canvasElement, "root.task_200")
+        const canvas = canvasRect(canvasElement)
+        const running = nodeRect(canvasElement, "root.task_200")
+        expect(Math.abs((running.left + running.right) / 2 - (canvas.left + canvas.right) / 2)).toBeLessThan(2)
+        const opened = viewportOf(canvasElement)
+
+        await userEvent.click(canvasElement.querySelector<HTMLElement>("[data-test='advance-execution']")!)
+        await new Promise((resolve) => setTimeout(resolve, 500))
+
+        expect(viewportOf(canvasElement)).toEqual(opened)
+    },
+}
+
+export const SmallFlowUnchanged: StoryObj<typeof Topology> = {
+    render: Template,
+    args: {
+        id: "story-small-flow",
+        source: ALLOW_FAILURE_SOURCE,
+        flowGraph: allowFailureDemo as unknown as FlowGraph,
+        isReadOnly: true,
+        isHorizontal: true,
+    },
+    play: async ({canvasElement}) => {
+        await waitFor(() => expect(canvasElement.querySelector("[data-id='root.print_to_console']")).not.toBeNull())
+        await waitFor(() => expect(viewportOf(canvasElement).zoom).toBeGreaterThan(READABLE_ZOOM))
+        const canvas = canvasRect(canvasElement)
+
+        for (const node of canvasElement.querySelectorAll<HTMLElement>(".vue-flow__node")) {
+            expect(isInside(node.getBoundingClientRect(), canvas)).toBe(true)
+        }
+        expect(minimapOf(canvasElement)).toBeNull()
+    },
+}
+
+const HUGE_FLOW = largeFlow(1000)
+const HUGE_FLOW_BUDGET_MS = 8000
+let hugeFlowMountedAt = 0
+
+export const LargeFlow1000Nodes: StoryObj<typeof Topology> = {
+    render: (args) => ({
+        components: {Topology},
+        setup() {
+            hugeFlowMountedAt = performance.now()
+            return {args}
+        },
+        template: "<div style=\"height: 600px; width: 100%;\"><Topology v-bind=\"args\" /></div>",
+    }),
+    args: {
+        id: "story-large-flow-1000",
+        ...HUGE_FLOW,
+        isReadOnly: true,
+        isHorizontal: true,
+    },
+    play: async ({canvasElement}) => {
+        await untilOpened(canvasElement, "root.task_1")
+
+        expect(performance.now() - hugeFlowMountedAt).toBeLessThan(HUGE_FLOW_BUDGET_MS)
+        expect(isInside(nodeRect(canvasElement, "root.task_1"), canvasRect(canvasElement))).toBe(true)
     },
 }

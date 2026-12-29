@@ -8,7 +8,7 @@ import allowFailureDemo from "../../../tests/fixtures/flowgraphs/allow-failure-d
 import loopUntilDemo from "../../../tests/fixtures/flowgraphs/loop-until-demo.json";
 import flowSchema from "../../stores/flow-schema.json";
 import {setMockClient, type AxiosLikeClient} from "@kestra-io/kestra-sdk"
-import {mockClientFallback, mockResponse} from "../../../.storybook/apiMock";
+import {mockClientFallback, mockResponse, mockStoryApiRoutes} from "../../../.storybook/apiMock";
 import {useFlowStore, type Flow} from "../../stores/flow";
 import {expect, waitFor, within} from "storybook/test";
 import * as monaco from "monaco-editor/editor/editor.api";
@@ -19,6 +19,12 @@ import translations from "../../translations/en.json";
 export default {
     title: "Components/MultiPanelFlowEditorView",
     component: MultiPanelFlowEditorView,
+    beforeEach({args}) {
+        mockStoryApiRoutes({
+            "POST /flows/graph": (args as {flowGraph?: FlowGraph}).flowGraph ?? allowFailureDemo,
+            "POST /flows/validate": [{index: 0}],
+        })
+    },
     decorators: [
         vueRouter([
             {
@@ -52,15 +58,6 @@ const Template: StoryFn<{flow: string; flowGraph?: FlowGraph}> = (args) => ({
             // Anything this story doesn't answer itself falls back to the shared table in
             // .storybook/apiMock.ts, which reports the route if nothing there covers it either.
             return mockClientFallback<T>("GET", uri)
-        }
-        axios.post = async <T,>(uri: string, data?: unknown) => {
-            if (uri.endsWith("/graph")) {
-                return mockResponse<T>(args.flowGraph ?? allowFailureDemo)
-            }
-            if (uri.endsWith("/validate")) {
-                return mockResponse<T>({})
-            }
-            return mockClientFallback<T>("POST", uri, data)
         }
         setMockClient(axios);
 

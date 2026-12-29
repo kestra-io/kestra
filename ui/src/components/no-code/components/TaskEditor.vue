@@ -1,5 +1,5 @@
 <template>
-    <div v-if="!hideRunButton && playgroundStore.enabled && isTask && taskModel?.id && !navStack.length" class="flow-playground">
+    <div v-if="!hideRunButton && playgroundStore.available && isTask && taskModel?.id && !navStack.length" class="flow-playground">
         <PlaygroundRunTaskButton :taskId="taskModel?.id" />
     </div>
 
@@ -13,7 +13,7 @@
 
     <KsSkeleton v-if="isAwaitingSchema" :rows="5" animated data-test="task-editor-schema-skeleton" />
     <KsForm v-else-if="isTaskDefinitionBasedOnType && !navStack.length" labelPosition="top">
-        <KsFormItem stacked>
+        <KsFormItem data-test="task-editor-type-field" stacked>
             <template #label>
                 <div class="type-div">
                     <span class="asterisk">*</span>
@@ -28,7 +28,7 @@
             <FieldValidationErrors :errors="typeErrors" />
         </KsFormItem>
     </KsForm>
-    <div v-if="!isAwaitingSchema" @click="() => onTaskEditorClick(taskModel)">
+    <div data-test="task-editor-click" v-if="!isAwaitingSchema" @click="() => onTaskEditorClick(taskModel)">
         <TaskObject
             v-ks-loading="isLoading || isPluginSchemaLoading"
             v-if="!navStack.length && (selectedTaskType || !isTaskDefinitionBasedOnType) && schema"
@@ -36,7 +36,7 @@
             @update:model-value="onTaskInput"
             :schema
             :properties
-            filterType
+            :filterType="isTaskDefinitionBasedOnType"
         />
         <TaskObjectField
             v-else-if="navCurrent"

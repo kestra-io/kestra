@@ -1,5 +1,5 @@
 <template>
-    <KsCard v-if="loading && flowStore.flow?.concurrency" class="concurrency-section">
+    <KsCard data-test="flow-concurrency-loading-card" v-if="loading && flowStore.flow?.concurrency" class="concurrency-section">
         <div class="loading-state">
             <KsIcon class="is-loading">
                 <Loading />
@@ -7,11 +7,11 @@
             <span class="loading-label">{{ $t('loading') }}</span>
         </div>
     </KsCard>
-    <KsAlert v-else-if="error && flowStore.flow?.concurrency" type="error" :closable="false" class="concurrency-section">
+    <KsAlert data-test="flow-concurrency-load-error-alert" v-else-if="error && flowStore.flow?.concurrency" type="error" :closable="false" class="concurrency-section">
         {{ $t('flowConcurrency.loadError') }}
     </KsAlert>
     <div v-else-if="concurrencyLimit && flowStore.flow?.concurrency" data-test="concurrency-limit">
-        <KsCard class="concurrency-summary concurrency-section">
+        <KsCard data-test="flow-concurrency-active-slots-card" class="concurrency-summary concurrency-section">
             <div class="concurrency-header">
                 <span class="running-slots">
                     <h5 class="running-label">RUNNING</h5> {{ concurrencyLimit.running }}/{{ flowStore.flow?.concurrency?.limit }} {{ $t('active-slots') }}

@@ -19,6 +19,7 @@ import org.apache.commons.io.FileUtils;
 
 import io.kestra.core.models.tasks.FileExistComportment;
 import io.kestra.core.utils.IdUtils;
+import io.kestra.core.utils.PathUtil;
 import io.kestra.core.utils.PathMatcherPredicate;
 
 import lombok.extern.slf4j.Slf4j;
@@ -92,10 +93,10 @@ public class LocalWorkingDir implements WorkingDir {
             throw new IllegalArgumentException("The path to resolve must be a relative path inside the current working directory.");
         }
 
-        Path baseDir = path();
-        Path resolved = baseDir.resolve(path).toAbsolutePath();
+        Path baseDir = path().toAbsolutePath().normalize();
+        Path resolved = baseDir.resolve(path).toAbsolutePath().normalize();
 
-        if (!resolved.startsWith(baseDir)) {
+        if (!PathUtil.isInside(baseDir, resolved)) {
             throw new IllegalArgumentException("The path to resolve must be a relative path inside the current working directory.");
         }
 

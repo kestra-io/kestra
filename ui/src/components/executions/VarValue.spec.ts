@@ -31,11 +31,13 @@ vi.mock("@kestra-io/design-system", () => ({
     KsEditor: defineComponent({
         name: "KsEditor",
         props: {modelValue: {type: String, default: ""}, options: {type: Object, default: () => ({})}},
+        inheritAttrs: false,
         template: "<div data-test=\"ks-editor\" :data-height=\"options.customHeight\">{{ modelValue }}</div>",
     }),
     KsAlert: defineComponent({
         name: "KsAlert",
         props: {title: {type: String, default: ""}},
+        inheritAttrs: false,
         template: "<div data-test=\"var-value-truncated\">{{ title }}<slot /></div>",
     }),
 }))

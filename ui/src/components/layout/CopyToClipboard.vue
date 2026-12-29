@@ -6,7 +6,7 @@
             placement="left"
             :autoClose="2000"
         >
-            <KsButton :icon="ContentCopy" type="default" :link @click="copyText" :aria-label="$t('copy_to_clipboard')" :class="{'copy-icon-button': !label, borderless}">
+            <KsButton data-test="copy-to-clipboard-copy-text" :icon="ContentCopy" type="default" :link @click="copyText" :aria-label="$t('copy_to_clipboard')" :class="{'copy-icon-button': !label, borderless}">
                 <template v-if="label" #default>{{ label }}</template>
             </KsButton>
         </KsTooltip>

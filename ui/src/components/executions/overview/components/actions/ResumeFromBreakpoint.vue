@@ -8,15 +8,16 @@
         {{ $t('resume') }}
     </KsButton>
 
-    <KsDialog v-if="isDrawerOpen" v-model="isDrawerOpen" destroyOnClose :appendToBody="true">
+    <KsDialog data-test="resume-from-breakpoint-is-drawer-open-dialog" v-if="isDrawerOpen" v-model="isDrawerOpen" destroyOnClose :appendToBody="true">
         <template #header>
             <i18n-t keypath="resume from breakpoint title" tag="span" scope="global">
                 <template #id><code>{{ execution.id }}</code></template>
             </i18n-t>
         </template>
         <KsForm labelPosition="top" ref="form" @submit.prevent="false">
-            <KsFormItem :label="$t('breakpoints')">
+            <KsFormItem data-test="resume-from-breakpoint-breakpoints-field" :label="$t('breakpoints')">
                 <KsSelect
+                    data-test="resume-from-breakpoint-selected-breakpoints-select"
                     v-model="selectedBreakpoints"
                     multiple
                     filterable
@@ -33,7 +34,7 @@
             </KsFormItem>
         </KsForm>
         <template #footer>
-            <KsButton :icon="Play" type="primary" @click="resume()" nativeType="submit">
+            <KsButton data-test="resume-from-breakpoint-resume" :icon="Play" type="primary" @click="resume()" nativeType="submit">
                 {{ $t('resume') }}
             </KsButton>
         </template>

@@ -49,7 +49,8 @@ public class ListFlowRevisionsTool implements McpPlatformTool {
         name = "list_flow_revisions",
         value = "List the revisions of a Kestra flow, newest first (" + MAX_RESULTS + " per page). Read-only; use this to see how often and when a flow changed, "
             + "then read_flow with a `revision` to get the source of a given revision, for example to compare two of them. "
-            + "Returns an object { revisions, total, page } where `revisions` is an array of { revision, updated } and `updated` is an ISO-8601 date-time or null. "
+            + "Returns an object { revisions, total, page } where `revisions` is an array of { revision, updated, message }, `updated` is an ISO-8601 date-time or null, "
+            + "and `message` is why the revision was saved, or null when the save gave no reason. "
             + "`total` is the number of all revisions; when it exceeds what was read so far, request the next `page`."
     )
     public Result listFlowRevisions(
@@ -69,7 +70,7 @@ public class ListFlowRevisionsTool implements McpPlatformTool {
 
         return new Result(
             ToolPages.slice(newestFirst, pageNumber, MAX_RESULTS).stream()
-                .map(flow -> new Revision(flow.getRevision(), flow.getUpdated()))
+                .map(flow -> new Revision(flow.getRevision(), flow.getUpdated(), flow.getMessage()))
                 .toList(),
             revisions.size(),
             pageNumber
@@ -79,6 +80,6 @@ public class ListFlowRevisionsTool implements McpPlatformTool {
     public record Result(List<Revision> revisions, long total, int page) {
     }
 
-    public record Revision(Integer revision, Instant updated) {
+    public record Revision(Integer revision, Instant updated, String message) {
     }
 }

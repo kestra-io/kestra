@@ -1,9 +1,12 @@
 package io.kestra.plugin.scripts.exec.scripts.runners;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import com.google.common.collect.ImmutableMap;
 
@@ -114,6 +117,23 @@ class CommandsWrapperExecutionContextTest {
 
         // Then — it must not inherit the previous task's context
         assertThat(second.getExitCode()).isEqualTo(0);
+    }
+
+    @Test
+    void shouldNotWriteThroughASymbolicLinkWhenOneIsLeftInTheWorkingDirectory(@TempDir Path outside) throws Exception {
+        RunContext runContext = TestsUtils.mockRunContext(runContextFactory, TASK, ImmutableMap.of());
+        Path target = Files.writeString(outside.resolve("target"), "untouched");
+        Files.createSymbolicLink(runContext.workingDir().path().resolve(WorkingDir.EXECUTION_CONTEXT_FILE_NAME), target);
+
+        ScriptOutput run = new CommandsWrapper(runContext)
+            .withTaskRunner(Process.instance())
+            .withExecutionContext(true)
+            .withInterpreter(Property.ofValue(List.of("/bin/sh", "-c")))
+            .withCommands(Property.ofValue(List.of("test ! -L " + WorkingDir.EXECUTION_CONTEXT_FILE_NAME + " && test -s " + WorkingDir.EXECUTION_CONTEXT_FILE_NAME)))
+            .run();
+
+        assertThat(run.getExitCode()).isEqualTo(0);
+        assertThat(target).hasContent("untouched");
     }
 
     @Test

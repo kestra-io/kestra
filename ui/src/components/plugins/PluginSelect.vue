@@ -1,5 +1,6 @@
 <template>
     <KsSelect
+        data-test="plugin-select-no-code-select-default-select"
         v-model="modelValue"
         :placeholder="$te(`no_code.select.${blockType}`) ? $t(`no_code.select.${blockType}`) : $t('no_code.select.default')"
         filterable
@@ -12,6 +13,7 @@
     >
         <KsOption
             v-for="item in renderedTaskModels"
+            class="plugin-option"
             :key="item.cls"
             :label="item.cls"
             :value="item.cls"
@@ -175,7 +177,7 @@
         margin-right: 1rem;
     }
 
-    .kel-select-dropdown__item {
+    .plugin-option {
         height: fit-content;
         line-height: normal;
         padding: 8px 12px;

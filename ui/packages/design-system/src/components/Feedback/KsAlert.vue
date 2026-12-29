@@ -12,10 +12,12 @@
         </template>
 
         <template #icon>
-            <CheckCircleOutline v-if="type === 'success'" />
-            <InformationOutline v-if="type === 'info'" />
-            <AlertCircleOutline v-if="type === 'warning'" />
-            <AlertBoxOutline v-if="type === 'error'" />
+            <slot name="icon">
+                <CheckCircleOutline v-if="type === 'success'" />
+                <InformationOutline v-if="type === 'info'" />
+                <AlertCircleOutline v-if="type === 'warning'" />
+                <AlertBoxOutline v-if="type === 'error'" />
+            </slot>
         </template>
     </ElAlert>
 </template>
@@ -67,6 +69,7 @@
         default?(): unknown
         title?(): unknown
         action?(): unknown
+        icon?(): unknown
     }>()
 </script>
 

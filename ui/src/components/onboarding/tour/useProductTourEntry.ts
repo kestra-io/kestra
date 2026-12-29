@@ -3,12 +3,19 @@ import {useRoute} from "vue-router"
 
 import {useProductTourStore} from "../../../stores/productTour"
 import {useTourVariant} from "override/components/onboarding/tour/useTourVariant"
+import {TourQueryMode} from "./tourVariant"
 
 function useTourRoute() {
     const route = useRoute()
+    const tourStore = useProductTourStore()
     const variant = useTourVariant()
 
-    return computed(() => variant.entryRoute(route.params.tenant as string | undefined))
+    return computed(() => {
+        if (tourStore.state.status === "skipped") {
+            return {query: {...route.query, tour: TourQueryMode.RESUME}}
+        }
+        return variant.entryRoute(route.params.tenant as string | undefined)
+    })
 }
 
 function useTourKey() {
@@ -48,7 +55,26 @@ export function useProductTourEntryGate() {
     return {open: computed(() => eligible.value)}
 }
 
-export function useProductTourMenuEntry() {
+/** Whether the variant's tour entries show disabled; re-checked on its `entryGate` signal, and a failed check blocks nothing. */
+export function useProductTourEntryBlocked() {
+    const {entryBlocked, entryGate} = useTourVariant()
+    const blocked = ref(false)
+    if (!entryBlocked) return blocked
+
+    let latestCheck = 0
+    const refresh = async () => {
+        const check = ++latestCheck
+        const answer = await entryBlocked().catch(() => false)
+        if (check === latestCheck) blocked.value = answer
+    }
+
+    onMounted(refresh)
+    if (entryGate) watch(entryGate.recheckOn, () => void refresh())
+
+    return blocked
+}
+
+function useProductTourAvailability() {
     const tourStore = useProductTourStore()
     const variant = useTourVariant()
 
@@ -56,37 +82,48 @@ export function useProductTourMenuEntry() {
 
     const wasSkipped = computed(() => tourStore.state.status === "skipped")
 
-    const visible = computed(
+    const available = computed(
         () => (isNewInstance.value || (wasSkipped.value && !variant.entryGate))
-            && !tourStore.isDismissed
+            && tourStore.state.status !== "completed"
             && !tourStore.isGuidedActive,
     )
 
     watch(() => tourStore.state.status, () => void refresh())
 
     return {
-        visible,
-        menuKey: computed(() => (wasSkipped.value ? "menu_resume" : "menu")),
+        available,
+        wasSkipped,
+        tourStore,
         tourRoute: useTourRoute(),
         translationKey: useTourKey(),
+    }
+}
+
+export function useProductTourMenuEntry() {
+    const {available, wasSkipped, tourStore, tourRoute, translationKey} = useProductTourAvailability()
+
+    const visible = computed(() => available.value && !tourStore.state.tour.menuDismissed)
+
+    return {
+        visible,
+        blocked: useProductTourEntryBlocked(),
+        menuKey: computed(() => (wasSkipped.value ? "menu_resume" : "menu")),
+        tourRoute,
+        translationKey,
         dismiss: () => tourStore.dismissMenuEntry(),
     }
 }
 
 export function useProductTourNudge() {
-    const tourStore = useProductTourStore()
-    const gate = useProductTourEntryGate()
+    const {available, tourStore, tourRoute, translationKey} = useProductTourAvailability()
 
-    const visible = computed(
-        () => gate.open.value
-            && !tourStore.state.tour.blueprintsNudgeDismissed
-            && !tourStore.isGuidedActive,
-    )
+    const visible = computed(() => available.value && !tourStore.state.tour.blueprintsNudgeDismissed)
 
     return {
         visible,
-        tourRoute: useTourRoute(),
-        translationKey: useTourKey(),
+        blocked: useProductTourEntryBlocked(),
+        tourRoute,
+        translationKey,
         dismiss: () => tourStore.dismissBlueprintsNudge(),
     }
 }

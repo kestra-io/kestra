@@ -1,13 +1,18 @@
 package io.kestra.webserver.services.ai.agent.tool;
 
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
 import io.kestra.core.junit.annotations.KestraTest;
+import io.kestra.core.models.flows.AbstractFlow;
+import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.FlowWithSource;
+import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.serializers.JacksonMapper;
+import io.kestra.core.services.FlowService;
 import io.kestra.core.utils.IdUtils;
 
 import jakarta.inject.Inject;
@@ -15,6 +20,7 @@ import jakarta.inject.Inject;
 import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 @KestraTest(environments = "memory")
 class FlowWriteToolsTest {
@@ -36,7 +42,13 @@ class FlowWriteToolsTest {
     private DeleteFlowTool deleteFlowTool;
 
     @Inject
+    private ListFlowRevisionsTool listFlowRevisionsTool;
+
+    @Inject
     private FlowRepositoryInterface flowRepository;
+
+    @Inject
+    private FlowService flowService;
 
     @Test
     void shouldSaveFlowWhenCreatingFromYaml() {
@@ -90,6 +102,32 @@ class FlowWriteToolsTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void shouldListTheMessageGivenOnUpdateWithTheRevisionItCreated() {
+        String flowId = newFlowId();
+        create(source(flowId, "hello"));
+
+        ToolCalls.call(updateFlowTool, "update_flow", JacksonMapper.ofJson().valueToTree(Map.of("flowYaml", source(flowId, "changed"), "message", "Say changed instead of hello")).toString(), MAIN_TENANT);
+
+        Map<String, Object> revisions = ToolCalls.call(listFlowRevisionsTool, "list_flow_revisions", identity(flowId), MAIN_TENANT);
+        assertThat((List<Map<String, Object>>) revisions.get("revisions"))
+            .extracting(revision -> revision.get("revision"), revision -> revision.get("message"))
+            .containsExactly(tuple(2, "Say changed instead of hello"), tuple(1, null));
+    }
+
+    @Test
+    void shouldRefuseAnUpdateWhoseMessageIsTooLong() {
+        String flowId = newFlowId();
+        create(source(flowId, "hello"));
+        String arguments = JacksonMapper.ofJson().valueToTree(Map.of("flowYaml", source(flowId, "changed"), "message", "x".repeat(AbstractFlow.MESSAGE_MAX_LENGTH + 1))).toString();
+
+        assertThatThrownBy(() -> ToolCalls.call(updateFlowTool, "update_flow", arguments, MAIN_TENANT))
+            .hasMessageContaining("at most " + AbstractFlow.MESSAGE_MAX_LENGTH);
+        assertThat(flowRepository.findById(MAIN_TENANT, NAMESPACE, flowId)).get()
+            .extracting(Flow::getRevision).isEqualTo(1);
+    }
+
+    @Test
     void shouldRefuseToUpdateWhenFlowDoesNotExist() {
         String flowId = newFlowId();
 
@@ -114,6 +152,20 @@ class FlowWriteToolsTest {
         assertThat(disabledAgain).containsEntry("changed", false);
         assertThat(enabled).containsEntry("changed", true);
         assertThat(flowRepository.findById(MAIN_TENANT, NAMESPACE, flowId).orElseThrow().isDisabled()).isFalse();
+    }
+
+    @Test
+    void shouldKeepDraftOnlyFlowAsDraftWhenDisabling() throws Exception {
+        String flowId = newFlowId();
+        flowService.create(GenericFlow.fromYaml(MAIN_TENANT, source(flowId, "unpublished")).toBuilder().draft(true).build());
+
+        Map<String, Object> disabled = ToolCalls.call(disableFlowTool, "disable_flow", identity(flowId), MAIN_TENANT);
+
+        assertThat(disabled).containsEntry("changed", true);
+        FlowWithSource latest = flowRepository.findByIdWithSource(MAIN_TENANT, NAMESPACE, flowId).orElseThrow();
+        assertThat(latest.isDraft()).isTrue();
+        assertThat(latest.isDisabled()).isTrue();
+        assertThat(flowRepository.findByIdForExecution(MAIN_TENANT, NAMESPACE, flowId)).isEmpty();
     }
 
     @Test

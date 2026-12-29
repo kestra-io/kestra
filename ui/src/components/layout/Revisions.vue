@@ -1,7 +1,7 @@
 <template>
     <div class="revision" v-if="revisions && revisions.length > 1">
         <div class="revision-actions">
-            <KsSelect v-model="sideBySide" class="display-select">
+            <KsSelect data-test="revisions-side-by-side-select" v-model="sideBySide" class="display-select">
                 <KsOption
                     v-for="item in displayTypes"
                     :key="String(item.value)"
@@ -28,10 +28,12 @@
                                         <CircleOpacity />
                                         {{ $t('draft') }}
                                     </KsTag>
+                                    <span v-if="item.message" class="revision-option-message" :title="item.message">{{ item.message }}</span>
                                     <span v-if="item.updatedBy" class="revision-timestamp">{{ item.updatedBy }}</span>
                                     <span class="revision-timestamp">{{ item.timestamp }}</span>
                                 </div>
                                 <Delete
+                                    data-test="revisions-delete-left"
                                     @mousedown.stop.prevent
                                     @click.stop.prevent="onDelete(item.value)"
                                     v-if="canDelete && item.value !== undefined && currentRevision !== item.value"
@@ -53,6 +55,9 @@
                         <slot name="crud" :revision="revisionLeft" />
                     </div>
                 </div>
+                <p v-if="revisionMessage(revisionLeft)" class="revision-message" data-testid="revision-message-left">
+                    {{ revisionMessage(revisionLeft) }}
+                </p>
             </div>
             <div class="revision-grid-col" v-if="revisionRight !== undefined">
                 <div class="revision-select-row">
@@ -71,10 +76,12 @@
                                         <CircleOpacity />
                                         {{ $t('draft') }}
                                     </KsTag>
+                                    <span v-if="item.message" class="revision-option-message" :title="item.message">{{ item.message }}</span>
                                     <span v-if="item.updatedBy" class="revision-timestamp">{{ item.updatedBy }}</span>
                                     <span class="revision-timestamp">{{ item.timestamp }}</span>
                                 </div>
                                 <Delete
+                                    data-test="revisions-delete-right"
                                     @mousedown.stop.prevent
                                     @click.stop.prevent="onDelete(item.value)"
                                     v-if="canDelete && item.value !== undefined && currentRevision !== item.value"
@@ -96,6 +103,9 @@
                         <slot name="crud" :revision="revisionRight" />
                     </div>
                 </div>
+                <p v-if="revisionMessage(revisionRight)" class="revision-message" data-testid="revision-message-right">
+                    {{ revisionMessage(revisionRight) }}
+                </p>
             </div>
         </div>
 
@@ -150,6 +160,7 @@
         source?: string;
         draft?: boolean;
         updatedBy?: string;
+        message?: string;
     }
 
     const {t} = useI18n()
@@ -169,7 +180,7 @@
     ]
 
     const emit = defineEmits<{
-        restore: [source: string],
+        restore: [source: string, revision: number],
         deleted: [revision: number]
     }>()
 
@@ -246,11 +257,15 @@
         return text
     }
 
+    function revisionMessage(revision: number | undefined) {
+        return sortedRevisions.value.find(rev => rev.revision === revision)?.message
+    }
+
     function restoreRevision(revision: number | undefined, revisionSource: string | undefined) {
         if (revision === undefined || revisionSource === undefined) return
 
         toast.confirm(t("restore confirm", {revision}), () => {
-            emit("restore", revisionSource)
+            emit("restore", revisionSource, revision)
             return Promise.resolve()
         })
     }
@@ -270,7 +285,7 @@
     function options(excludeRevision: number | undefined) {
         return sortedRevisions.value
             .filter(rev => rev.revision !== excludeRevision)
-            .map(({revision, updated, draft, updatedBy}) => {
+            .map(({revision, updated, draft, updatedBy, message}) => {
                 const isCurrent = currentRevisionWithSource.value.revision === revision
                 return {
                     value: revision,
@@ -279,6 +294,7 @@
                     isCurrent: isCurrent,
                     isDraft: draft === true,
                     updatedBy,
+                    message,
                     text: formatRevisionText(revision),
                 }
             })
@@ -495,6 +511,22 @@
         text-align: center;
         padding: var(--ks-spacing-5);
     }
+    .revision-option-message {
+        max-width: 320px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--ks-text-secondary);
+    }
+
+    .revision-message {
+        margin: var(--ks-spacing-1) var(--ks-spacing-4) 0 0;
+        color: var(--ks-text-secondary);
+        font-size: var(--ks-font-size-sm);
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+
     .revision-timestamp {
         color: var(--ks-text-muted);
         font-size: var(--ks-font-size-sm);

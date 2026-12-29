@@ -27,7 +27,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import com.google.common.collect.ImmutableMap;
 
 import io.kestra.core.exceptions.InternalException;
-import io.kestra.core.junit.annotations.FlakyTest;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.junit.annotations.LoadFlows;
 import io.kestra.core.models.annotations.Plugin;
@@ -224,6 +223,27 @@ public class WorkingDirectoryTest {
     }
 
     @Test
+    void shouldRejectCacheEntriesEscapingTheWorkingDirectory(@TempDir Path tempDir) throws Exception {
+        // Given a cache holding an entry that traverses out of the working directory
+        Path workDir = tempDir.resolve("work");
+        LocalWorkingDir workingDir = new LocalWorkingDir(workDir, "working-directory-test");
+        ByteArrayOutputStream archive = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(archive)) {
+            zip.putNextEntry(new ZipEntry("../../escaped.txt"));
+            zip.write("escaped".getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        RunContext runContext = mock(RunContext.class, RETURNS_DEEP_STUBS);
+        when(runContext.workingDir()).thenReturn(workingDir);
+        when(runContext.storage().getCacheFile(any(), any(), any())).thenReturn(Optional.of(new ByteArrayInputStream(archive.toByteArray())));
+        when(runContext.render(any(Property.class)).as(Duration.class)).thenReturn(Optional.of(Duration.ofHours(1)));
+
+        // When / Then the extraction is refused and nothing is written outside of it
+        assertThatThrownBy(() -> cachedWorkingDirectory().preExecuteTasks(runContext)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(tempDir.resolve("escaped.txt")).doesNotExist();
+    }
+
+    @Test
     void shouldNotFailTheCloseTaskWhenItsFolderCannotBeDeleted(@TempDir Path tempDir) throws Exception {
         WorkingDirectory workingDirectory = spy(fourSubtasksWorkingDirectory());
         doThrow(new IOException("folder locked")).when(workingDirectory).cleanup(any());
@@ -284,8 +304,7 @@ public class WorkingDirectoryTest {
         suite.inputFiles(runnerUtils);
     }
 
-    // FIXME can be moved back to regular @Test once https://github.com/kestra-io/kestra/issues/13134 is handled
-    @FlakyTest(description = "Blocked by #13134: working directory output file handling")
+    @Test
     @LoadFlows(value = { "flows/valids/working-directory-outputs.yml" }, tenantId = "output")
     void outputFiles() throws Exception {
         suite.outputFiles("output", runnerUtils);

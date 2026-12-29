@@ -139,3 +139,31 @@ describe("toast.success", () => {
         expect(createdHandles[0].close).toHaveBeenCalledOnce()
     })
 })
+
+describe("toast data-test", () => {
+    beforeEach(() => {
+        vi.mocked(KsNotification).mockClear()
+        vi.mocked(KsMessageBox.confirm).mockReset().mockResolvedValue("confirm" as never)
+    })
+
+    it.each(["saved", "deleted", "success", "warning", "error"] as const)("should name the body of a %s toast after its kind", (kind) => {
+        makeToast(t)[kind]("my-flow")
+
+        const {message} = vi.mocked(KsNotification).mock.lastCall![0] as {message: VNode}
+        expect(message.props?.["data-test"]).toBe(`toast-${kind}`)
+    })
+
+    it("should keep the name when the body is a list of errors", () => {
+        makeToast(t).error([{message: "a"}])
+
+        const {message} = vi.mocked(KsNotification).mock.lastCall![0] as {message: VNode}
+        expect(message.props?.["data-test"]).toBe("toast-error")
+    })
+
+    it("should name the confirm message", async () => {
+        await makeToast(t).confirm("Are you sure?", () => {})
+
+        const message = vi.mocked(KsMessageBox.confirm).mock.lastCall![0] as VNode
+        expect(message.props?.["data-test"]).toBe("confirm-message")
+    })
+})

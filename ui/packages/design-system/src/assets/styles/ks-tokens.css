@@ -60,6 +60,9 @@
     --ks-line-height-base: 1.5;
     --ks-line-height-loose: 1.75;
 
+    /* Opacity of a disabled control; read by KsSideBarItem and the product tour's Blueprints nudge so the two match. */
+    --ks-opacity-disabled: 0.5;
+
     --ks-duration-fast: 100ms;
     --ks-duration-base: 200ms;
     --ks-duration-slow: 300ms;

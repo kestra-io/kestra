@@ -77,6 +77,13 @@ public class SearchableDataFilterService {
             );
         }
 
+        return executionIdFilter(executionIds);
+    }
+
+    /**
+     * Builds the filter matching the given executions, which an edition can narrow to the executions the caller may see.
+     */
+    protected QueryFilter executionIdFilter(List<String> executionIds) {
         return QueryFilter.builder()
             .field(QueryFilter.Field.ID)
             .operation(QueryFilter.Op.IN)

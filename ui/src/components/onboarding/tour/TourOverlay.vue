@@ -44,7 +44,7 @@
             <template v-else-if="showIntro">
                 <div class="guide-top">
                     <span class="guide-step">{{ $t(translationKey("intro.kicker")) }}</span>
-                    <KsButton link class="guide-skip" @click="skipTour">
+                    <KsButton data-test="tour-overlay-skip-tour" link class="guide-skip" @click="skipTour">
                         {{ $t(translationKey("intro.skip")) }}
                     </KsButton>
                 </div>
@@ -68,7 +68,7 @@
 
                 <div class="guide-actions">
                     <span class="guide-spacer" />
-                    <KsButton type="primary" @click="beginTour">
+                    <KsButton data-test="tour-overlay-begin-tour" type="primary" @click="beginTour">
                         {{ $t(translationKey("intro.start")) }}
                     </KsButton>
                 </div>
@@ -141,6 +141,7 @@
                 />
 
                 <KsAlert
+                    data-test="tour-overlay-notify-alert"
                     v-if="error"
                     type="error"
                     :closable="false"
@@ -186,11 +187,12 @@
                 />
 
                 <div class="guide-actions">
-                    <KsButton v-if="sceneIndex > 0" :disabled="isBusy" @click="back">
+                    <KsButton data-test="tour-overlay-back" v-if="sceneIndex > 0" :disabled="isBusy" @click="back">
                         {{ $t(translationKey("actions.back")) }}
                     </KsButton>
                     <span class="guide-spacer" />
                     <KsButton
+                        data-test="tour-overlay-finish-tour"
                         v-if="scene.offersExit"
                         :disabled="isWorking"
                         @click="finishTour"
@@ -260,9 +262,17 @@
 
     const translationKey = (suffix: string) => `${variant.i18nPrefix}.${suffix}`
 
-    const consumeStartQuery = async () => {
+    const autoStartAllowedByVariant = async () => {
+        try {
+            return !variant.autoStartEligible || await variant.autoStartEligible()
+        } catch {
+            return false
+        }
+    }
+
+    const consumeStartQuery = async ({isLanding = false} = {}) => {
         const mode = route.query.tour
-        if (mode !== TourQueryMode.START && mode !== TourQueryMode.AUTO) {
+        if (mode !== TourQueryMode.START && mode !== TourQueryMode.RESUME && mode !== TourQueryMode.AUTO) {
             return false
         }
         const query = {...route.query}
@@ -270,9 +280,19 @@
         await router.replace({name: route.name ?? undefined, params: route.params, query})
         if (mode === TourQueryMode.AUTO) {
             syncTourScope()
-            if (!tourStore.canAutoStart) {
+            if (!tourStore.canAutoStart || !(await autoStartAllowedByVariant())) {
                 return false
             }
+        }
+        if (mode === TourQueryMode.RESUME) {
+            syncTourScope()
+            const resumed = tourStore.resumeGuided(variant)
+            if (resumed && isLanding) {
+                tourStore.setTourState({introSeen: false})
+            } else if (resumed && tourStore.state.tour.introSeen) {
+                await runScene()
+            }
+            return resumed
         }
         tourStore.startGuided(variant)
         return true
@@ -296,7 +316,7 @@
             return false
         }
         try {
-            const isEligible = await variant.eligible()
+            const isEligible = await (variant.autoStartEligible ? variant.autoStartEligible() : variant.eligible())
             autoStartChecked = true
             if (!isEligible) {
                 return false
@@ -619,7 +639,7 @@
             return
         }
         const target = event.target as HTMLElement | null
-        if (target?.closest("button, a, input, textarea, select, [role='button'], .kel-button")) {
+        if (target?.closest("button, a, input, textarea, select, [role='button']")) {
             return
         }
         if (target?.closest(SELECTABLE_TEXT)) {
@@ -903,7 +923,7 @@
     )
 
     onMounted(async () => {
-        const started = (await consumeStartQuery()) || (await autoStartOnEntryRoute())
+        const started = (await consumeStartQuery({isLanding: true})) || (await autoStartOnEntryRoute())
         if (!started && tourStore.isGuidedActive && tourStore.state.tour.introSeen) {
             await runScene()
         }

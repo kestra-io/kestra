@@ -72,6 +72,7 @@ class RunVariablesTest {
             0,
             null,
             "first",
+            false,
             false
         );
         Execution nestedLoopExecution = firstLoopExecution.loopExecution(
@@ -79,6 +80,7 @@ class RunVariablesTest {
             0,
             null,
             "nested",
+            false,
             false
         );
 

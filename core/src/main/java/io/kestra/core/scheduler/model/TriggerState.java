@@ -41,6 +41,8 @@ public final class TriggerState implements TriggerId {
     private final List<State.Type> stopAfter;
     private final boolean disabled;
     private final boolean sourceDisabled;
+    // whether the scheduler last skipped this trigger because its flow, or the trigger once governed, is disabled.
+    private final boolean suspended;
     private final int vnode;
     private final boolean locked;
     private final String workerId;
@@ -117,6 +119,7 @@ public final class TriggerState implements TriggerId {
             stopAfter,
             false,
             sourceDisabled,
+            false,
             vnode,
             false,
             null,
@@ -141,7 +144,8 @@ public final class TriggerState implements TriggerId {
         return update(clock)
             .stopAfter(trigger.getStopAfter())
             .sourceDisabled(trigger.isDisabled())
-            .type(TriggerType.from(trigger))
+            // A type written by a newer version is kept, so that saving the update is refused rather than replacing it.
+            .type(TriggerType.UNKNOWN == type ? TriggerType.UNKNOWN : TriggerType.from(trigger))
             .flowRevision(flowRevision)
             .definitionHash(TriggerDefinitions.hash(trigger))
             .build();
@@ -233,6 +237,16 @@ public final class TriggerState implements TriggerId {
      */
     public TriggerState sourceDisabled(final Clock clock, boolean sourceDisabled) {
         return update(clock).sourceDisabled(sourceDisabled).build();
+    }
+
+    /**
+     * Records whether the scheduler skips this trigger because its flow, or the trigger once governed, is disabled.
+     *
+     * @param clock the scheduler clock.
+     * @return a new {@link TriggerState}
+     */
+    public TriggerState suspended(final Clock clock, boolean suspended) {
+        return update(clock).suspended(suspended).build();
     }
 
     /**
@@ -469,6 +483,7 @@ public final class TriggerState implements TriggerId {
             .vnode(vnode)
             .disabled(disabled)
             .sourceDisabled(sourceDisabled)
+            .suspended(suspended)
             .type(type)
             .lastEventId(lastEventId)
             .lastTriggeredDate(lastTriggeredDate)

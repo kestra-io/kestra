@@ -29,6 +29,14 @@
 </style>
 
 <style>
+    /* A nested splitter starts from the defaults instead of inheriting its parent's; zero specificity keeps a class on the splitter itself winning. */
+    :where(.kel-splitter-panel .kel-splitter) {
+        --ks-splitter-panel-bg: initial;
+        --ks-splitter-panel-display: initial;
+        --ks-splitter-panel-rows: initial;
+        --ks-splitter-bar-size: initial;
+    }
+
     .kel-splitter-panel {
         background-color: var(--ks-splitter-panel-bg, transparent);
         display: var(--ks-splitter-panel-display, block);

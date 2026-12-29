@@ -1,5 +1,6 @@
 <template>
     <KsSideBarItem
+        data-test="admin-item-admin"
         :title="title ?? $t('admin')"
         :icon="CogOutline"
         :active="active"

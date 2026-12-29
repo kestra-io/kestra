@@ -1,8 +1,11 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest"
+import {flushPromises} from "@vue/test-utils"
 import {createPinia, setActivePinia} from "pinia"
-import KestraDesignSystem from "@kestra-io/design-system"
+import {markRaw} from "vue"
+import KestraDesignSystem, {KsMessageBox} from "@kestra-io/design-system"
 import MultiPanelGenericEditorView from "./MultiPanelGenericEditorView.vue"
-import type {EditorElement, Tab} from "../utils/multiPanelTypes"
+import MultiPanelEditorTabs from "./MultiPanelEditorTabs.vue"
+import type {EditorElement, Tab, TabLive} from "../utils/multiPanelTypes"
 import {i18nMount} from "../../tests/unit/i18nMount"
 
 vi.mock("vue-router", () => ({
@@ -10,14 +13,10 @@ vi.mock("vue-router", () => ({
     useRouter: () => ({replace: vi.fn(), push: vi.fn()}),
 }))
 
-vi.mock("./MultiPanelTabs.vue", () => ({
-    default: {template: "<div />", props: ["modelValue"]},
-}))
-
 vi.mock("./MultiPanelEditorTabs.vue", () => ({
     default: {
         template: "<div><slot /></div>",
-        props: ["tabs", "openTabs"],
+        props: ["tabs", "openTabs", "shownTabs"],
         emits: ["update:tabs"],
     },
 }))
@@ -26,122 +25,12 @@ const globalConfig = {
     plugins: [KestraDesignSystem],
 }
 
-const codeTab: Tab = {
-    uid: "code",
-    button: {label: "Code", icon: {template: "<span/>"}},
-    component: {template: "<div/>"},
-}
-
-const editorElements: EditorElement[] = [
-    {
-        ...codeTab,
-        deserialize: (v: string) => v === "code" ? codeTab : undefined,
-    },
-]
-
-function mountEditor({withBottomPanel = true} = {}) {
-    return i18nMount(MultiPanelGenericEditorView, {
-        global: globalConfig,
-        props: {
-            editorElements,
-            defaultActiveTabs: ["code"],
-            bottomVisible: withBottomPanel,
-        },
-        slots: withBottomPanel ? {"bottom-panel": "<div />"} : {},
-    })
-}
-
-describe("MultiPanelGenericEditorView split orientation", () => {
-    beforeEach(() => {
-        setActivePinia(createPinia())
-        localStorage.clear()
-    })
-
-    afterEach(() => {
-        localStorage.clear()
-    })
-
-    test("defaults to vertical orientation", () => {
-        // Given: no stored preference
-        // When: component mounts
-        const wrapper = mountEditor()
-
-        // Then: splitOrientation is "vertical"
-        expect(wrapper.vm.splitOrientation).toBe("vertical")
-    })
-
-    test("hides the toggle button when there is no bottom panel", () => {
-        // Given: the component is mounted without a bottom panel
-        const wrapper = mountEditor({withBottomPanel: false})
-
-        // Then: the orientation toggle is not rendered
-        expect(wrapper.find(".orientation-toggle").exists()).toBe(false)
-    })
-
-    test("toggle button exists with accessible aria-label", () => {
-        // Given: the component is mounted
-        const wrapper = mountEditor()
-
-        // When: looking for the orientation toggle
-        const btn = wrapper.find(".orientation-toggle")
-
-        // Then: it exists and has an aria-label
-        expect(btn.exists()).toBe(true)
-        expect(btn.attributes("aria-label")).toBeTruthy()
-    })
-
-    test("toggles orientation to horizontal when button is clicked", async () => {
-        // Given: default vertical orientation
-        const wrapper = mountEditor()
-        expect(wrapper.vm.splitOrientation).toBe("vertical")
-
-        // When: the toggle button is clicked
-        await wrapper.find(".orientation-toggle").trigger("click")
-
-        // Then: orientation switches to horizontal
-        expect(wrapper.vm.splitOrientation).toBe("horizontal")
-    })
-
-    test("persists orientation toggle to localStorage", async () => {
-        // Given: default vertical orientation
-        const wrapper = mountEditor()
-
-        // When: the toggle button is clicked
-        await wrapper.find(".orientation-toggle").trigger("click")
-
-        // Then: the preference is saved in localStorage (VueUse useStorage stores string values unquoted)
-        const stored = localStorage.getItem("editor-split-orientation")
-        expect(stored === "\"horizontal\"" || stored === "horizontal").toBe(true)
-    })
-
-    test("reads persisted orientation on mount", () => {
-        // Given: a horizontal orientation stored in localStorage (try both forms VueUse may read)
-        localStorage.setItem("editor-split-orientation", "horizontal")
-
-        // When: component mounts
-        const wrapper = mountEditor()
-
-        // Then: splitOrientation starts as horizontal
-        expect(wrapper.vm.splitOrientation).toBe("horizontal")
-    })
-
-    test("toggles back to vertical after two clicks", async () => {
-        // Given: default vertical orientation
-        const wrapper = mountEditor()
-        const btn = wrapper.find(".orientation-toggle")
-
-        // When: toggle clicked twice
-        await btn.trigger("click")
-        await btn.trigger("click")
-
-        // Then: back to vertical
-        expect(wrapper.vm.splitOrientation).toBe("vertical")
-    })
-})
+const IconStub = markRaw({template: "<span/>"})
+const PaneStub = markRaw({template: "<div/>"})
 
 function makeElement(uid: string, extra: Partial<EditorElement> = {}): EditorElement {
-    const tab: Tab = {uid, button: {label: uid, icon: {template: "<span/>"}}, component: {template: "<div/>"}}
-    return {...tab, ...extra, deserialize: (v: string) => v === uid ? tab : undefined}
+    const tab: Tab = {uid, button: {label: uid, icon: IconStub}, component: PaneStub}
+    return {...tab, ...extra, deserialize: (v: string) => v === uid ? {...tab} : undefined}
 }
 
 const placementElements = [
@@ -170,6 +59,7 @@ describe("MultiPanelGenericEditorView view placement", () => {
 
     afterEach(() => {
         localStorage.clear()
+        vi.restoreAllMocks()
     })
 
     test("opens a main view as a tab of the main panel and a companion in the panel beside it", () => {
@@ -196,16 +86,61 @@ describe("MultiPanelGenericEditorView view placement", () => {
         ])
     })
 
-    test("keeps one panel per view and closes an open view when no element is main", () => {
+    test("keeps one panel per view and closes an open view when no element is main", async () => {
         const wrapper = i18nMount(MultiPanelGenericEditorView, {
             global: globalConfig,
             props: {editorElements: [makeElement("code"), makeElement("doc"), makeElement("blueprints")], defaultActiveTabs: ["code", "doc"]},
         })
 
         wrapper.vm.setTabValue("blueprints")
+        await wrapper.vm.$nextTick()
         wrapper.vm.setTabValue("code")
+        await wrapper.vm.$nextTick()
 
-        expect(wrapper.vm.panels.map(p => p.tabs.map(t => t.uid))).toEqual([[], ["doc"], ["blueprints"]])
+        expect(layout(wrapper)).toEqual([
+            {tabs: ["doc"], active: "doc"},
+            {tabs: ["blueprints"], active: "blueprints"},
+        ])
+    })
+
+    test("confirms discarding changes before closing a shown dirty tab from the top bar", async () => {
+        const confirm = vi.spyOn(KsMessageBox, "confirm")
+            .mockRejectedValueOnce("cancel")
+            .mockResolvedValueOnce("confirm" as Awaited<ReturnType<typeof KsMessageBox.confirm>>)
+        const wrapper = mountPlacement(["code", "doc"])
+        const tab: TabLive = wrapper.vm.panels[0].tabs[0]
+        tab.dirty = true
+        tab.confirmDiscardOnClose = true
+        const topBar = wrapper.getComponent(MultiPanelEditorTabs)
+
+        topBar.vm.$emit("update:tabs", "code")
+        await flushPromises()
+
+        expect(confirm).toHaveBeenCalledTimes(1)
+        expect(wrapper.vm.openTabs).toEqual(["code", "doc"])
+        expect(wrapper.emitted("remove-tab")).toBeUndefined()
+
+        topBar.vm.$emit("update:tabs", "code")
+        await flushPromises()
+
+        expect(confirm).toHaveBeenCalledTimes(2)
+        expect(wrapper.vm.openTabs).toEqual(["doc"])
+        expect(wrapper.emitted("remove-tab")).toEqual([["code"]])
+    })
+
+    test("closes an unguarded dirty tab from the top bar without prompting", async () => {
+        const confirm = vi.spyOn(KsMessageBox, "confirm")
+        const wrapper = mountPlacement(["code", "doc"])
+        const tab: TabLive = wrapper.vm.panels[0].tabs[0]
+        tab.dirty = true
+        const topBar = wrapper.getComponent(MultiPanelEditorTabs)
+
+        topBar.vm.$emit("update:tabs", "code")
+        await flushPromises()
+
+        expect(confirm).not.toHaveBeenCalled()
+        expect(wrapper.vm.openTabs).toEqual(["doc"])
+        expect(wrapper.emitted("remove-tab")).toEqual([["code"]])
     })
 
     test("focuses an open view hidden behind another tab of its panel", () => {

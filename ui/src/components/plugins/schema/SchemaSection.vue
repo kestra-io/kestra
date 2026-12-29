@@ -1,6 +1,7 @@
 <template>
     <details :id="href" :open="!collapsed">
         <summary
+            data-test="schema-section-collapse-button"
             class="collapse-button"
             :class="{collapsed, heading: compact, row, nested}"
             @click="handleToggle"

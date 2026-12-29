@@ -73,6 +73,7 @@ async function mountAtLogsList(query: Record<string, string>, props: Record<stri
                 TopNavBar: true,
                 KsDialog: {
                     props: ["modelValue"],
+                    inheritAttrs: false,
                     template: "<div v-if=\"modelValue\" data-test=\"download-dialog\"><slot /><slot name=\"footer\" /></div>",
                 },
             },

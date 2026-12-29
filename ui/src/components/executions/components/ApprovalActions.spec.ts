@@ -6,7 +6,7 @@ import type {Execution} from "../../../stores/executions"
 const reviewAllowed = vi.hoisted(() => ({value: true}))
 vi.mock("../../../stores/executions", () => ({
     useExecutionsStore: () => ({
-        flow: {tasks: [{id: "a", type: "io.kestra.plugin.core.flow.Approval"}]},
+        flow: {tasks: [{id: "a", type: "io.kestra.plugin.core.flow.Approval", approval: true}]},
         isReviewAllowed: () => Promise.resolve(reviewAllowed.value),
     }),
 }))
@@ -29,15 +29,15 @@ const execution = {
     taskRunList: [{id: "tr-a", taskId: "a", state: {current: "PAUSED"}}],
 } as unknown as Execution
 
-const mountActions = () => i18nMount(ApprovalActions, {
-    props: {execution, taskRun: {id: "tr-a"}},
+const mountActions = (props: {execution: Execution; taskRun: {id: string}; flow?: unknown} = {execution, taskRun: {id: "tr-a"}}) => i18nMount(ApprovalActions, {
+    props,
     global: {
         stubs: {
             KsDropdown: {template: "<div v-bind=\"$attrs\" data-split><slot /><slot name=\"dropdown\" /></div>"},
             KsDropdownMenu: {template: "<div><slot /></div>"},
             KsDropdownItem: {template: "<a v-bind=\"$attrs\"><slot /></a>"},
             KsButton: {props: ["to", "tag", "icon"], template: "<button v-bind=\"$attrs\" :data-to=\"JSON.stringify(to)\"><slot /></button>"},
-            ReviewDialog: {props: ["taskRun"], template: "<div data-test=\"dialog\" :data-task-run=\"taskRun.id\" />"},
+            ReviewDialog: {name: "ReviewDialog", props: ["taskRun"], template: "<div data-test=\"dialog\" :data-task-run=\"taskRun.id\" />"},
         },
     },
 })
@@ -60,6 +60,37 @@ describe("ApprovalActions", () => {
 
         await wrapper.find("[data-test='approval-review']").trigger("click")
         expect(wrapper.find("[data-test='dialog']").attributes("data-task-run")).toBe("tr-a")
+    })
+
+    it("reviews the Approval of a flow the host hands over, which the store does not hold", async () => {
+        const hosted = {...execution, taskRunList: [{id: "tr-b", taskId: "b", state: {current: "PAUSED"}}]} as unknown as Execution
+        const flow = {tasks: [{id: "b", type: "io.kestra.plugin.core.flow.Approval", approval: true}]}
+
+        const withoutFlow = mountActions({execution: hosted, taskRun: {id: "tr-b"}})
+        await flushPromises()
+        expect(withoutFlow.find("[data-test='approval-review']").exists()).toBe(false)
+
+        const wrapper = mountActions({execution: hosted, taskRun: {id: "tr-b"}, flow})
+        await flushPromises()
+        await wrapper.find("[data-test='approval-review']").trigger("click")
+        expect(wrapper.find("[data-test='dialog']").attributes("data-task-run")).toBe("tr-b")
+    })
+
+    it("tells its host once the request is reviewed", async () => {
+        const wrapper = mountActions()
+        await flushPromises()
+        await wrapper.find("[data-test='approval-review']").trigger("click")
+
+        wrapper.findComponent({name: "ReviewDialog"}).vm.$emit("reviewed", "APPROVE")
+
+        expect(wrapper.emitted("reviewed")).toHaveLength(1)
+    })
+
+    it("leaves the store's flow alone while the host is still loading its own", async () => {
+        const wrapper = mountActions({execution, taskRun: {id: "tr-a"}, flow: null})
+        await flushPromises()
+
+        expect(wrapper.find("[data-test='approval-review']").exists()).toBe(false)
     })
 
     it("shows a plain Review button when no approval backs the request", async () => {

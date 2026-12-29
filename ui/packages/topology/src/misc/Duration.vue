@@ -5,6 +5,7 @@
         </div>
     </template>
     <KsPopover
+        data-test="duration-popover"
         v-else
         v-model:visible="visible"
         :trigger="trigger"
@@ -90,7 +91,7 @@
                 </template>
                 <div class="duration-card-foot">
                     <span class="duration-card-anchor">{{ anchorLabel }}</span>
-                    <KsButton link :icon="History" @click="openHistory">
+                    <KsButton data-test="duration-open-history" link :icon="History" @click="openHistory">
                         {{ $t('state_history.open') }}
                     </KsButton>
                 </div>
@@ -101,7 +102,7 @@
                         <span class="state-history-title">{{ $t('state_history.title') }}</span>
                         <span class="state-history-date">{{ headerDate }}</span>
                     </span>
-                    <KsIconButton :tooltip="$t('close')" placement="top" @click="closeHistory">
+                    <KsIconButton data-test="duration-close-history" :tooltip="$t('close')" placement="top" @click="closeHistory">
                         <Close />
                     </KsIconButton>
                 </div>
@@ -127,7 +128,7 @@
                     <span class="state-history-total">
                         {{ $t('total_duration') }} <b>{{ formatCardTotal(breakdown.total) }}</b>
                     </span>
-                    <KsButton link :icon="copied ? Check : ContentCopy" :tooltip="$t('state_history.copy')" @click="copyHistory">
+                    <KsButton data-test="duration-copy-history" link :icon="copied ? Check : ContentCopy" :tooltip="$t('state_history.copy')" @click="copyHistory">
                         {{ $t('copy') }}
                     </KsButton>
                 </div>

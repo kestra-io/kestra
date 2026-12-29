@@ -2,6 +2,7 @@ import {computed, type ComputedRef} from "vue"
 import {useRoute} from "vue-router"
 import {deepMerge, type FilterConfiguration} from "@kestra-io/design-system"
 import {keepSupportedFilters} from "../components/executions/utils"
+import {originFiltersAsLabelFilters} from "../utils/executionOrigin"
 
 interface ExecutionsQueryScope {
     namespace?: string;
@@ -32,7 +33,7 @@ export function useExecutionsQueryScope(
 
     const loadQuery = (base: Record<string, unknown>): Record<string, unknown> => {
         const {page: _p, size: _s, sort: _so, ...restQuery} = route.query
-        let queryFilter: Record<string, unknown> = dropUnsupportedFilters(restQuery)
+        const queryFilter: Record<string, unknown> = originFiltersAsLabelFilters(dropUnsupportedFilters(restQuery))
 
         if (scope.value.namespace) {
             queryFilter[`filters[namespace][${scope.value.flowId ? "EQUALS" : "PREFIX"}]`] = scope.value.namespace

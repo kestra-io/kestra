@@ -1,7 +1,7 @@
 <template>
     <header v-if="blueprint" class="header">
         <div class="bar">
-            <KsButton :icon="ChevronLeft" link @click="emit('back')">
+            <KsButton data-test="blueprint-embed-view-back" :icon="ChevronLeft" link @click="emit('back')">
                 {{ $t("blueprints.title") }}
             </KsButton>
             <div v-if="$slots.actions" class="actions">
@@ -20,8 +20,9 @@
 
     <section class="content" v-ks-loading="!blueprint">
         <template v-if="blueprint">
-            <KsCard :bodyStyle="{padding: '0'}">
+            <KsCard data-test="blueprint-embed-view-card" :bodyStyle="{padding: '0'}">
                 <KsEditor
+                    data-test="blueprint-embed-view-source-editor"
                     v-bind="editorBindings"
                     class="editor-container"
                     lang="yaml"

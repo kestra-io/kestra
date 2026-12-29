@@ -41,7 +41,6 @@ import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.retrys.Exponential;
 import io.kestra.core.models.tasks.runners.*;
 import io.kestra.core.runners.RunContext;
-import io.kestra.core.utils.Await;
 import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.RetryUtils;
 import io.kestra.core.utils.UnixModeToPosixFilePermissions;
@@ -173,6 +172,10 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
     private static final Pattern NEWLINE_PATTERN = Pattern.compile("([^\\r\\n]+)[\\r\\n]+");
 
     private static final String VOLUME_ENABLED_CONFIG = "volume-enabled";
+    private static final String PRIVILEGED_ENABLED_CONFIG = "privileged-enabled";
+    private static final String HOST_NETWORK_ENABLED_CONFIG = "host-network-enabled";
+    private static final String LABEL_PREFIX = "kestra.io/";
+    private static final String TASKRUN_ATTEMPT_LABEL = LABEL_PREFIX + ScriptService.LABEL_TASKRUN_ATTEMPT;
     // Matches the wording of Docker Engine; other engines may word it differently and then surface their original exception.
     private static final String MISSING_BIND_SOURCE_MESSAGE = "bind source path does not exist";
     private static final List<String> DOCKER_SOCKET_ERROR_MESSAGES = List.of(
@@ -233,7 +236,21 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
     protected List<String> dns;
 
     @Schema(
-        title = "Docker network mode to use e.g. `host`, `none`, etc."
+        title = "Docker network mode to use e.g. `host`, `none`, etc.",
+        description = """
+            The `host` and `container:<id>` modes are disabled by default for security reasons; if you are sure you want to use them,
+            enable that feature in the [plugin configuration](https://kestra.io/docs/configuration-guide/plugins)
+            by setting `host-network-enabled` to `true`.
+
+            Here is how you can add that setting to your kestra configuration:
+            ```yaml
+            kestra:
+              plugins:
+                configurations:
+                  - type: io.kestra.plugin.scripts.runner.docker.Docker
+                    values:
+                      host-network-enabled: true
+            ```"""
     )
     @PluginProperty(dynamic = true)
     protected String networkMode;
@@ -334,7 +351,21 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
     private String shmSize;
 
     @Schema(
-        title = "Give extended privileges to this container."
+        title = "Give extended privileges to this container.",
+        description = """
+            Privileged containers are disabled by default for security reasons; if you are sure you want to use them,
+            enable that feature in the [plugin configuration](https://kestra.io/docs/configuration-guide/plugins)
+            by setting `privileged-enabled` to `true`.
+
+            Here is how you can add that setting to your kestra configuration:
+            ```yaml
+            kestra:
+              plugins:
+                configurations:
+                  - type: io.kestra.plugin.scripts.runner.docker.Docker
+                    values:
+                      privileged-enabled: true
+            ```"""
     )
     private Property<Boolean> privileged;
 
@@ -421,26 +452,24 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
         if (taskCommands.getContainerImage() == null && this.image == null) {
             throw new IllegalArgumentException("This task runner needs the `containerImage` property to be set");
         }
-        if (this.image == null) {
-            this.image = taskCommands.getContainerImage();
-        }
 
         Logger logger = runContext.logger();
         AbstractLogConsumer defaultLogConsumer = taskCommands.getLogConsumer();
 
         Map<String, Object> additionalVars = this.additionalVars(runContext, taskCommands);
 
-        String image = runContext.render(this.image, additionalVars);
+        String image = this.image != null ? runContext.render(this.image, additionalVars) : taskCommands.getContainerImage();
 
         String resolvedHost = DockerService.findHost(runContext, this.host);
-        Map<String, String> labels = ScriptService.labels(runContext, "kestra.io/");
+        Map<String, String> labels = ScriptService.labels(runContext, LABEL_PREFIX);
 
         try (DockerClient dockerClient = dockerClient(runContext, image, resolvedHost)) {
             AtomicReference<String> containerIdRef = new AtomicReference<>();
+            AtomicBoolean containerExited = new AtomicBoolean(false);
 
             onKill(() ->
             {
-                if (containerIdRef.get() != null) {
+                if (containerIdRef.get() != null && !containerExited.get()) {
                     kill(dockerClient, containerIdRef.get(), logger);
                 }
             });
@@ -450,16 +479,26 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
             boolean resumeEnabled = Boolean.TRUE.equals(resumeProp);
 
             String containerId = null;
+            Map<String, String> resumedContainerLabels = null;
 
-            if (resumeEnabled) {
-                List<Container> existing = dockerClient.listContainersCmd()
+            int attemptsCount = Integer.parseInt(labels.get(TASKRUN_ATTEMPT_LABEL));
+            if (resumeEnabled && attemptsCount > 0) {
+                // Each resubmission adds an attempt, so the container carries a lower attempt than the current one.
+                Map<String, String> anyAttemptLabels = new HashMap<>(labels);
+                anyAttemptLabels.remove(TASKRUN_ATTEMPT_LABEL);
+                Optional<Container> existing = dockerClient.listContainersCmd()
                     .withShowAll(true)
-                    .withLabelFilter(labels)
-                    .exec();
+                    .withLabelFilter(anyAttemptLabels)
+                    .exec()
+                    .stream()
+                    .filter(container -> attemptLabel(container) < attemptsCount)
+                    .max(Comparator.comparingInt(Docker::attemptLabel));
 
-                if (!existing.isEmpty()) {
-                    containerId = existing.getFirst().getId();
+                if (existing.isPresent()) {
+                    containerId = existing.get().getId();
                     containerIdRef.set(containerId);
+                    resumedContainerLabels = new HashMap<>(labels);
+                    resumedContainerLabels.put(TASKRUN_ATTEMPT_LABEL, String.valueOf(attemptLabel(existing.get())));
                     logger.debug("Resuming existing container: {}", containerId);
                 }
             }
@@ -495,7 +534,7 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
                     checkKilled("Execution was killed during image pull.");
 
                     // create container
-                    CreateContainerCmd container = configure(taskCommands, dockerClient, runContext, additionalVars, validatedTmpfs);
+                    CreateContainerCmd container = configure(taskCommands, dockerClient, runContext, image, additionalVars, validatedTmpfs);
                     String mountSource = FileHandlingStrategy.MOUNT.equals(strategy) && taskCommands.getWorkingDirectory() != null
                         ? windowsToUnixPath(taskCommands.getWorkingDirectory().toString())
                         : null;
@@ -596,7 +635,7 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
                         logger.debug("Attaching to logs of container {}", containerId);
                     }
                     if (needVolume && FileHandlingStrategy.VOLUME.equals(strategy)) {
-                        List<String> labelsList = labels.entrySet()
+                        List<String> labelsList = resumedContainerLabels.entrySet()
                             .stream()
                             .map(entry -> String.join("=", entry.getKey(), entry.getValue()))
                             .toList();
@@ -630,10 +669,8 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
                     .build();
             }
 
-            AtomicBoolean ended = new AtomicBoolean(false);
-
             try {
-                dockerClient.logContainerCmd(runContainerId)
+                ResultCallback.Adapter<Frame> logCallback = dockerClient.logContainerCmd(runContainerId)
                     .withFollowStream(true)
                     .withStdErr(true)
                     .withStdOut(true)
@@ -682,18 +719,19 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
                                     this.send(log, entry.getKey() == StreamType.STDERR);
                                 }));
                             } catch (Exception e) {
-                                throw new RuntimeException(e);
+                                // onError ignores an error reported once the callback is closed, so it must come before onComplete.
+                                onError(e);
+                            } finally {
+                                super.onComplete();
                             }
-
-                            ended.set(true);
-                            super.onComplete();
                         }
                     });
 
                 WaitContainerResultCallback result = dockerClient.waitContainerCmd(runContainerId).start();
 
                 Integer exitCode = result.awaitStatusCode();
-                Await.await().forever().until(ended::get);
+                containerExited.set(true);
+                logCallback.awaitCompletion();
 
                 if (exitCode != 0) {
                     TaskException failure = new TaskException(exitCode, defaultLogConsumer);
@@ -824,6 +862,29 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
             .withReadOnly(false);
     }
 
+    static void checkHostIsolation(
+        final boolean privileged,
+        @Nullable final String networkMode,
+        final boolean privilegedEnabled,
+        final boolean hostNetworkEnabled) {
+        if (privileged && !privilegedEnabled) {
+            throw new IllegalArgumentException(
+                "Privileged containers are disabled by default. Set '%s' to true in the plugin configuration of the Docker task runner to allow them."
+                    .formatted(PRIVILEGED_ENABLED_CONFIG)
+            );
+        }
+
+        if (networkMode != null && !hostNetworkEnabled) {
+            String normalized = networkMode.trim().toLowerCase(Locale.ROOT);
+            if ("host".equals(normalized) || normalized.startsWith("container:")) {
+                throw new IllegalArgumentException(
+                    "The network mode '%s' is disabled by default. Set '%s' to true in the plugin configuration of the Docker task runner to allow it."
+                        .formatted(networkMode, HOST_NETWORK_ENABLED_CONFIG)
+                );
+            }
+        }
+    }
+
     static boolean isMissingBindSource(final Throwable throwable, @Nullable final String source) {
         if (source == null) {
             return false;
@@ -842,6 +903,10 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
         }
 
         return false;
+    }
+
+    private static int attemptLabel(final Container container) {
+        return Integer.parseInt(container.getLabels().get(TASKRUN_ATTEMPT_LABEL));
     }
 
     private static String missingMountSourceMessage(final String source) {
@@ -970,15 +1035,14 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
         return DockerService.client(dockerClientConfig);
     }
 
-    private CreateContainerCmd configure(TaskCommands taskCommands, DockerClient dockerClient, RunContext runContext, Map<String, Object> additionalVars,
+    private CreateContainerCmd configure(TaskCommands taskCommands, DockerClient dockerClient, RunContext runContext, String image, Map<String, Object> additionalVars,
         Map<String, String> validatedTmpfs) throws IllegalVariableEvaluationException, IOException {
         boolean volumesEnabled = runContext.<Boolean> pluginConfiguration(VOLUME_ENABLED_CONFIG).orElse(false);
 
         Path workingDirectory = taskCommands.getWorkingDirectory();
-        String image = runContext.render(this.image, additionalVars);
 
         CreateContainerCmd container = dockerClient.createContainerCmd(image)
-            .withLabels(ScriptService.labels(runContext, "kestra.io/"));
+            .withLabels(ScriptService.labels(runContext, LABEL_PREFIX));
 
         HostConfig hostConfig = new HostConfig();
 
@@ -1089,12 +1153,21 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
             hostConfig.withShmSize(convertBytes(runContext.render(this.getShmSize())));
         }
 
-        if (this.getPrivileged() != null) {
-            hostConfig.withPrivileged(runContext.render(this.getPrivileged()).as(Boolean.class).orElseThrow());
+        Boolean renderedPrivileged = this.getPrivileged() != null ? runContext.render(this.getPrivileged()).as(Boolean.class).orElseThrow() : null;
+        String renderedNetworkMode = this.getNetworkMode() != null ? runContext.render(this.getNetworkMode(), additionalVars) : null;
+        checkHostIsolation(
+            Boolean.TRUE.equals(renderedPrivileged),
+            renderedNetworkMode,
+            runContext.<Boolean> pluginConfiguration(PRIVILEGED_ENABLED_CONFIG).orElse(false),
+            runContext.<Boolean> pluginConfiguration(HOST_NETWORK_ENABLED_CONFIG).orElse(false)
+        );
+
+        if (renderedPrivileged != null) {
+            hostConfig.withPrivileged(renderedPrivileged);
         }
 
-        if (this.getNetworkMode() != null) {
-            hostConfig.withNetworkMode(runContext.render(this.getNetworkMode(), additionalVars));
+        if (renderedNetworkMode != null) {
+            hostConfig.withNetworkMode(renderedNetworkMode);
         }
 
         if (this.getPortBindings() != null) {

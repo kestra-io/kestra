@@ -55,4 +55,23 @@ describe("SchemaToHtml", () => {
         expect(headings[4]).toContain("Definitionen")
         expect(wrapper.text()).not.toMatch(/\b(Examples|Properties|Outputs|Metrics|Definitions)\b/)
     })
+
+    test("passes descriptions to the markdown slot without adding a space after colons", async () => {
+        const schema = {
+            properties: {
+                description: "Runs `python:3.13-slim` at 10:45.",
+                properties: {kestraUrl: {type: "string", description: "Defaults to `http://localhost:8080`."}},
+            },
+        } as unknown as JSONSchema
+        const wrapper = i18nMount(defineComponent({
+            render: () => h(Suspense, null, {default: () => h(SchemaToHtml, {schema, pluginType: "io.kestra.plugin.core.log.Log", noUrlChange: true, propsInitiallyExpanded: true}, {
+                markdown: ({content}: {content: string}) => h("p", content),
+            })}),
+        }))
+
+        await flushPromises()
+
+        expect(wrapper.text()).toContain("Runs `python:3.13-slim` at 10:45.")
+        expect(wrapper.text()).toContain("Defaults to `http://localhost:8080`.")
+    })
 })

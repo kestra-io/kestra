@@ -2,6 +2,7 @@ import {computed, provide, ref} from "vue";
 import type {Meta, StoryObj} from "@storybook/vue3-vite";
 import {within, expect, waitFor} from "storybook/test";
 import GanttRow from "./GanttRow.vue";
+import GanttTaskLabel from "./GanttTaskLabel.vue";
 import {GANTT_TREE, type Ancestor, type GanttTree} from "./ganttTree";
 
 const ROOT: Ancestor = {key: "tr:root", label: "root"};
@@ -198,5 +199,58 @@ export const NoBandReservedWhenTheFooterRendersNothing: Story = {
         const heights = Array.from(canvasElement.querySelectorAll("[role='row']")).map((row) => rect(row).height);
 
         expect(new Set(heights.map(Math.round)).size).toBe(1);
+    },
+};
+
+export const CompactRowWrapsLongTaskNameWithoutOverlappingDuration: Story = {
+    decorators: [
+        () => ({
+            setup() {
+                provide(GANTT_TREE, {
+                    compact: ref(true),
+                    highlightedKey: computed(() => undefined),
+                } as unknown as GanttTree);
+            },
+            template: "<div style='width: 343px'><story /></div>",
+        }),
+    ],
+    render: () => ({
+        components: {GanttRow, GanttTaskLabel},
+        template: `
+            <div role="grid">
+                <GanttRow
+                    nodeKey="tr:long"
+                    label="reconcile_daily_settlement_ledger_records"
+                    :ancestors="[]"
+                    offset="0s"
+                    :barStyle="{left: '10%', width: '60%', background: 'var(--ks-status-failed)'}"
+                    state="FAILED"
+                    :selected="false"
+                >
+                    <template #label>
+                        <GanttTaskLabel name="reconcile_daily_settlement_ledger_records" />
+                    </template>
+                    <template #duration><span>2.45s</span></template>
+                    <template #actions><button type="button" data-test="row-action">⋮</button></template>
+                </GanttRow>
+            </div>
+        `,
+    }),
+    play: async ({canvasElement}: {canvasElement: HTMLElement}) => {
+        const canvas = within(canvasElement);
+        await waitFor(() => expect(canvas.getAllByRole("row")).toHaveLength(1));
+
+        const row = canvasElement.querySelector("[data-row-key='tr:long']") as HTMLElement;
+        const label = row.querySelector("[data-test='gantt-task-label']") as HTMLElement;
+        const taskName = row.querySelector("[data-test='gantt-task-name']") as HTMLElement;
+        const duration = row.querySelector(".row-duration") as HTMLElement;
+        const state = row.querySelector(".row-state") as HTMLElement;
+        const actions = row.querySelector(".row-actions") as HTMLElement;
+
+        expect(taskName.scrollWidth).toBeLessThanOrEqual(taskName.clientWidth + 1);
+        expect(rect(label).right).toBeLessThanOrEqual(rect(duration).left + 1);
+        expect(rect(duration).right).toBeLessThanOrEqual(rect(state).left + 1);
+        expect(rect(state).right).toBeLessThanOrEqual(rect(actions).left + 1);
+        expect(rect(actions).right).toBeLessThanOrEqual(rect(row).right + 1);
     },
 };

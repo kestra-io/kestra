@@ -5,7 +5,7 @@
             :key="rule.key"
             class="ks-password-requirements__item"
         >
-            <KsCheckItem :met="rule.met">{{ rule.label ?? $t(`password_requirements.${rule.key}`) }}</KsCheckItem>
+            <KsCheckItem data-test="ks-password-requirements-check-item" :met="rule.met">{{ rule.label ?? $t(`password_requirements.${rule.key}`) }}</KsCheckItem>
         </li>
     </ul>
 </template>

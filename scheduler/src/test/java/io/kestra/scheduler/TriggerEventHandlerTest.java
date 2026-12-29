@@ -410,6 +410,60 @@ class TriggerEventHandlerTest {
     }
 
     @Test
+    void shouldKeepTriggerStateWhenTriggerCreatedIsReplayedAtSameRevision() throws QueueException {
+        FlowWithSource flow = withRevision(
+            Fixtures.flowWithTrigger(
+                TriggerSchedulerTest.TestRealTimeTrigger.builder()
+                    .id(triggerId.getTriggerId())
+                    .type(TriggerSchedulerTest.TestRealTimeTrigger.class.getName())
+                    .build()
+            ),
+            1
+        );
+        TriggerState realtimeState = TriggerState
+            .of(triggerId, TriggerType.REALTIME, null, 0)
+            .flowRevision(CLOCK, 1)
+            .nextDispatchEpoch(CLOCK)
+            .locked(CLOCK, true);
+        triggerStateStore.save(realtimeState);
+        handler = newTriggerEventHandler(List.of(flow));
+
+        handler.handle(CLOCK, TEST_VNODE, new TriggerCreated(triggerId, 1));
+
+        TriggerState state = triggerStateStore.findByIdWithoutAcl(triggerId).orElseThrow();
+        assertThat(state.isLocked()).isTrue();
+        assertThat(state.getDispatchEpoch()).isEqualTo(realtimeState.getDispatchEpoch());
+        Mockito.verify(executionKilledQueue, Mockito.never()).emit(Mockito.any(ExecutionKilled.class));
+    }
+
+    @Test
+    void shouldKillExistingRealtimeTriggerWhenTriggerCreatedReplacesOlderRevision() throws QueueException {
+        FlowWithSource flow = withRevision(
+            Fixtures.flowWithTrigger(
+                TriggerSchedulerTest.TestRealTimeTrigger.builder()
+                    .id(triggerId.getTriggerId())
+                    .type(TriggerSchedulerTest.TestRealTimeTrigger.class.getName())
+                    .build()
+            ),
+            2
+        );
+        TriggerState realtimeState = TriggerState
+            .of(triggerId, TriggerType.REALTIME, null, 0)
+            .flowRevision(CLOCK, 1)
+            .nextDispatchEpoch(CLOCK)
+            .locked(CLOCK, true);
+        triggerStateStore.save(realtimeState);
+        handler = newTriggerEventHandler(List.of(flow));
+
+        handler.handle(CLOCK, TEST_VNODE, new TriggerCreated(triggerId, 2));
+
+        Mockito.verify(executionKilledQueue).emit(Mockito.any(ExecutionKilledTrigger.class));
+        TriggerState state = triggerStateStore.findByIdWithoutAcl(triggerId).orElseThrow();
+        assertThat(state.getFlowRevision()).isEqualTo(2);
+        assertThat(state.isLocked()).isFalse();
+    }
+
+    @Test
     void shouldCreateTriggerStateWhenFlowCacheIsBehindTheEventRevision() {
         // GIVEN the scheduler cache still holds r3, which has no T, when T is added in r4
         InMemoryFlowMetaStore delegate = new InMemoryFlowMetaStore(

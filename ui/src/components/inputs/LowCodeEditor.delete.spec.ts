@@ -14,7 +14,7 @@ vi.mock("../../stores/executions", () => ({
     useExecutionsStore: () => ({graphExecutions: {}, progressEvents: [], taskRunSelections: new Map()}),
 }))
 vi.mock("../../stores/playground", () => ({
-    usePlaygroundStore: () => ({enabled: false, readyToStart: false, runUntilTask: vi.fn()}),
+    usePlaygroundStore: () => ({available: false, readyToStart: false, runUntilTask: vi.fn()}),
 }))
 const tabTracking = vi.hoisted(() => ({trackAuthoringAction: vi.fn()}))
 vi.mock("../../utils/tabTracking", async (importOriginal) => ({

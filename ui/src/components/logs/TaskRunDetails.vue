@@ -49,6 +49,7 @@
                 :data-index="currentTaskRunIndex"
             >
                 <KsCard
+                    data-test="task-run-details-collapse-card"
                     class="attempt-wrapper"
                     shadow="never"
                     :class="{'attempt-wrapper--transparent': hideTaskHeader, 'fullscreen-attempt': fullHeight}"
@@ -94,7 +95,7 @@
                         :data-scroll-key="asTaskRun(currentTaskRun).id"
                         :class="{'single-line': currentTaskRuns.length === 1, 'full-height': fullHeight}"
                         :emitUpdate="true"
-                        @update="emit('scroller-update')"
+                        @update="handleLogScrollerUpdate"
                         @visible="emit('scroller-update')"
                         :ref="
                             (el) =>
@@ -110,6 +111,7 @@
                                 )
                         "
                         @resize="handleLogScrollerResize"
+                        @scroll.passive="rememberScrollTop"
                     >
                         <template #default="{item, active}">
                             <DynamicScrollerItem
@@ -130,6 +132,7 @@
                                         :excludeMetas="excludeMetas"
                                     />
                                     <button
+                                        data-test="task-run-details-toggle-group"
                                         type="button"
                                         class="log-group-more"
                                         :style="{borderLeftColor: `var(--ks-log-border-${item.level?.toLowerCase()})`, fontSize: `${logsFontSize}px`}"
@@ -147,6 +150,7 @@
                                     <Teleport v-if="item.logFile" to="#buttons">
                                         <KsButtonGroup class="line">
                                             <KsButton
+                                                data-test="task-run-details-download"
                                                 type="primary"
                                                 tag="a"
                                                 :href="fileUrl(item.logFile)"
@@ -162,6 +166,7 @@
                                                 :executionId="followedExecution.id"
                                             />
                                             <KsButton
+                                                data-test="task-run-details"
                                                 disabled
                                                 size="small"
                                                 type="primary"
@@ -264,6 +269,7 @@
                     class="loop-progress"
                 >
                     <KsButton
+                        data-test="task-run-details-iterations"
                         :tag="RouterLink"
                         :to="loopIterationsRoute(followedExecution, asTaskRun(currentTaskRun).taskId)"
                         size="small"
@@ -288,7 +294,7 @@
     import {logsFontSize} from "../../composables/useLogDisplay"
     import {useI18n} from "vue-i18n"
     import {RouterLink} from "vue-router"
-    import {useResizeObserver} from "@vueuse/core"
+    import {useMutationObserver, useResizeObserver} from "@vueuse/core"
     import Download from "vue-material-design-icons/Download.vue"
     import ChevronDown from "vue-material-design-icons/ChevronDown.vue"
     import * as OutputsAPI from "@kestra-io/kestra-sdk/outputs"
@@ -318,6 +324,7 @@
     import TaskRunDetails from "./TaskRunDetails.vue"
     import TaskRunLoopProgress from "./TaskRunLoopProgress.vue"
     import {loopIterationsRoute} from "../../utils/executionUtils"
+    import {LOOP_OUTPUTS_REFRESH_MS} from "../executions/gantt/ganttTree"
 
     const {t} = useI18n()
 
@@ -342,7 +349,9 @@
         return "isGroup" in item
     }
 
-    type LogsScroller = Pick<DynamicScrollerExposed, "scrollToItem">
+    type LogsScroller = Pick<DynamicScrollerExposed, "scrollToItem"> & {
+        $el?: HTMLElement
+    }
 
     function isLogsScroller(el: unknown): el is LogsScroller {
         return typeof el === "object" && el !== null && "scrollToItem" in el
@@ -430,6 +439,7 @@
     const logsExecutionId = ref<string | undefined>(undefined)
     const logsCloseTimeout = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
     const retryTimers = new Set<ReturnType<typeof setTimeout>>()
+    const loopRefreshTimerByTaskRunId = new Map<string, ReturnType<typeof setTimeout>>()
     const flow = ref<FlowForExecution | undefined>(undefined)
     const logsBuffer = ref<LogEntry[]>([])
     const shownSubflowsIds = ref<{subflowExecutionId: string; taskRunIndex: number}[]>([])
@@ -754,6 +764,10 @@
                 return
             }
 
+            if (oldExecution && oldExecution.id !== newExecution.id) {
+                clearLoopRefreshTimers()
+            }
+
             // Closed here so the `!logsSSE.value` guards below cannot read a stream still following the previous execution as "already covered" (kestra-io/kestra#14018).
             if (logsExecutionId.value !== undefined && logsExecutionId.value !== newExecution.id) {
                 closeLogsSSE()
@@ -851,11 +865,15 @@
 
     onBeforeUnmount(() => {
         disposed = true
+        pendingScrollRafByUid.forEach((raf) => cancelAnimationFrame(raf))
+        pendingScrollRafByUid.clear()
+        alignedAttemptsUid.clear()
         throttledExecutionUpdate.value?.cancel()
         closeLogsSSE()
         closeTargetExecutionSSE()
         clearTimeout(timeout.value)
         retryTimers.forEach((handle) => clearTimeout(handle))
+        clearLoopRefreshTimers()
     })
 
     function retryShortly(callback: () => void) {
@@ -880,7 +898,24 @@
             loopOutputsByTaskRunId.value[taskRunId] = outputs
         } catch {
             // ignore fetch errors
+        } finally {
+            refreshLoopStatusWhileIterationsRun(taskRunId)
         }
+    }
+
+    // Once the Loop task run is terminated the execution follow stream may have ended, while iterations already started still report their result.
+    function refreshLoopStatusWhileIterationsRun(taskRunId: string) {
+        const loopState = taskRunById.value[taskRunId]?.state.current
+        if (disposed || loopRefreshTimerByTaskRunId.has(taskRunId) || !loopState || !State.isTerminated(loopState) || !loopOutputsByTaskRunId.value[taskRunId]?.runningIterations) return
+        loopRefreshTimerByTaskRunId.set(taskRunId, setTimeout(() => {
+            loopRefreshTimerByTaskRunId.delete(taskRunId)
+            updateLoopStatus(taskRunId)
+        }, LOOP_OUTPUTS_REFRESH_MS / 2))
+    }
+
+    function clearLoopRefreshTimers() {
+        loopRefreshTimerByTaskRunId.forEach((handle) => clearTimeout(handle))
+        loopRefreshTimerByTaskRunId.clear()
     }
 
     async function resolveSubflowExecutionId(executionId: string, taskRunId: string) {
@@ -1089,7 +1124,7 @@
         shownAttemptsUid.value.forEach((uid) => {
             const items = displayItemsByAttemptUid.value[uid] ?? []
             if (items.length > 0) {
-                logsScrollerRefs.value[uid]?.scrollToItem(items.length - 1)
+                scrollScrollerToEnd(uid, items.length - 1)
             }
         })
 
@@ -1115,13 +1150,78 @@
 
     function collapseAll() {
         shownAttemptsUid.value = []
+        pendingScrollRafByUid.forEach((raf) => cancelAnimationFrame(raf))
+        pendingScrollRafByUid.clear()
+        alignedAttemptsUid.clear()
     }
 
     function attemptUid(taskRunId: LogEntry["taskRunId"], attemptNumber: LogEntry["attemptNumber"]): string {
         return `${taskRunId}-${attemptNumber}`
     }
 
-    function scrollToBottomFailedTask() {
+    const MAX_SCROLL_ATTEMPTS = 30
+    const SCROLL_BOTTOM_TOLERANCE_PX = 5
+    const pendingScrollRafByUid = new Map<string, number>()
+    const alignedAttemptsUid = new Set<string>()
+
+    function cancelPendingScroll(uid: string) {
+        const existingRaf = pendingScrollRafByUid.get(uid)
+        if (existingRaf !== undefined) {
+            cancelAnimationFrame(existingRaf)
+            pendingScrollRafByUid.delete(uid)
+        }
+    }
+
+    function isScrollerAtBottom(el?: HTMLElement): boolean {
+        if (!el) return false
+        const maxScroll = el.scrollHeight - el.clientHeight
+        return maxScroll > 0 && el.scrollTop >= maxScroll - SCROLL_BOTTOM_TOLERANCE_PX
+    }
+
+    function scrollScrollerToEnd(uid: string, targetIndex: number, attempt = 0) {
+        if (disposed) return
+        if (attempt === 0 && pendingScrollRafByUid.has(uid)) {
+            return
+        }
+
+        const scroller = logsScrollerRefs.value[uid]
+        if (!scroller) {
+            if (attempt < MAX_SCROLL_ATTEMPTS) {
+                const rafId = requestAnimationFrame(() => {
+                    pendingScrollRafByUid.delete(uid)
+                    scrollScrollerToEnd(uid, targetIndex, attempt + 1)
+                })
+                pendingScrollRafByUid.set(uid, rafId)
+            } else {
+                pendingScrollRafByUid.delete(uid)
+            }
+            return
+        }
+
+        scroller.scrollToItem(targetIndex, {align: "end"})
+
+        if (attempt < MAX_SCROLL_ATTEMPTS) {
+            const rafId = requestAnimationFrame(() => {
+                pendingScrollRafByUid.delete(uid)
+                const currentEl = scroller.$el
+                if (!currentEl) return
+                if (isScrollerAtBottom(currentEl)) {
+                    alignedAttemptsUid.add(uid)
+                    return
+                }
+                scroller.scrollToItem(targetIndex, {align: "end"})
+                scrollScrollerToEnd(uid, targetIndex, attempt + 1)
+            })
+            pendingScrollRafByUid.set(uid, rafId)
+        } else {
+            pendingScrollRafByUid.delete(uid)
+            if (scroller.$el && isScrollerAtBottom(scroller.$el)) {
+                alignedAttemptsUid.add(uid)
+            }
+        }
+    }
+
+    function scrollToBottomFailedTask(fromScrollerUpdate = false) {
         const currentState = followedExecution.value?.state.current
         if (
             currentState !== undefined &&
@@ -1139,9 +1239,15 @@
                             : (props.forcedAttemptNumber ?? 0))
                     const uid = attemptUid(taskRun.id, attemptNumber)
                     if (shownAttemptsUid.value.includes(uid)) {
+                        if (fromScrollerUpdate && alignedAttemptsUid.has(uid)) {
+                            const scroller = logsScrollerRefs.value[uid]
+                            if (scroller?.$el && !isScrollerAtBottom(scroller.$el)) {
+                                return
+                            }
+                        }
                         const items = displayItemsByAttemptUid.value[uid] ?? []
                         if (items.length > 0) {
-                            logsScrollerRefs.value[uid]?.scrollToItem(items.length - 1)
+                            scrollScrollerToEnd(uid, items.length - 1)
                         }
                     }
                 }
@@ -1149,9 +1255,16 @@
         }
     }
 
-    function handleLogScrollerResize() {
-        scrollToBottomFailedTask()
+    function handleLogScrollerUpdate() {
+        if (disposed) return
         emit("scroller-update")
+        scrollToBottomFailedTask(true)
+    }
+
+    function handleLogScrollerResize() {
+        if (disposed) return
+        emit("scroller-update")
+        scrollToBottomFailedTask()
     }
 
     function uniqueTaskRunDisplayFilter(currentTaskRun: TaskRunWithDepth): boolean {
@@ -1219,9 +1332,13 @@
     }
 
     function toggleShowAttempt(uid: string) {
-        shownAttemptsUid.value = shownAttemptsUid.value.includes(uid)
-            ? shownAttemptsUid.value.filter((shown) => shown !== uid)
-            : [...shownAttemptsUid.value, uid]
+        if (shownAttemptsUid.value.includes(uid)) {
+            cancelPendingScroll(uid)
+            alignedAttemptsUid.delete(uid)
+            shownAttemptsUid.value = shownAttemptsUid.value.filter((shown) => shown !== uid)
+        } else {
+            shownAttemptsUid.value = [...shownAttemptsUid.value, uid]
+        }
     }
 
     function swapDisplayedAttempt(event: {taskRunId: string; attemptNumber: number}) {
@@ -1256,6 +1373,27 @@
             `${taskRunIndex}/${logIndex}`
         ] = logIndicesByLevel
     }
+
+    const scrollTopByScrollerEl = new WeakMap<HTMLElement, number>()
+
+    function rememberScrollTop(event: Event) {
+        if (event.target instanceof HTMLElement) {
+            scrollTopByScrollerEl.set(event.target, event.target.scrollTop)
+        }
+    }
+
+    /** The task run scroller reorders its rows after an update, and moving a row in the DOM resets its log scroller to the top without a scroll event. */
+    useMutationObserver(
+        () => taskRunScroller.value?.$el,
+        () => Object.values(logsScrollerRefs.value).forEach((scroller) => {
+            const el = scroller?.$el
+            const scrollTop = el ? scrollTopByScrollerEl.get(el) : undefined
+            if (el && scrollTop !== undefined && el.scrollTop === 0 && scrollTop > 0) {
+                el.scrollTop = scrollTop
+            }
+        }),
+        {childList: true, subtree: true},
+    )
 
     function logsScrollerRef(el: Element | ComponentPublicInstance | null, ...ids: Array<string | number>) {
         const scroller = isLogsScroller(el) ? el : undefined

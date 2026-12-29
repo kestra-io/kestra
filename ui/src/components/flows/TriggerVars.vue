@@ -1,5 +1,5 @@
 <template>
-    <KsTable tableLayout="auto" :data="Object.entries(data).map(([key, value]) => ({key, value}))">
+    <KsTable data-test="trigger-vars-copy-url-table" tableLayout="auto" :data="Object.entries(data).map(([key, value]) => ({key, value}))">
         <KsTableColumn prop="key" :label="$t('name')">
             <template #default="scope">
                 {{ getHumanizeLabel(scope.row.key) }}
@@ -17,7 +17,7 @@
                     </template>
                     <template v-else-if="scope.row.key === 'key'">
                         {{ scope.row.value }}
-                        <KsButton @click="emit('on-copy')" size="small" class="copy-button">
+                        <KsButton data-test="trigger-vars-on-copy" @click="emit('on-copy')" size="small" class="copy-button">
                             {{ $t('copy url') }}
                         </KsButton>
                     </template>

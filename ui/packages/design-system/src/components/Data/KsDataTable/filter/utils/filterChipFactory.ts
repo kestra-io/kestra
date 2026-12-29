@@ -6,6 +6,7 @@ import {
     KV_COMPARATORS,
     RANGE_COMPARATORS,
     TEXT_COMPARATORS,
+    isPickableKey,
 } from "./filterTypes"
 import {type DecodedParam, keyOfComparator} from "./helpers"
 import {TIME_RANGE_KEY} from "./constants"
@@ -196,7 +197,7 @@ export const pickStarterField = (
     allKeys: FilterKeyConfig[],
     usedFilters: {key: string; comparator: Comparators}[],
 ): {key: FilterKeyConfig; comparator: Comparators} | null => {
-    const groupable = allKeys.filter((k) => k.groupable !== false && k.comparators?.length)
+    const groupable = allKeys.filter((k) => k.groupable !== false && isPickableKey(k) && k.comparators?.length)
     if (groupable.length === 0) return null
 
     const usedKeys = new Set(usedFilters.map((f) => f.key))

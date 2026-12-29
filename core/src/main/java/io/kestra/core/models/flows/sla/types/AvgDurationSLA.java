@@ -1,6 +1,7 @@
 package io.kestra.core.models.flows.sla.types;
 
 import io.kestra.core.models.flows.State;
+import io.kestra.core.validations.DurationMax;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
@@ -46,6 +47,7 @@ public class AvgDurationSLA extends AbstractDurationSLA {
     private Integer minExecutions = 5;
 
     @NotNull
+    @DurationMax
     @Schema(title = "The lookback period to consider when computing the average duration")
     private Duration lookbackPeriod;
 

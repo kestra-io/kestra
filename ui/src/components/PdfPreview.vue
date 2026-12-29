@@ -4,7 +4,7 @@
 
         <nav v-if="rendered">
             <KsTooltip :content="$t('page.previous')" :showAfter="1500">
-                <KsButton @click="onPrevPage">
+                <KsButton data-test="pdf-preview-prev-page" @click="onPrevPage">
                     <ChevronLeft />
                 </KsButton>
             </KsTooltip>
@@ -14,7 +14,7 @@
                 {{ pdfDoc?.numPages }}
             </span>
             <KsTooltip :content="$t('page.next')" :showAfter="1500">
-                <KsButton @click="onNextPage">
+                <KsButton data-test="pdf-preview-next-page" @click="onNextPage">
                     <ChevronRight />
                 </KsButton>
             </KsTooltip>

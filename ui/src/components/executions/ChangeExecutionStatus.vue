@@ -1,5 +1,6 @@
 <template>
     <KsPopover
+        data-test="change-execution-status-change-state-popover"
         v-model:visible="visible"
         :disabled="!enabled"
         trigger="click"
@@ -11,7 +12,7 @@
     >
         <template #reference>
             <slot name="trigger" :visible="visible" :enabled="enabled">
-                <KsButton :disabled="!enabled" :icon="SwapHorizontal">
+                <KsButton data-test="change-execution-status-change-state" :disabled="!enabled" :icon="SwapHorizontal">
                     {{ $t('change state') }}
                 </KsButton>
             </slot>
@@ -20,7 +21,7 @@
         <div class="change-state">
             <div class="change-state__header">
                 <span class="change-state__title">{{ $t("change state") }}</span>
-                <KsIconButton :tooltip="$t('close')" placement="top" @click="visible = false">
+                <KsIconButton data-test="change-execution-status-close" :tooltip="$t('close')" placement="top" @click="visible = false">
                     <Close />
                 </KsIconButton>
             </div>
@@ -34,6 +35,7 @@
                 <div class="change-state__row">
                     <span class="change-state__label">{{ $t("select a state") }}</span>
                     <KsSelect
+                        data-test="change-execution-status-selected-status-select"
                         v-model="selectedStatus"
                         :required="true"
                         :teleported="false"
@@ -57,10 +59,11 @@
             <div class="change-state__footer">
                 <span class="change-state__question">{{ $t("are you sure change state") }}</span>
                 <div class="change-state__actions">
-                    <KsButton @click="visible = false">
+                    <KsButton data-test="change-execution-status-cancel" @click="visible = false">
                         {{ $t('cancel') }}
                     </KsButton>
                     <KsButton
+                        data-test="change-execution-status-change-status"
                         type="primary"
                         @click="changeStatus()"
                         :disabled="!selectedStatus || selectedStatus === execution.state.current"

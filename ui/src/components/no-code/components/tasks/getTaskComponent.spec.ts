@@ -183,3 +183,28 @@ describe("getTaskComponent discriminated-union dispatch", () => {
         expect(component.ksTaskName).toBe("list")
     })
 })
+
+describe("getTaskComponent secret dispatch", () => {
+    it("dispatches a secret scalar to the masked secret control", () => {
+        const component = getTaskComponent({type: "string", $secret: true}, globalDefinitions, "password")
+        expect(component.ksTaskName).toBe("secret")
+    })
+
+    it("keeps the dict editor for a secret map", () => {
+        const property = {type: "object", additionalProperties: {type: "string"}, $secret: true}
+        const component = getTaskComponent(property, globalDefinitions, "headers")
+        expect(component.ksTaskName).toBe("dict")
+    })
+
+    it("masks a secret list as one field, since the array editor would show its items in clear text", () => {
+        const property = {type: "array", items: {type: "string"}, $secret: true}
+        const component = getTaskComponent(property, globalDefinitions, "tokens")
+        expect(component.ksTaskName).toBe("secret")
+    })
+
+    it("masks a secret object with declared properties as one field", () => {
+        const property = {type: "object", properties: {user: {type: "string"}}, $secret: true}
+        const component = getTaskComponent(property, globalDefinitions, "credentials")
+        expect(component.ksTaskName).toBe("secret")
+    })
+})

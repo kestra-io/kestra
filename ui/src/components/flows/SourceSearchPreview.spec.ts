@@ -37,6 +37,7 @@ vi.mock("@kestra-io/design-system", async (importOriginal) => {
         ...actual,
         KsEditor: {
             name: "KsEditor",
+            inheritAttrs: false,
             template: "<div class=\"ks-editor-mock\" data-test=\"ks-editor\"></div>",
             props: ["modelValue", "lang", "readOnly", "navbar", "options"],
             emits: ["editorMounted"],
@@ -71,6 +72,7 @@ import en from "../../translations/en.json"
 
 const RouterLinkProbe = {
     props: ["to"],
+    inheritAttrs: false,
     template: "<a data-test=\"router-link-probe\" :data-to=\"JSON.stringify(to)\"><slot /></a>",
 }
 

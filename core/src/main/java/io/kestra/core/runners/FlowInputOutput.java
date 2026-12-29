@@ -5,24 +5,24 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.nio.file.InvalidPathException;
 import java.nio.file.NoSuchFileException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
-import io.kestra.core.searchable.SearchableData;
-import io.kestra.core.searchable.SearchableDataRepositoryInterface;
-import io.kestra.core.searchable.SearchableDataUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.reactivestreams.Publisher;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.kestra.core.encryption.EncryptionConfig;
@@ -45,6 +45,9 @@ import io.kestra.core.models.property.PropertyContext;
 import io.kestra.core.models.property.URIFetcher;
 import io.kestra.core.models.tasks.common.EncryptedString;
 import io.kestra.core.models.validations.ManualConstraintViolation;
+import io.kestra.core.searchable.SearchableData;
+import io.kestra.core.searchable.SearchableDataRepositoryInterface;
+import io.kestra.core.searchable.SearchableDataUtils;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.services.LabelService;
 import io.kestra.core.storages.StorageContext;
@@ -136,8 +139,10 @@ public class FlowInputOutput {
         if (ListUtils.isEmpty(inputs))
             return Mono.just(Collections.emptyList());
 
-        return withRequestContext(readData(inputs, execution, data, false),
-            inputData -> resolveInputs(inputs, flow, execution, inputData, false, renderDescriptions, false));
+        return withRequestContext(
+            readData(inputs, execution, data, false),
+            inputData -> resolveInputs(inputs, flow, execution, inputData, false, renderDescriptions, false)
+        );
     }
 
     /**
@@ -358,11 +363,27 @@ public class FlowInputOutput {
         final FlowInterface flow,
         final Execution execution,
         final Map<String, ?> data) {
+        return readExecutionInputs(inputs, flow, execution, data, _ ->
+        {
+        });
+    }
+
+    /**
+     * @param beforeIndexing called with the typed inputs once they are all valid and before the searchable ones are
+     *        indexed, so a caller that rejects the execution by throwing leaves no orphan rows
+     */
+    public Map<String, Object> readExecutionInputs(
+        final List<Input<?>> inputs,
+        final FlowInterface flow,
+        final Execution execution,
+        final Map<String, ?> data,
+        final Consumer<Map<String, Object>> beforeIndexing) {
         List<SearchableData> searchableData = new ArrayList<>();
         Map<String, Object> resolved = this.resolveInputs(inputs, flow, execution, data, true, false, true)
             .stream()
             .filter(InputAndValue::enabled)
-            .peek(it -> {
+            .peek(it ->
+            {
                 //TODO check to return all exception at-once.
                 if (it.exceptions() != null && !it.exceptions().isEmpty()) {
                     throw InputOutputValidationException.merge(it.exceptions());
@@ -375,13 +396,16 @@ public class FlowInputOutput {
                     try {
                         searchableData.addAll(SearchableDataUtils.toSearchableData(runContext.logger(), execution, it.input(), it.value()));
                     } catch (Exception e) {
-                        runContext.logger().error("Failed to index the searchable input '{}' of the execution '{}', it will not be searchable: {}", it.input().getId(), execution.getId(), e.getMessage(), e);
+                        runContext.logger()
+                            .error("Failed to index the searchable input '{}' of the execution '{}', it will not be searchable: {}", it.input().getId(), execution.getId(), e.getMessage(), e);
                     }
                 }
 
                 return new AbstractMap.SimpleEntry<>(it.input().getId(), it.value());
             })
             .collect(HashMap::new, (m, v) -> m.put(v.getKey(), v.getValue()), HashMap::putAll);
+        Map<String, Object> typed = MapUtils.flattenToNestedMap(resolved);
+        beforeIndexing.accept(typed);
         // saved only once every input is valid, so a rejected execution leaves no orphan rows
         saveSearchableData(flow, execution, searchableData);
         if (resolved.size() < data.size()) {
@@ -397,7 +421,36 @@ public class FlowInputOutput {
                 }
             }
         }
-        return MapUtils.flattenToNestedMap(resolved);
+        return typed;
+    }
+
+    /**
+     * Resolves, in one pass and without indexing anything, the typed inputs a new execution would carry, defaults
+     * included, and what makes them invalid.
+     */
+    public TypedInputs resolveTypedInputs(
+        final List<Input<?>> inputs,
+        final FlowInterface flow,
+        final Execution execution,
+        final Map<String, ?> data) {
+        Resolution resolution = resolve(inputs, flow, execution, data, false, false, null);
+        Map<String, Object> values = new HashMap<>();
+        resolution.plain().stream()
+            .filter(InputAndValue::enabled)
+            .forEach(it -> values.put(it.input().getId(), it.value()));
+        List<String> errors = resolution.masked().stream()
+            .filter(it -> it.exceptions() != null)
+            .flatMap(it -> it.exceptions().stream())
+            .map(Throwable::getMessage)
+            .toList();
+        return new TypedInputs(MapUtils.flattenToNestedMap(values), errors);
+    }
+
+    /**
+     * @param values the typed inputs, secrets in plain text: never return them to a client
+     * @param errors why the given inputs are invalid, secrets masked
+     */
+    public record TypedInputs(Map<String, Object> values, List<String> errors) {
     }
 
     /**
@@ -424,6 +477,15 @@ public class FlowInputOutput {
         return resolveInputs(inputs, flow, execution, data, true, false, false);
     }
 
+    public List<InputAndValue> resolveInputsMasked(
+        final List<Input<?>> inputs,
+        final FlowInterface flow,
+        final Execution execution,
+        final Map<String, ?> data,
+        final VariableRenderer renderer) {
+        return resolveInputs(inputs, flow, execution, data, false, false, true, renderer);
+    }
+
     /** Resolves Pause resume form defaults and descriptions with secrets masked. */
     public List<InputAndValue> resolveResumeInputs(
         final List<Input<?>> inputs,
@@ -441,8 +503,41 @@ public class FlowInputOutput {
         final boolean decryptSecrets,
         final boolean renderDescriptions,
         final boolean forExecution) {
+        return resolveInputs(inputs, flow, execution, data, decryptSecrets, renderDescriptions, forExecution, null);
+    }
+
+    private List<InputAndValue> resolveInputs(
+        final List<Input<?>> inputs,
+        final FlowInterface flow,
+        final Execution execution,
+        final Map<String, ?> data,
+        final boolean decryptSecrets,
+        final boolean renderDescriptions,
+        final boolean forExecution,
+        final @Nullable VariableRenderer renderer) {
+        Resolution resolution = resolve(inputs, flow, execution, data, renderDescriptions, forExecution, renderer);
+        return decryptSecrets ? resolution.plain() : resolution.masked();
+    }
+
+    private record Resolution(List<InputAndValue> plain, @Nullable DefaultRunContext runContext) {
+        private List<InputAndValue> masked() {
+            if (runContext == null || !runContext.hasSecrets()) {
+                return plain;
+            }
+            return plain.stream().map(it -> maskSecrets(it, runContext::maskSecrets)).toList();
+        }
+    }
+
+    private Resolution resolve(
+        final List<Input<?>> inputs,
+        final FlowInterface flow,
+        final Execution execution,
+        final Map<String, ?> data,
+        final boolean renderDescriptions,
+        final boolean forExecution,
+        final @Nullable VariableRenderer renderer) {
         if (inputs == null) {
-            return Collections.emptyList();
+            return new Resolution(Collections.emptyList(), null);
         }
 
         // Inline reusable-inputs references, then flatten FORMs into dotted-id leaves so resolution runs on a flat
@@ -455,19 +550,18 @@ public class FlowInputOutput {
                 .collect(Collectors.toMap(it -> it.get().input().getId(), Function.identity(), (o1, o2) -> o1, LinkedHashMap::new))
         );
 
-        // Inputs are always rendered with the real secret values (e.g. `secret('X') | length` must be right), the
-        // secrets used are then masked in what is returned, as it is done for logs, unless they must be decrypted.
+        // Unless a renderer is given, inputs are rendered with the real secret values (e.g. `secret('X') | length` must be
+        // right), the secrets used are then masked in what is returned, as it is done for logs, unless they must be decrypted.
         final Map<String, Object> nullDefaults = nullDefaultInputs(flow);
-        final DefaultRunContext runContext = (DefaultRunContext) runContextFactory.get().of(flow, execution, vars -> vars.withInputs(MapUtils.flattenToNestedMap(nullDefaults)));
-        final InputRendering rendering = new InputRendering(runContext, nullDefaults);
+        final Function<RunVariables.Builder, RunVariables.Builder> withNullDefaults = vars -> vars.withInputs(MapUtils.flattenToNestedMap(nullDefaults));
+        final DefaultRunContext runContext = (DefaultRunContext) (renderer == null
+            ? runContextFactory.get().of(flow, execution, withNullDefaults)
+            : runContextFactory.get().of(flow, execution, withNullDefaults, false, renderer));
+        final InputRendering rendering = new InputRendering(runContext, nullDefaults, renderer != null);
 
         resolvableInputMap.values().forEach(input -> resolveInputValue(input, flow, execution, resolvableInputMap, rendering, renderDescriptions, forExecution));
 
-        List<InputAndValue> resolved = resolvableInputMap.values().stream().map(ResolvableInput::get).toList();
-        if (decryptSecrets || !runContext.hasSecrets()) {
-            return resolved;
-        }
-        return resolved.stream().map(it -> maskSecrets(it, runContext::maskSecrets)).toList();
+        return new Resolution(resolvableInputMap.values().stream().map(ResolvableInput::get).toList(), runContext);
     }
 
     /**
@@ -513,12 +607,53 @@ public class FlowInputOutput {
         return object;
     }
 
+    /** Whether a preview leaves this value unread: a local path for a FILE input, an ARRAY of FILE items or a TABLE FILE column. */
+    public static boolean hasUnreadLocalFile(final Input<?> input, @Nullable final Object raw) {
+        Object value = raw instanceof String json && (input instanceof TableInput || input instanceof ItemTypeInterface) ? jsonListOrSelf(json) : raw;
+        if (input instanceof TableInput table && value instanceof List<?> rows) {
+            return rows.stream().anyMatch(
+                row -> row instanceof Map<?, ?> cells
+                    && ListUtils.emptyOnNull(table.getColumns()).stream().anyMatch(column -> hasUnreadLocalFile(column, cells.get(column.getId())))
+            );
+        }
+        Type itemType = input instanceof ItemTypeInterface items ? items.getItemType() : null;
+        if (Type.FILE == itemType && value instanceof Collection<?> items) {
+            return items.stream().anyMatch(FlowInputOutput::isLocalPath);
+        }
+        return Type.FILE == input.getType() && isLocalPath(value);
+    }
+
+    private static boolean isLocalPath(@Nullable final Object value) {
+        return value instanceof String path && !URIFetcher.supports(path);
+    }
+
+    private static Object jsonListOrSelf(final String json) {
+        try {
+            return JacksonMapper.toList(json);
+        } catch (JsonProcessingException e) {
+            return json;
+        }
+    }
+
     /**
      * The run context shared by all the inputs of a resolution, and the inputs that have a default, set to
      * {@code null} until they are resolved: {@link RunVariables} would otherwise render all the defaults when
      * building the run context, which could fail on a Pebble expression.
      */
-    private record InputRendering(RunContext runContext, Map<String, Object> nullDefaults) {
+    private record InputRendering(RunContext runContext, Map<String, Object> nullDefaults, boolean preview) {
+        String renderErrorMessage(final Exception e) {
+            if (!preview) {
+                return e.getMessage();
+            }
+            StringJoiner messages = new StringJoiner(" ");
+            for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+                if (cause.getMessage() != null) {
+                    messages.add(cause.getMessage());
+                }
+            }
+            return messages.toString();
+        }
+
         Map<String, Object> variablesFor(final Map<String, InputAndValue> dependencies) {
             Map<String, Object> flatInputs = new HashMap<>(nullDefaults);
             dependencies.forEach((id, dependency) -> flatInputs.put(id, dependency.value()));
@@ -530,7 +665,7 @@ public class FlowInputOutput {
         // FORM inputs are expanded to dotted leaves first, and defaults are injected into the flat map
         // before nesting so they end up under the form key (e.g. inputs.environment.region).
         Map<String, Object> nullDefaults = new HashMap<>();
-        for (Input<?> input : flow == null ? List.<Input<?>>of() : flow.resolvableInputs(reusableInputsExpander)) {
+        for (Input<?> input : flow == null ? List.<Input<?>> of() : flow.resolvableInputs(reusableInputsExpander)) {
             if (input.getDefaults() != null) {
                 nullDefaults.put(input.getId(), null);
             }
@@ -601,7 +736,7 @@ public class FlowInputOutput {
                     });
                 }
             } catch (Exception e) {
-                resolvable.resolveWithError(InputOutputValidationException.ofRenderError(e.getMessage(), input));
+                resolvable.resolveWithError(InputOutputValidationException.ofRenderError(rendering.renderErrorMessage(e), input));
                 return resolvable.get();
             }
             if (renderDescriptions && input.getDescription() != null && PebbleUtil.containsOpeningBlockDelimiter(input.getDescription())) {
@@ -615,7 +750,7 @@ public class FlowInputOutput {
                 try {
                     input = table.withMatchingDefaults(resolveDefaultValue(table, runContext, variables) instanceof List<?> rows ? rows : List.of());
                 } catch (Exception e) {
-                    resolvable.resolveWithError(InputOutputValidationException.ofRenderError(e.getMessage(), input));
+                    resolvable.resolveWithError(InputOutputValidationException.ofRenderError(rendering.renderErrorMessage(e), input));
                     return resolvable.get();
                 }
             }
@@ -623,10 +758,12 @@ public class FlowInputOutput {
 
             // Reject a file upload bound to an input that doesn't accept one.
             if (resolvable.isFromFileUpload() && !acceptsFileUpload(input.getType())) {
-                resolvable.resolveWithError(InputOutputValidationException.of(
-                    "A file upload is only accepted by an input of type FILE, but this input is of type %s.".formatted(input.getType()),
-                    input
-                ));
+                resolvable.resolveWithError(
+                    InputOutputValidationException.of(
+                        "A file upload is only accepted by an input of type FILE, but this input is of type %s.".formatted(input.getType()),
+                        input
+                    )
+                );
                 return resolvable.get();
             }
 
@@ -646,10 +783,15 @@ public class FlowInputOutput {
                         value = table.matchingRows(rows);
                     }
                 } catch (Exception e) {
-                    resolvable.resolveWithError(InputOutputValidationException.ofRenderError(e.getMessage(), input));
+                    resolvable.resolveWithError(InputOutputValidationException.ofRenderError(rendering.renderErrorMessage(e), input));
                     return resolvable.get();
                 }
                 resolvable.isDefault(true);
+            }
+
+            if (rendering.preview() && hasUnreadLocalFile(input, value)) {
+                resolvable.resolveWithValue(value);
+                return resolvable.get();
             }
 
             // validate and parse input value
@@ -780,10 +922,9 @@ public class FlowInputOutput {
                 Object current = in == null ? null : in.get(output.getId());
                 try {
                     if (current == null) {
-                        if ( Boolean.FALSE.equals(output.getRequired())) {
+                        if (Boolean.FALSE.equals(output.getRequired())) {
                             return Optional.of(new AbstractMap.SimpleEntry<>(output.getId(), null));
-                        }
-                        else {
+                        } else {
                             throw InputOutputValidationException.of("Output '" + output.getId() + "' is required", output);
                         }
                     }
@@ -837,8 +978,10 @@ public class FlowInputOutput {
                     yield b;
                 }
 
-                if (!(current instanceof String s &&
-                    (s.equalsIgnoreCase("true") || s.equalsIgnoreCase("false")))) {
+                if (
+                    !(current instanceof String s &&
+                        (s.equalsIgnoreCase("true") || s.equalsIgnoreCase("false")))
+                ) {
                     throw new IllegalArgumentException("Unable to parse `" + current + "` as a boolean");
                 }
 
@@ -885,6 +1028,15 @@ public class FlowInputOutput {
                             );
                         } catch (NoSuchFileException e) {
                             throw new IllegalArgumentException("The file '" + requestedFile + "' does not exist.", e);
+                        } catch (InvalidPathException e) {
+                            throw new IllegalArgumentException("The file '%s' does not have a valid path.".formatted(requestedFile), e);
+                        } catch (SecurityException e) {
+                            // The original message holds the absolute path, which discloses the working directory of the server when the given path is relative.
+                            throw new IllegalArgumentException(
+                                "The file '%s' is not authorized. Its path must be allowed inside the Kestra configuration using the `%s` property."
+                                    .formatted(requestedFile, LocalPath.ALLOWED_PATHS_CONFIG),
+                                e
+                            );
                         }
                     }
                 }

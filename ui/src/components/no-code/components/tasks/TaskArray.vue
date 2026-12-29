@@ -22,6 +22,7 @@
                 />
                 <div class="task-array-drill-actions">
                     <KsIconButton
+                        data-test="task-array-move-item-up"
                         v-if="items.length > 1"
                         :disabled="index === 0"
                         :tooltip="$t('block_editor.move_up')"
@@ -30,6 +31,7 @@
                         <ChevronUp />
                     </KsIconButton>
                     <KsIconButton
+                        data-test="task-array-block-editor-move-down"
                         v-if="items.length > 1"
                         :disabled="index === items.length - 1"
                         :tooltip="$t('block_editor.move_down')"
@@ -38,6 +40,7 @@
                         <ChevronDown />
                     </KsIconButton>
                     <KsIconButton
+                        data-test="task-array-remove-item"
                         :tooltip="$t('block_editor.delete')"
                         @click.stop="removeItem(index)"
                     >
@@ -57,6 +60,7 @@
                     <span class="task-array-item-index">{{ index + 1 }}</span>
                     <div class="task-array-item-actions">
                         <KsIconButton
+                            data-test="task-array-block-editor-move-up"
                             v-if="items.length > 1"
                             placement="bottom"
                             :disabled="index === 0"
@@ -66,6 +70,7 @@
                             <ChevronUp />
                         </KsIconButton>
                         <KsIconButton
+                            data-test="task-array-chevron-down"
                             v-if="items.length > 1"
                             placement="bottom"
                             :disabled="index === items.length - 1"
@@ -75,6 +80,7 @@
                             <ChevronDown />
                         </KsIconButton>
                         <KsIconButton
+                            data-test="task-array-block-editor-delete"
                             placement="bottom"
                             :tooltip="$t('block_editor.delete')"
                             @click.stop="removeItem(index)"
@@ -108,6 +114,7 @@
             >
                 <KsCol :span="2" class="custom-col reorder" v-if="items.length > 1">
                     <KsIconButton
+                        data-test="task-array-chevron-up"
                         :disabled="index === 0"
                         :tooltip="$t('block_editor.move_up')"
                         @click.prevent.stop="moveItem(index, 'up')"
@@ -115,6 +122,7 @@
                         <ChevronUp />
                     </KsIconButton>
                     <KsIconButton
+                        data-test="task-array-move-item-down"
                         :disabled="index === items.length - 1"
                         :tooltip="$t('block_editor.move_down')"
                         @click.prevent.stop="moveItem(index, 'down')"
@@ -139,6 +147,7 @@
                 </KsCol>
                 <KsCol :span="2" class="delete">
                     <KsIconButton
+                        data-test="task-array-delete"
                         :tooltip="$t('block_editor.delete')"
                         @click.stop="removeItem(index)"
                     >
@@ -235,6 +244,9 @@
         ].includes(componentType.value.ksTaskName)
     })
 
+    // TaskObject hides required markers on an undefined model, so a blank object item starts as {}.
+    const emptyObjectItem = computed(() => props.schema.items?.$ref || (props.schema.items?.type === "object" && props.schema.items.properties) ? {} : undefined)
+
     const items = ref<unknown[]>([])
     const localEdit = ref(false)
 
@@ -245,7 +257,7 @@
         }
         items.value = (value === undefined && !props.required) || value === null
             ? []
-            : !Array.isArray(value) ? [value] : [...value]
+            : value === undefined ? [emptyObjectItem.value] : !Array.isArray(value) ? [value] : [...value]
     }, {immediate: true, deep: true})
 
     function emitItems(value: unknown[] | undefined) {
@@ -262,7 +274,7 @@
         if (props.schema.items?.type === "string") {
             return ""
         }
-        return props.schema.items?.default ?? undefined
+        return props.schema.items?.default ?? emptyObjectItem.value
     })
 
     const addItem = () => {

@@ -9,6 +9,7 @@
         </div>
 
         <KsSwitch
+            data-test="column-toggle-row-checked-switch"
             :modelValue="checked"
             :aria-label="column.label"
             @click.stop

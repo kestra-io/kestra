@@ -8,6 +8,7 @@
         </template>
         <template v-if="showSelectAll || $slots.header" #header>
             <button
+                data-test="ks-select-toggle-select-all"
                 v-if="showSelectAll"
                 type="button"
                 class="kel-select-all-btn"

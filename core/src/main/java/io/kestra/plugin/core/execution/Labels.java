@@ -19,6 +19,7 @@ import io.kestra.core.models.tasks.ExecutionUpdatableTask;
 import io.kestra.core.models.tasks.Task;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.serializers.JacksonMapper;
+import io.kestra.core.services.LabelService;
 import io.kestra.core.utils.ListUtils;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -141,10 +142,7 @@ public class Labels extends Task implements ExecutionUpdatableTask {
             .filter(entry -> Label.isSystem(entry.getKey()))
             .findFirst();
         if (systemLabel.isPresent()) {
-            throw new IllegalArgumentException(
-                "System labels can only be set by Kestra itself, offending label: " +
-                    systemLabel.get().getKey() + "=" + systemLabel.get().getValue()
-            );
+            throw new IllegalArgumentException(LabelService.systemLabelRefusal(systemLabel.get().getKey(), systemLabel.get().getValue()));
         }
 
         // check for empty label values

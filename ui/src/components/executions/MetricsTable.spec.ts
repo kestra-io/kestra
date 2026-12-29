@@ -174,7 +174,7 @@ describe("MetricsTable", () => {
                 stubs: {
                     ...global.stubs,
                     KsTableColumn: defineComponent((_, {slots}) => () => h("div", slots.default?.({row}))),
-                    KsIconButton: defineComponent(() => () => h("button", {"data-test": "open-chart"})),
+                    KsIconButton: defineComponent((_, {attrs}) => () => h("button", {...attrs, "data-test": "open-chart"}), {inheritAttrs: false}),
                     KsDrawer: defineComponent((_, {slots}) => () => h("div", slots.default?.())),
                     KsBar: defineComponent({
                         name: "KsBar",

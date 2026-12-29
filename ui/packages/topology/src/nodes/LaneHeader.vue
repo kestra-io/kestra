@@ -1,7 +1,7 @@
 <template>
     <div
         class="lane-header"
-        :class="{'lane-header--card': layout === 'card', 'lane-header--pill': isPill}"
+        :class="{'lane-header--card': layout === 'card'}"
         :style="headerStyle"
         :tabindex="loopLane ? 0 : undefined"
         :aria-keyshortcuts="loopLane ? '[ ]' : undefined"
@@ -92,7 +92,6 @@
     import {
         DIFF_INJECTION_KEY,
         EXECUTION_INJECTION_KEY,
-        LOD_INJECTION_KEY,
         LOOP_LANES_INJECTION_KEY,
         SUBFLOWS_EXECUTIONS_INJECTION_KEY,
         VALIDATION_ISSUES_INJECTION_KEY,
@@ -100,7 +99,7 @@
 
     export interface LaneTaskNode {
         uid: string;
-        task: {type: string} & Record<string, unknown>;
+        task: {id?: string; type: string} & Record<string, unknown>;
     }
 
     defineOptions({name: "LaneHeader"})
@@ -184,10 +183,7 @@
         computeAggregateState(props.childTaskIds ?? [], taskRunList.value),
     )
 
-    const lod = inject(LOD_INJECTION_KEY, computed(() => "default"))
     const loopLanes = inject(LOOP_LANES_INJECTION_KEY, undefined)
-
-    const isPill = computed(() => lod.value === "pill")
 
     const loopLane = computed(() =>
         isLoopTaskType(props.taskNode?.task.type) ? loopLanes?.value[laneUid.value] : undefined,
@@ -207,7 +203,7 @@
         return summary ? loopChipFromIterations(summary) : undefined
     })
 
-    const showScope = computed(() => Boolean(loopLane.value) && !isPill.value && !notRun.value)
+    const showScope = computed(() => Boolean(loopLane.value) && !notRun.value)
 
     const notRun = computed(() => loopLane.value?.status === "not-started")
 
@@ -473,14 +469,5 @@
         .lane-loop-scope {
             display: none;
         }
-    }
-
-    .lane-header--pill .lane-outcome-full,
-    .lane-header--pill .lane-outcome-mid {
-        display: none;
-    }
-
-    .lane-header--pill .lane-outcome-min {
-        display: inline;
     }
 </style>

@@ -43,6 +43,7 @@
                             :content="missingPluginsMessage"
                         >
                             <KsButton
+                                data-test="blueprint-card-use"
                                 size="default"
                                 :disabled="hasMissingPlugins"
                                 @click.prevent.stop="emit('use')"

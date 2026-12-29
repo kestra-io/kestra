@@ -4,7 +4,7 @@ import {setActivePinia} from "pinia"
 import {flushPromises} from "@vue/test-utils"
 
 import {i18nShallowMount} from "../../../tests/unit/i18nMount"
-import {routedPinia} from "../../../tests/unit/memoryRouter"
+import {memoryRouter, routedPinia} from "../../../tests/unit/memoryRouter"
 import {useExecutionsStore} from "../../stores/executions"
 import Executions from "./Executions.vue"
 
@@ -69,6 +69,7 @@ const KsDataTable = defineComponent({
 const KsDialog = defineComponent({
     name: "KsDialog",
     props: ["modelValue"],
+    inheritAttrs: false,
     template: "<div v-if=\"modelValue\" data-test=\"dialog\"><slot name=\"header\" /><slot /><slot name=\"footer\" /></div>",
 })
 
@@ -83,11 +84,11 @@ const KsTooltip = defineComponent({
     template: "<div><slot /></div>",
 })
 
-function mountExecutions() {
+function mountExecutions(router = memoryRouter()) {
     return i18nShallowMount(Executions, {
         props: {topbar: false, filter: false, visibleCharts: false},
         global: {
-            plugins: [routedPinia()],
+            plugins: [routedPinia(), router],
             stubs: {
                 KsDataTable,
                 KsDialog,
@@ -217,6 +218,35 @@ describe("Executions query-mode bulk actions", () => {
         expect(toastSuccess).not.toHaveBeenCalled()
         expect(tableControls.toggleAllUnselected).not.toHaveBeenCalled()
         expect(tableControls.reload).not.toHaveBeenCalled()
+    })
+
+    it("opens the executions of the operation from the success toast", async () => {
+        const router = memoryRouter()
+        const push = vi.spyOn(router, "push").mockResolvedValue(undefined)
+        const wrapper = mountExecutions(router)
+        vi.spyOn(useExecutionsStore(), "queryKill").mockResolvedValue({operationId: "op-1", totalItems: 3})
+
+        await wrapper.findAll("button").find((button) => button.text().trim() === "kill")!.trigger("click")
+        await flushPromises()
+
+        const {action} = toastSuccess.mock.lastCall![2]
+        action.onClick()
+        expect(push).toHaveBeenCalledWith({
+            name: "executions/list",
+            params: {},
+            query: {"filters[operationId][EQUALS]": "op-1"},
+        })
+    })
+
+    it("offers no link after a delete, since the executions are gone", async () => {
+        const wrapper = mountExecutions()
+        vi.spyOn(useExecutionsStore(), "queryDeleteExecution").mockResolvedValue({operationId: "op-1", totalItems: 3})
+
+        await wrapper.findAll("button").find((button) => button.text().trim() === "delete")!.trigger("click")
+        await flushPromises()
+
+        expect(toastSuccess).toHaveBeenCalledOnce()
+        expect(toastSuccess.mock.lastCall![2]).toBeUndefined()
     })
 
     it("reloads the table after a successful query-mode changeStatus", async () => {

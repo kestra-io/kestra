@@ -9,6 +9,7 @@ import org.slf4j.event.Level;
 import io.kestra.core.async.AsyncOperationProcessedEvent;
 import io.kestra.core.async.AsyncOperationService;
 import io.kestra.core.events.Actor;
+import io.kestra.core.exceptions.ConflictException;
 import io.kestra.core.exceptions.FlowNotFoundException;
 import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.executor.command.*;
@@ -26,6 +27,8 @@ import io.kestra.core.runners.ExecutionEvent;
 import io.kestra.core.runners.ExecutionEventType;
 import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.runners.ProcessedFlow;
+import io.kestra.core.scheduler.events.TriggerExecutionDeleted;
+import io.kestra.core.scheduler.queue.TriggerEventQueue;
 import io.kestra.core.services.ExecutionOutputService;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.FlowService;
@@ -39,6 +42,7 @@ import io.kestra.executor.ExecutorContext;
 import io.kestra.executor.ExecutorMessageHandler;
 import io.kestra.executor.KillSwitchActionService;
 
+import io.micronaut.core.annotation.Nullable;
 import io.micronaut.core.propagation.PropagatedContext;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -58,6 +62,7 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
     private final ExecutionEventMessageHandler executionEventMessageHandler;
     private final KillSwitchService killSwitchService;
     private final KillSwitchActionService killSwitchActionService;
+    private final TriggerEventQueue triggerEventQueue;
 
     @Inject
     public ExecutionCommandMessageHandler(
@@ -71,7 +76,8 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
         AsyncOperationService asyncOperationService,
         ExecutionEventMessageHandler executionEventMessageHandler,
         KillSwitchService killSwitchService,
-        KillSwitchActionService killSwitchActionService) {
+        KillSwitchActionService killSwitchActionService,
+        TriggerEventQueue triggerEventQueue) {
         this.executionService = executionService;
         this.executionStateStore = executionStateStore;
         this.executionDelayStateStore = executionDelayStateStore;
@@ -83,6 +89,7 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
         this.executionEventMessageHandler = executionEventMessageHandler;
         this.killSwitchService = killSwitchService;
         this.killSwitchActionService = killSwitchActionService;
+        this.triggerEventQueue = triggerEventQueue;
     }
 
     @Override
@@ -114,6 +121,8 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                 var executorContext = new ExecutorContext(execution, flow);
                 var newExecution = switch (message) {
                     case Restart restartCommand -> {
+                        ensureFlowIsLive(execution);
+                        ensureFlowIsEnabled(execution, restartCommand.revision());
                         // an existing execution cannot be created as failed, so any failing check refuses the restart
                         List<Check> failed = failedChecks(flow, execution);
                         if (!Check.Behavior.CREATE_EXECUTION.equals(Check.resolveBehavior(failed))) {
@@ -132,8 +141,13 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                     case RestartWorkingDirectory restartWorkingDirectoryCommand ->
                         executionService.restartWorkingDirectory(execution, flow, restartWorkingDirectoryCommand.workingDirectoryTaskRunId(), restartWorkingDirectoryCommand.lostTaskRunId())
                             .orElse(null);
-                    case ChangeTaskRunState changeTaskRunStateCommand ->
-                        executionService.changeTaskRunState(execution, flow, changeTaskRunStateCommand.taskRunId(), changeTaskRunStateCommand.state());
+                    case ResubmitTaskRun resubmitCommand ->
+                        executionService.resubmitTaskRun(execution, flow, resubmitCommand.taskRunId());
+                    case ChangeTaskRunState changeTaskRunStateCommand -> {
+                        ensureFlowIsLive(execution);
+                        ensureFlowIsEnabled(execution, null);
+                        yield executionService.changeTaskRunState(execution, flow, changeTaskRunStateCommand.taskRunId(), changeTaskRunStateCommand.state());
+                    }
                     case UpdateLabels updateLabels ->
                         executionService.updateLabels(execution, updateLabels.labels());
                     case UpdateStatus updateStatusCommand ->
@@ -162,6 +176,19 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                 asyncOperationService.emitProcessedIfAsync(message, message.tenantId(), message.executionId(), outcome, error);
             }
         });
+    }
+
+    // the revision of an execution still resolves once its flow was deleted
+    private void ensureFlowIsLive(Execution execution) {
+        if (!flowService.isLive(execution.getTenantId(), execution.getNamespace(), execution.getFlowId())) {
+            throw new FlowNotFoundException(execution.getNamespace(), execution.getFlowId());
+        }
+    }
+
+    private void ensureFlowIsEnabled(Execution execution, @Nullable Integer revision) {
+        if (flowService.isDisabled(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.ofNullable(revision))) {
+            throw new ConflictException("Flow '%s.%s' is disabled.".formatted(execution.getNamespace(), execution.getFlowId()));
+        }
     }
 
     private List<Check> failedChecks(Flow flow, Execution execution) {
@@ -222,12 +249,29 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                 "Unable to process Create command for execution {}: ignoring command with eventId {}",
                 command.executionId(), command.eventId(), e
             );
+            releaseTriggerLockIfNeverCreated(command);
             outcome = AsyncOperationProcessedEvent.Outcome.FAILED;
             error = e.getMessage();
             return Optional.empty();
         } finally {
             asyncOperationService.emitProcessedIfAsync(command, command.tenantId(), command.executionId(), outcome, error);
         }
+    }
+
+    /**
+     * A redelivered command may fail after an earlier delivery created the execution, whose termination then releases the lock.
+     */
+    private void releaseTriggerLockIfNeverCreated(Create command) {
+        TriggerExecutionDeleted.of(command).ifPresent(event ->
+        {
+            try {
+                if (executionStateStore.findByIdWithoutAcl(command.executionId()) == null) {
+                    triggerEventQueue.send(event);
+                }
+            } catch (RuntimeException e) {
+                Logs.logTrigger(event.id(), Level.ERROR, "Unable to release the lock held by execution '{}', which was never created", command.executionId(), e);
+            }
+        });
     }
 
     private Optional<ExecutorContext> handleReplay(Replay command) {
@@ -240,7 +284,8 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
             }
 
             // Apply inputs override if the controller merged new inputs before emitting the command
-            final var sourceExecution = command.inputs() != null ? raw.withInputs(command.inputs()) : raw;
+            final var withInputs = command.inputs() != null ? raw.withInputs(command.inputs()) : raw;
+            final var sourceExecution = command.kind() != null ? withInputs.toBuilder().kind(command.kind()).build() : withInputs;
 
             FlowWithSource flow;
             if (command.revision() != null) {
@@ -269,7 +314,8 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                     command.revision(),
                     Optional.ofNullable(command.breakpoints()),
                     true,
-                    command.executionId()
+                    command.executionId(),
+                    MapUtils.emptyOnNull(command.outputOverrides())
                 );
             }
 

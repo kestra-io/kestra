@@ -1,0 +1,12 @@
+id: restart-pause-expired
+namespace: io.kestra.tests
+
+tasks:
+  - id: pause
+    type: io.kestra.plugin.core.flow.Pause
+    pauseDuration: PT1S
+    behavior: FAIL
+    onPause:
+      id: on_pause
+      type: io.kestra.plugin.core.log.Log
+      message: "paused"

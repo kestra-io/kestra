@@ -104,6 +104,11 @@ public abstract class AbstractJdbcDeserializationIssuesTest {
             }
 
             @Override
+            public Optional<FlowInterface> findByIdFromTask(String tenantId, String namespace, String id, Optional<Integer> revision, String fromTenant, String fromNamespace, String fromId) {
+                return Optional.empty();
+            }
+
+            @Override
             public Optional<Integer> findLatestRevision(String tenantId, String namespace, String id) {
                 return Optional.empty();
             }

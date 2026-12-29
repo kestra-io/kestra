@@ -199,7 +199,7 @@ export function useTourActions() {
         await router.push({
             name: "executions/list",
             params: {tenant: tenant()},
-            query: {namespace: TOUR_NAMESPACE, scope: "USER"},
+            query: {"filters[namespace][IN]": TOUR_NAMESPACE},
         })
     }
 

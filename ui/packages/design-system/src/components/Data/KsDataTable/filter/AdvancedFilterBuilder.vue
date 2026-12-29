@@ -1,8 +1,9 @@
 <template>
     <Teleport to="body">
         <Transition name="adv-fade" appear>
-            <div v-if="open" class="adv-overlay" @click="open = false">
+            <div data-test="advanced-filter-builder-filter-advanced-filter" v-if="open" class="adv-overlay" @click="open = false">
                 <div
+                    data-test="advanced-filter-builder-adv-builder"
                     class="adv-builder"
                     role="dialog"
                     aria-modal="true"
@@ -12,7 +13,7 @@
                 >
                     <div class="adv-header">
                         <span class="adv-title">{{ $t("filter.advanced_filter") }}</span>
-                        <KsButton link :icon="Close" class="adv-header-close" :aria-label="$t('filter.cancel')" @click="open = false" />
+                        <KsButton data-test="advanced-filter-builder-filter-cancel" link :icon="Close" class="adv-header-close" :aria-label="$t('filter.cancel')" @click="open = false" />
                     </div>
 
                     <div class="adv-body">
@@ -42,12 +43,14 @@
                             ><DotsGrid :size="18" /></span>
 
                             <button
+                                data-test="advanced-filter-builder-filter-where"
                                 v-if="row.lead"
                                 class="adv-conj lead"
                                 type="button"
                                 disabled
                             >{{ $t("filter.where") }}</button>
                             <button
+                                data-test="advanced-filter-builder-toggle-top-logical"
                                 v-else-if="row.isFirstOfGroup"
                                 class="adv-conj toggle"
                                 type="button"
@@ -67,15 +70,15 @@
                     </div>
 
                     <div class="adv-footer">
-                        <KsButton link class="adv-add" :icon="Plus" :disabled="ctx.readOnly.value" @click="addCondition">
+                        <KsButton data-test="advanced-filter-builder-add-condition" link class="adv-add" :icon="Plus" :disabled="ctx.readOnly.value" @click="addCondition">
                             {{ $t("filter.add_condition") }}
                             <span v-if="rows.length" class="adv-add-op">{{ $t("filter.and") }}</span>
                         </KsButton>
-                        <KsButton link class="adv-add" :icon="Plus" :disabled="ctx.readOnly.value" @click="addConditionGroup">
+                        <KsButton data-test="advanced-filter-builder-add-condition-group" link class="adv-add" :icon="Plus" :disabled="ctx.readOnly.value" @click="addConditionGroup">
                             {{ $t("filter.add_condition_group") }}
                             <span v-if="rows.length" class="adv-add-op">{{ ctx.topLogical.value === "OR" ? $t("filter.or") : $t("filter.and") }}</span>
                         </KsButton>
-                        <button class="adv-clear" type="button" :disabled="ctx.readOnly.value" @click="ctx.clearFilters">
+                        <button data-test="advanced-filter-builder-clear-filters" class="adv-clear" type="button" :disabled="!ctx.canClear.value || ctx.readOnly.value" @click="ctx.clearFilters">
                             {{ $t("filter.reset") }}
                         </button>
                     </div>
@@ -407,8 +410,13 @@
     color: var(--ks-text-dim);
     cursor: pointer;
 
-    &:hover {
+    &:hover:not(:disabled) {
         color: var(--ks-status-error);
+    }
+
+    &:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
     }
 }
 </style>

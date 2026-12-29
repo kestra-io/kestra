@@ -7,6 +7,7 @@
 
         <div v-if="local.timeRangeMode === 'predefined'" class="section">
             <KsSelect
+                data-test="filter-select-local-select"
                 v-model="local.value"
                 :placeholder="placeholder ?? $t('filter.select_option')"
                 :showArrow="false"
@@ -42,6 +43,7 @@
             <div class="date-field">
                 <label class="form-label">{{ $t("filter.start_date") }}</label>
                 <KsDatePicker
+                    data-test="filter-select-start-date-value-date"
                     v-model="local.startDateValue"
                     type="datetime"
                     :disabledDate="isAfterEndDate"
@@ -51,6 +53,7 @@
             <div class="date-field">
                 <label class="form-label">{{ $t("filter.end_date") }}</label>
                 <KsDatePicker
+                    data-test="filter-select-end-date-value-date"
                     v-model="local.endDateValue"
                     type="datetime"
                     :defaultTime="endDateDefaultTime"
@@ -64,6 +67,7 @@
             <label class="form-label">{{ $t("filter.timeRange.applyTo") }}</label>
             <div class="date-filter-options">
                 <button
+                    data-test="filter-select-date-filter-mode"
                     v-for="opt in filterKey.dateFilterOptions"
                     :key="opt.value"
                     class="date-filter-option"

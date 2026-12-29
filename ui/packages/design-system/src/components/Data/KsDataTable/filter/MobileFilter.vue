@@ -7,6 +7,7 @@
                 :class="{'read-only': filter.readOnly?.value}"
             >
                 <KsSearch
+                    data-test="filter-search"
                     v-model="localSearchQuery"
                     @update:modelValue="(v) => debouncedUpdateSearch(v ?? '')"
                     :placeholder="filter.configuration?.value?.searchPlaceholder"
@@ -15,6 +16,7 @@
             </div>
 
             <KsButton
+                data-test="mobile-filter-mobile-filters"
                 v-if="filter.hasFilterKeys?.value"
                 :icon="Tune"
                 size="default"
@@ -31,7 +33,7 @@
         </div>
 
         <Transition name="mobile-sheet-fade">
-            <div v-if="open" class="mobile-scrim" @click="open = false" />
+            <div data-test="mobile-filter-mobile-scrim" v-if="open" class="mobile-scrim" @click="open = false" />
         </Transition>
 
         <Transition name="mobile-sheet-slide">
@@ -43,6 +45,7 @@
                 :aria-label="$t('filter.mobile_filters')"
             >
                 <button
+                    data-test="mobile-filter-section-expanded"
                     type="button"
                     class="sheet-section-header"
                     @click="sectionExpanded = !sectionExpanded"
@@ -57,6 +60,7 @@
 
                 <div v-show="sectionExpanded" class="sheet-section-body">
                     <KsSegmented
+                        data-test="mobile-filter-tab-segmented"
                         v-model="tab"
                         :options="tabOptions"
                         block
@@ -71,6 +75,7 @@
                             :class="{'field-row--open': expandedKey === key.key}"
                         >
                             <button
+                                data-test="mobile-filter-toggle-field"
                                 type="button"
                                 class="field-row-header"
                                 :disabled="filter.readOnly?.value"
@@ -113,6 +118,7 @@
 
                 <div class="sheet-footer">
                     <KsButton
+                        data-test="mobile-filter-clear-filters"
                         link
                         class="sheet-clear"
                         :disabled="!canReset || filter.readOnly?.value"
@@ -134,7 +140,7 @@
                             {{ $t("filter.save") }}
                         </SaveFilters>
 
-                        <KsButton type="primary" size="default" class="sheet-apply" @click="open = false">
+                        <KsButton data-test="mobile-filter-apply" type="primary" size="default" class="sheet-apply" @click="open = false">
                             {{ $t("filter.apply") }}
                         </KsButton>
                     </div>
@@ -154,7 +160,7 @@
     import SaveFilters from "./segments/SaveFilters.vue"
     import {buildNewFilter} from "./utils/filterChipFactory"
     import {ChevronDown, FilterOutline, Tune} from "./utils/icons"
-    import {type AppliedFilter, type FilterKeyConfig, type SavedFilter} from "./utils/filterTypes"
+    import {type AppliedFilter, type FilterKeyConfig, type SavedFilter, isPickableKey} from "./utils/filterTypes"
     import {FILTER_CONTEXT_INJECTION_KEY} from "./utils/filterInjectionKeys"
 
     const {t} = useI18n({useScope: "global"})
@@ -176,7 +182,8 @@
     ])
 
     const filterableKeys = computed<FilterKeyConfig[]>(
-        () => filter.configuration?.value?.keys ?? [],
+        () => (filter.configuration?.value?.keys ?? [])
+            .filter((key) => isPickableKey(key, appliedFor(key)?.key)),
     )
 
     const hasValue = (value: AppliedFilter["value"]): boolean => {
@@ -199,11 +206,7 @@
         () => (filter.appliedFilters?.value ?? []).filter((f) => hasValue(f.value)).length,
     )
 
-    const canReset = computed(
-        () => !!filter.hasAppliedFilters?.value
-            || !!filter.hasDismissedDefaultVisibleKeys?.value
-            || !!filter.searchQuery?.value,
-    )
+    const canReset = computed(() => !!filter.canClear?.value)
 
     const collapseField = () => {
         expandedKey.value = null

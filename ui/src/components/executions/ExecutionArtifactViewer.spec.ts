@@ -70,13 +70,6 @@ describe("ExecutionArtifactViewer", () => {
         expect(mountViewer().find("[data-test='remote']").exists()).toBe(true)
     })
 
-    it("shouldShowAnErrorWhenTheRemoteComponentFailedToLoad", () => {
-        const wrapper = mountViewer({resolved: false, failed: true})
-
-        expect(wrapper.find("[data-test='execution-artifact-error']").exists()).toBe(true)
-        expect(wrapper.find("[data-test='remote']").exists()).toBe(false)
-    })
-
     it("shouldShowASkeletonWhileTheRemoteComponentLoads", () => {
         expect(mountViewer({resolved: false}).find("[data-test='execution-artifact-loading']").exists()).toBe(true)
     })

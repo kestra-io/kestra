@@ -130,6 +130,16 @@ describe("KsExecutionStatus", () => {
         expect(wrapper.find(".ks-execution-status__icon").exists()).toBe(false)
     })
 
+    test("keeps only the icon visible and names the badge for assistive technology when iconOnly", () => {
+        const wrapper = mount(KsExecutionStatus, {
+            props: {status: "FAILED", iconOnly: true},
+            global: globalConfig,
+        })
+        const badge = wrapper.find(".ks-execution-status--icon-only")
+        expect(badge.attributes("aria-label")).toBe("Failed")
+        expect(badge.find(".ks-execution-status__icon").exists()).toBe(true)
+    })
+
     test("keeps the state label on a dot when a caller passes an undefined aria-label", () => {
         const wrapper = mount(KsExecutionStatus, {
             props: {status: "FAILED", dot: true},

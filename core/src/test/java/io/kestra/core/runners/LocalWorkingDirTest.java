@@ -10,11 +10,13 @@ import java.util.List;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import io.kestra.core.models.tasks.FileExistComportment;
 import io.kestra.core.utils.IdUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 
 class LocalWorkingDirTest {
@@ -24,6 +26,19 @@ class LocalWorkingDirTest {
         String workingDirId = IdUtils.create();
         LocalWorkingDir workingDirectory = new LocalWorkingDir(Path.of("/tmp"), workingDirId);
         assertTrue(workingDirectory.path().endsWith(workingDirId));
+    }
+
+    @Test
+    void shouldRejectPathWhenSymbolicLinkLeadsOutsideWorkingDir(@TempDir Path tempDir) throws IOException {
+        LocalWorkingDir workingDirectory = new LocalWorkingDir(tempDir, IdUtils.create());
+        Path outside = Files.createDirectories(tempDir.resolve("outside"));
+        Files.createSymbolicLink(workingDirectory.path().resolve("link"), outside);
+        Files.createDirectories(workingDirectory.path().resolve("dir"));
+        Files.createSymbolicLink(workingDirectory.path().resolve("inner"), workingDirectory.path().resolve("dir"));
+
+        assertThatThrownBy(() -> workingDirectory.resolve(Path.of("link/file.txt"))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> workingDirectory.resolve(Path.of("link"))).isInstanceOf(IllegalArgumentException.class);
+        assertThat(workingDirectory.resolve(Path.of("inner/file.txt"))).isEqualTo(workingDirectory.path().resolve("inner/file.txt"));
     }
 
     @Test

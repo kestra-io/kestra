@@ -1,61 +1,37 @@
 <template>
     <div class="main-editor">
-        <MultiPanelEditorTabs :tabs="editorElements" @update:tabs="setTabValue" :openTabs="openTabs">
+        <MultiPanelEditorTabs :tabs="editorElements" @update:tabs="setTabValue" :openTabs="openTabs" :shownTabs="shownTabs">
             <div class="tabs-actions">
-                <KsButton
-                    v-if="bottomVisible && slots['bottom-panel']"
-                    :icon="splitOrientation === 'vertical' ? ViewSplitVertical : ViewSplitHorizontal"
-                    :tooltip="splitOrientation === 'vertical' ? $t('move_panel_to_side') : $t('move_panel_to_bottom')"
-                    class="orientation-toggle"
-                    @click="toggleOrientation"
-                />
                 <slot name="actions" />
             </div>
         </MultiPanelEditorTabs>
         <div class="editor-wrapper">
-            <KsSplitter class="default-theme editor-panels" :class="{vertical: splitOrientation === 'vertical'}" :layout="splitOrientation">
-                <KsSplitterPanel min="100">
-                    <MultiPanelTabs v-model="panels" v-model:maximizedPanelIndex="maximizedPanelIndex" @remove-tab="onRemoveTab" />
-                </KsSplitterPanel>
-                <KsSplitterPanel v-if="bottomVisible && slots['bottom-panel']" size="30%" min="100">
-                    <slot name="bottom-panel" />
-                </KsSplitterPanel>
-            </KsSplitter>
+            <div class="editor-panels">
+                <MultiPanelTabs ref="panelTabs" v-model="panels" v-model:maximizedPanelIndex="maximizedPanelIndex" @remove-tab="emit('remove-tab', $event)" />
+            </div>
         </div>
         <slot name="footer" />
     </div>
 </template>
 
 <script lang="ts" setup>
-    import {computed, ref, useSlots} from "vue"
-    import {useStorage} from "@vueuse/core"
-    import ViewSplitVertical from "vue-material-design-icons/ViewSplitVertical.vue"
-    import ViewSplitHorizontal from "vue-material-design-icons/ViewSplitHorizontal.vue"
+    import {computed, ref, useTemplateRef} from "vue"
     import MultiPanelEditorTabs from "./MultiPanelEditorTabs.vue"
     import MultiPanelTabs from "./MultiPanelTabs.vue"
     import {EditorElement, Panel} from "../utils/multiPanelTypes"
     import {useStoredPanels, type PreSerializedPanel} from "../composables/useStoredPanels"
-    import {storageKeys} from "../utils/constants"
-
-    const splitOrientation = useStorage<"vertical" | "horizontal">(storageKeys.EDITOR_SPLIT_ORIENTATION, "vertical")
-
-    function toggleOrientation() {
-        splitOrientation.value = splitOrientation.value === "vertical" ? "horizontal" : "vertical"
-    }
 
     const props = withDefaults(defineProps<{
         editorElements: EditorElement[];
         defaultActiveTabs: string[];
         saveKey?: string;
-        bottomVisible?: boolean;
         preSerializePanels?: (panels: Panel[]) => PreSerializedPanel[];
     }>(), {
-        bottomVisible: false,
         preSerializePanels: undefined,
         saveKey: undefined,
     })
 
-    const slots = useSlots()
+    const panelTabs = useTemplateRef("panelTabs")
 
     const defaultPanelSize = computed(() => panels.value.length ? panels.value.reduce((acc, panel) => acc + panel.size, 0) / panels.value.length : 1)
 
@@ -126,16 +102,12 @@
             return
         }
 
-        const isShown = panels.value.some((p, i) => p.activeTab?.uid === tabValue
-            && (maximizedPanelIndex.value === null || maximizedPanelIndex.value === i))
-
-        leaveFullscreenUnlessTabIsShown(tabValue)
-
-        if(openTabs.value.includes(tabValue)){
-            if(hasMainView.value && !isShown){
+        const openTab = panels.value.flatMap(panel => panel.tabs).find(tab => tab.uid === tabValue)
+        if(openTab){
+            if(hasMainView.value && !shownTabs.value.includes(tabValue)){
                 focusTab(tabValue)
             } else {
-                onRemoveTab(tabValue)
+                panelTabs.value?.destroyTab(openTab, () => leaveFullscreenUnlessTabIsShown(tabValue))
             }
             return
         }
@@ -144,6 +116,8 @@
         if(!panel){
             return
         }
+
+        leaveFullscreenUnlessTabIsShown(tabValue)
 
         const target = hasMainView.value ? panels.value[targetPanelIndex(panel.main)] : undefined
         if(target){
@@ -176,17 +150,8 @@
     }
 
     const openTabs = computed(() => panels.value.flatMap(p => p.tabs.map(t => t.uid)))
-
-    function onRemoveTab(tabValue: string) {
-        const panel = panels.value.find(p => p.tabs.some(t => t.uid === tabValue))
-        if (panel) {
-            panel.tabs = panel.tabs.filter(t => t.uid !== tabValue)
-            if (panel.activeTab.uid === tabValue) {
-                panel.activeTab = panel.tabs[0]
-            }
-        }
-        emit("remove-tab", tabValue)
-    }
+    const shownTabs = computed(() => panels.value.flatMap((p, i) =>
+        p.activeTab && (maximizedPanelIndex.value === null || maximizedPanelIndex.value === i) ? [p.activeTab.uid] : []))
 
     defineExpose({
         panels,
@@ -194,7 +159,6 @@
         focusTab,
         setTabValue,
         saveState,
-        splitOrientation,
     })
 </script>
 
@@ -219,15 +183,11 @@
     }
 
     .editor-panels {
-        position: absolute;
-    }
-
-    .default-theme {
         --ks-splitter-panel-bg: var(--ks-bg-surface);
-        --ks-splitter-bar-size: 2px;
+        --ks-splitter-bar-size: 4px;
 
-        &.vertical {
-            --ks-splitter-bar-size: 4px;
-        }
+        position: absolute;
+        inset: 0;
+        background: var(--ks-bg-surface);
     }
 </style>

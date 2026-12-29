@@ -3,11 +3,11 @@
         <template #content>
             <code>{{ value }}</code>
         </template>
-        <code :id="uid" @click="emit('click')" class="ks-id" :class="{'ks-id--clickable': hasClickListener}">
+        <code data-test="ks-id" :id="uid" @click="emit('click')" class="ks-id" :class="{'ks-id--clickable': hasClickListener}">
             {{ transformValue }}
         </code>
     </KsTooltip>
-    <code v-else :id="uid" class="ks-id" :class="{'ks-id--clickable': hasClickListener}" @click="emit('click')">
+    <code data-test="ks-id" v-else :id="uid" class="ks-id" :class="{'ks-id--clickable': hasClickListener}" @click="emit('click')">
         {{ transformValue }}
     </code>
 </template>

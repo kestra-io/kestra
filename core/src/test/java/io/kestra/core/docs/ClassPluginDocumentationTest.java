@@ -205,7 +205,7 @@ class ClassPluginDocumentationTest {
             assertThat(doc.getDocDescription()).isEqualTo("A server.");
             assertThat(doc.getDocExamples()).hasSize(1);
             Map<String, Map<String, Object>> properties = (Map<String, Map<String, Object>>) doc.getPropertiesSchema().get("properties");
-            assertThat(properties).containsOnlyKeys("region");
+            assertThat(properties).containsOnlyKeys("region", "displayName", "description", "metadata", "assetActions", "partOf", "related", "status", "ttl", "owner");
             assertThat(properties.get("region")).containsEntry("type", "string").containsEntry("title", "Region hosting the server.").containsEntry("$dynamic", true);
         }));
     }

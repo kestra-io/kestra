@@ -4,6 +4,7 @@
     <PdfPreview v-else-if="type === 'PDF'" :source="textContent" />
     <KsMarkdown v-else-if="type === 'MARKDOWN'" :content="textContent" />
     <KsEditor
+        data-test="raw-preview-editor-content-editor"
         v-else
         v-bind="editorBindings"
         :modelValue="editorContent"
@@ -20,6 +21,7 @@
         <template #nav>
             <div class="preview-actions">
                 <KsButton
+                    data-test="raw-preview-copy-content"
                     size="small"
                     square
                     :tooltip="$t('copy_to_clipboard')"
@@ -27,6 +29,7 @@
                     @click="copyContent"
                 />
                 <KsButton
+                    data-test="raw-preview-word-wrap"
                     size="small"
                     square
                     :tooltip="$t('toggle_word_wrap')"

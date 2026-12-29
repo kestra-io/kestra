@@ -32,6 +32,7 @@ dependencies {
     implementation("io.micronaut.grpc:micronaut-grpc-server-runtime")
     implementation("io.micronaut.grpc:micronaut-grpc-client-runtime")
     implementation("io.grpc:grpc-services")
+    implementation("io.grpc:grpc-netty")
 }
 
 protobuf {

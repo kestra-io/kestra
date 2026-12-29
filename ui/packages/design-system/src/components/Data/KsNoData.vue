@@ -1,5 +1,5 @@
 <template>
-    <div class="empty-state">
+    <div class="empty-state" data-test="no-data">
         <component :is="icon ?? FilterRemoveOutlineIcon" class="empty-icon" />
         <strong>{{ title ?? $t("ks_no_data.no_results") }}</strong>
         <p v-if="$slots.default"><slot /></p>

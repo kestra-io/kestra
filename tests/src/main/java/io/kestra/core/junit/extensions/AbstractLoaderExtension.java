@@ -9,7 +9,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -130,15 +129,13 @@ public abstract class AbstractLoaderExtension {
         // don't fail the fixture on them.
         FlowMetaStoreInterface flowMetaStore = context.getBean(FlowMetaStoreInterface.class);
         try {
-            await().atMost(Duration.ofSeconds(10)).until(() -> {
-                Collection<FlowWithSource> cached = flowMetaStore.allLastVersion();
-                return loadedFlows.stream().allMatch(flow -> cached.stream().anyMatch(
-                    c -> tenantId.equals(c.getTenantId())
-                        && c.getNamespace().equals(flow.getNamespace())
-                        && c.getId().equals(flow.getId())
-                        && c.getRevision().equals(flow.getRevision())
-                ));
-            });
+            await().atMost(Duration.ofSeconds(10)).until(
+                () -> loadedFlows.stream().allMatch(
+                    flow -> flowMetaStore.findLatestRevision(tenantId, flow.getNamespace(), flow.getId())
+                        .filter(flow.getRevision()::equals)
+                        .isPresent()
+                )
+            );
         } catch (ConditionTimeoutException ignored) {
             // Best-effort — some loaded flows never reach the cache (see above); they are persisted.
         }

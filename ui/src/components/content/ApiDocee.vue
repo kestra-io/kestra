@@ -20,7 +20,6 @@
 
     const docStore = useDocStore()
     const ready = ref(false)
-    // @ts-expect-error rapidoc is not typed
     import("rapidoc").then(() => {
         ready.value = true
     })

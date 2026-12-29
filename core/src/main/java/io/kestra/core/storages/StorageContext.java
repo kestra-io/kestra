@@ -11,15 +11,18 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import com.google.common.annotations.VisibleForTesting;
 
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.FlowId;
+import io.kestra.core.models.namespaces.NamespaceInterface;
 import io.kestra.core.utils.FileUtils;
 import io.kestra.core.utils.Hashing;
 import io.kestra.core.utils.Slugify;
+import io.kestra.core.utils.WindowsUtils;
 import io.kestra.plugin.core.flow.Subflow;
 import io.kestra.plugin.core.trigger.Flow;
 
@@ -37,8 +40,12 @@ public class StorageContext {
     public static final String KESTRA_PROTOCOL = KESTRA_SCHEME + "://";
     public static final String PREFIX_MESSAGES = "/_messages";
 
+    static final Pattern NAMESPACE_ID = Pattern.compile(NamespaceInterface.ID_PATTERN);
+
     /** Per-flow subdir that holds execution storage. */
     public static final String EXECUTIONS_DIR_NAME = "executions";
+    public static final String STATES_DIR_NAME = "states";
+    public static final String CACHE_DIR_NAME = "cache";
 
     /** Prefix of namespace-level metadata directories ({@code _files}, {@code _kv}, …). */
     public static final String RESERVED_NAMESPACE_DIR_PREFIX = "_";
@@ -83,6 +90,22 @@ public class StorageContext {
     }
 
     /**
+     * Returns a decoded storage path as the storage resolves it, with backslashes turned into separators, colons
+     * dropped and empty and {@code .} segments removed, so that an access check sees the object that will be reached.
+     *
+     * @throws IllegalArgumentException if the path has a parent directory segment once resolved, such as {@code ..:}
+     */
+    public static String canonicalPath(String path) {
+        String unixPath = WindowsUtils.windowsToUnixPath(path);
+        if (FileUtils.isParentTraversal(unixPath)) {
+            throw new IllegalArgumentException("The storage path '%s' must not contain parent directory traversal.".formatted(path));
+        }
+        return Arrays.stream(unixPath.split("/"))
+            .filter(segment -> !segment.isEmpty() && !".".equals(segment))
+            .collect(Collectors.joining("/", "/", ""));
+    }
+
+    /**
      * Static counterpart of {@link #getNamespaceAsPath()}.
      */
     public static String namespaceAsPath(@NotNull String namespace) {
@@ -109,13 +132,24 @@ public class StorageContext {
     /**
      * Lists every namespace the given storage path may belong to, as each leading run of segments is a possible
      * namespace: a namespace can contain words such as {@code executions}, so the path alone is ambiguous.
-     * Checking all of them is the only way to never miss the real one.
+     * Checking all of them is the only way to never miss the real one. The full path is one of them, as the folder of a
+     * namespace can be accessed directly, unless it cannot be a namespace id: it is most often a file.
      */
     public static List<String> candidateNamespaces(URI path) {
-        String[] segments = Arrays.stream(path.getPath().split("/")).filter(s -> !s.isEmpty()).toArray(String[]::new);
-        List<String> namespaces = new ArrayList<>(Math.max(segments.length - 1, 0));
-        for (int end = 1; end < segments.length; end++) {
-            namespaces.add(String.join(".", Arrays.copyOfRange(segments, 0, end)));
+        return candidateNamespaces(path.getPath());
+    }
+
+    /**
+     * Same as {@link #candidateNamespaces(URI)} for a decoded path, such as one returned by {@link #canonicalPath(String)}.
+     */
+    public static List<String> candidateNamespaces(String path) {
+        String[] segments = Arrays.stream(path.split("/")).filter(s -> !s.isEmpty()).toArray(String[]::new);
+        List<String> namespaces = new ArrayList<>(segments.length);
+        for (int end = 1; end <= segments.length; end++) {
+            String namespace = String.join(".", Arrays.copyOfRange(segments, 0, end));
+            if (end < segments.length || NAMESPACE_ID.matcher(namespace).matches()) {
+                namespaces.add(namespace);
+            }
         }
         return namespaces;
     }
@@ -128,15 +162,17 @@ public class StorageContext {
      */
     @Nullable
     public static String triggeringExecutionPrefix(Map<String, Object> variables) {
-        if (!(variables.get("trigger") instanceof Map<?, ?> trigger)
-            || !(trigger.get("_context") instanceof Map<?, ?> triggerContext)
-            || !EXECUTION_TRIGGER_TYPES.contains(triggerContext.get("type"))
-            || !(trigger.get("namespace") instanceof String namespace)
-            || !(trigger.get("flowId") instanceof String flowId)
-            || !(trigger.get("executionId") instanceof String executionId)) {
+        if (
+            !(variables.get("trigger") instanceof Map<?, ?> trigger)
+                || !(trigger.get("_context") instanceof Map<?, ?> triggerContext)
+                || !EXECUTION_TRIGGER_TYPES.contains(triggerContext.get("type"))
+                || !(trigger.get("namespace") instanceof String namespace)
+                || !(trigger.get("flowId") instanceof String flowId)
+                || !(trigger.get("executionId") instanceof String executionId)
+        ) {
             return null;
         }
-        return forExecution(null, namespace, flowId, executionId).getExecutionStorageURI().getPath() + "/";
+        return canonicalPath(namespaceAsPath(namespace)) + "/" + Slugify.of(flowId) + "/" + EXECUTIONS_DIR_NAME + "/" + executionId + "/";
     }
 
     /**
@@ -263,15 +299,38 @@ public class StorageContext {
     }
 
     /**
-     * Tells whether the path is under the namespace files prefix of the given namespace, without parent traversal.
+     * Tells whether the path, once resolved as the storage does, is under the namespace files prefix of the given
+     * namespace, without parent traversal.
      * <p>
      * This only checks the prefix: a child namespace named {@code _files} stores its flows under the same one, so
      * the file must still be resolved through {@link Namespace}.
      */
     public static boolean isInNamespaceFiles(String namespace, URI path) {
-        return path.getPath() != null
-            && !FileUtils.isParentTraversal(path)
-            && path.getPath().startsWith(String.format(PREFIX_FORMAT_NAMESPACE_FILE, namespaceAsPath(namespace)) + "/");
+        return isUnder(PREFIX_FORMAT_NAMESPACE_FILE, namespace, path);
+    }
+
+    /**
+     * Tells whether the path, once resolved as the storage does, is directly in the K/V store folder of the given
+     * namespace, where its values are: a key holds no separator, so a deeper path belongs to another namespace.
+     */
+    public static boolean isInKvStore(String namespace, URI path) {
+        if (!isUnder(PREFIX_FORMAT_KV, namespace, path)) {
+            return false;
+        }
+        String relative = canonicalPath(path.getPath()).substring(canonicalPath(String.format(PREFIX_FORMAT_KV, namespaceAsPath(namespace))).length() + 1);
+        return !relative.contains("/");
+    }
+
+    // the folder name is matched whatever its case, as a storage on a case-insensitive file system resolves _FILES to _files
+    private static boolean isUnder(String prefixFormat, String namespace, URI path) {
+        if (path.getPath() == null || FileUtils.isParentTraversal(path)) {
+            return false;
+        }
+        String canonicalPath = canonicalPath(path.getPath());
+        String prefix = canonicalPath(String.format(prefixFormat, namespaceAsPath(namespace))) + "/";
+        int folder = prefix.lastIndexOf('/', prefix.length() - 2) + 1;
+        return canonicalPath.startsWith(prefix.substring(0, folder))
+            && canonicalPath.regionMatches(true, folder, prefix, folder, prefix.length() - folder);
     }
 
     /**
@@ -326,7 +385,7 @@ public class StorageContext {
             paths.add(Slugify.of(getFlowId()));
         }
 
-        paths.add("states");
+        paths.add(STATES_DIR_NAME);
 
         if (id != null) {
             paths.add(id);
@@ -544,7 +603,7 @@ public class StorageContext {
                     inputName,
                     fileName
                 );
-                return new URI("//" + prefix);
+                return new URI(null, "", prefix, null);
             } catch (URISyntaxException e) {
                 throw new IllegalArgumentException(e);
             }

@@ -3,11 +3,13 @@
         <Teleport to="body">
             <Transition name="filter-popup" appear>
                 <div
+                    data-test="filter-edit-popover-close-dialog"
                     v-if="isDialogVisible && !!filterKey"
                     class="edit-overlay"
                     @click="closeDialog"
                 >
                     <div
+                        data-test="filter-edit-popover-filter-edit-popper"
                         class="edit-popup"
                         :style="positionStyle"
                         @click.stop
@@ -138,9 +140,12 @@
     }
 }
 
-.filter-popup-enter-active,
+.filter-popup-enter-active {
+    transition: opacity var(--ks-duration-fast) var(--ks-ease-out), transform var(--ks-duration-fast) var(--ks-ease-out);
+}
+
 .filter-popup-leave-active {
-    transition: all 0.1s ease-out;
+    transition: opacity var(--ks-duration-fast) var(--ks-ease-in), transform var(--ks-duration-fast) var(--ks-ease-in);
 }
 
 .filter-popup-enter-from {
@@ -157,5 +162,17 @@
 .filter-popup-leave-to {
     opacity: 0;
     transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .filter-popup-enter-active,
+    .filter-popup-leave-active {
+        transition: opacity var(--ks-duration-fast) var(--ks-ease-standard);
+    }
+
+    .filter-popup-enter-from,
+    .filter-popup-leave-to {
+        transform: none;
+    }
 }
 </style>

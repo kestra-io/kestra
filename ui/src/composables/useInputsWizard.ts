@@ -1,5 +1,6 @@
 import {ref, computed, watch, onBeforeUnmount, type Ref} from "vue"
 import {useI18n} from "vue-i18n"
+import {dateUtils, dayjs} from "@kestra-io/design-system"
 import {buildWizardSteps, formChildName, executeFormValuesStorageKey, type WizardStep} from "../utils/inputs"
 import type {InputMetaData} from "../stores/executions"
 import type {Flow} from "../stores/flow"
@@ -13,7 +14,7 @@ interface UseInputsWizardDeps {
     props: {
         initialInputs?: InputMetaData[];
         flow?: Flow;
-        mode?: "flat" | "wizard";
+        mode?: "flat" | "wizard" | "sections";
         formGroups?: Record<string, {displayName?: string; description?: string; descriptionDisplayMode?: "TEXT" | "TOOLTIP"}>;
     };
     inputsMetaData: Ref<InputMetaData[]>;
@@ -44,6 +45,15 @@ export function useInputsWizard(deps: UseInputsWizardDeps) {
     const formValuesStorageKey = computed(() => isWizard.value ? executeFormValuesStorageKey(props.flow) : undefined)
 
     const steps = computed<WizardStep[]>(() => isWizard.value ? buildWizardSteps(props.initialInputs) : [])
+
+    // Inputs outside any FORM that follow one start a section too, or they would read as the last fields of that FORM.
+    const sectionStarts = computed(() => {
+        const steps = props.mode === "sections" ? buildWizardSteps(props.initialInputs) : []
+        const firstShown = (step: WizardStep) => step.leafIds?.find(id => inputsMetaData.value.some(meta => meta.id === id))
+        const shown = steps.filter(step => firstShown(step) !== undefined)
+        const sections = shown.filter((step, index) => step.kind === "form" || shown[index - 1]?.kind === "form")
+        return new Map(sections.map((section): [string, WizardStep[]] => [firstShown(section)!, [section]]))
+    })
 
     const currentStep = ref(0)
     // Steps the user has passed via Next (sticky — never cleared, so editing from recap and
@@ -101,6 +111,16 @@ export function useInputsWizard(deps: UseInputsWizardDeps) {
         const raw = input.type === "MULTISELECT" ? multiSelectInputs[input.id] : inputsValues[input.id]
         if (raw === undefined || raw === null || raw === "") return "—"
         if (raw instanceof File) return raw.name
+        if (input.type === "DATE" || input.type === "TIME" || input.type === "DATETIME") {
+            const parsed = dayjs(raw as dayjs.ConfigType)
+            if (parsed.isValid()) {
+                // DATE and TIME pickers use browser-local wall clock; DATETIME uses the Settings timezone.
+                if (input.type === "DATETIME") {
+                    return dateUtils.dateFilter(raw as string | number | Date, "YYYY-MM-DD HH:mm:ss")
+                }
+                return parsed.format(input.type === "DATE" ? "YYYY-MM-DD" : "HH:mm:ss")
+            }
+        }
         if (typeof raw === "object") return JSON.stringify(raw)
         return String(raw)
     }
@@ -214,6 +234,7 @@ export function useInputsWizard(deps: UseInputsWizardDeps) {
         visited,
         stepStatus,
         visibleInputs,
+        sectionStarts,
         formIds,
         inputLabel,
         recapSections,

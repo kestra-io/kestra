@@ -1,6 +1,6 @@
 <template>
-    <KsDropdown>
-        <KsButton :aria-label="$t('more actions')">
+    <KsDropdown data-test="hamburger-dropdown">
+        <KsButton data-test="hamburger-dropdown-more-actions" :aria-label="$t('more actions')">
             <DotsVertical />
         </KsButton>
         <template #dropdown>

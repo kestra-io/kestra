@@ -71,7 +71,7 @@ import lombok.experimental.SuperBuilder;
     },
     aliases = "io.kestra.plugin.core.flow.WaitFor"
 )
-public class LoopUntil extends AbstractBranch<LoopUntil.Output> {
+public class LoopUntil extends AbstractBranch<LoopUntil.Output> implements StatefulTask {
     private static final int INITIAL_LOOP_VALUE = 1;
 
     @NotNull

@@ -1,5 +1,6 @@
 <template>
     <KsDialog
+        data-test="trigger-enable-dialog-bulk-title-dialog"
         :modelValue="modelValue"
         destroyOnClose
         :appendToBody="true"
@@ -9,7 +10,7 @@
             <span>{{ count && count > 1 ? $t("trigger enable dialog.bulk title", {count}) : $t("trigger enable dialog.title") }}</span>
         </template>
 
-        <KsAlert type="info" :closable="false" class="description">
+        <KsAlert data-test="trigger-enable-dialog-bulk-description-alert" type="info" :closable="false" class="description">
             {{ count && count > 1 ? $t("trigger enable dialog.bulk description") : $t("trigger enable dialog.description") }}
         </KsAlert>
 
@@ -19,11 +20,11 @@
             {{ $t("trigger enable dialog.strategy") }}
         </p>
 
-        <KsRadioGroup v-model="choice" class="radio-vertical" aria-labelledby="trigger-enable-strategy-label">
-            <KsRadio value="SKIP" class="radio-item">
+        <KsRadioGroup data-test="trigger-enable-dialog-choice-radios" v-model="choice" class="radio-vertical" aria-labelledby="trigger-enable-strategy-label">
+            <KsRadio data-test="trigger-enable-dialog-options-skip-radio" value="SKIP" class="radio-item">
                 {{ $t("trigger enable dialog.options.skip") }}
             </KsRadio>
-            <KsRadio value="FOLLOW_CONFIGURATION" class="radio-item">
+            <KsRadio data-test="trigger-enable-dialog-recover-missed-schedules-radio" value="FOLLOW_CONFIGURATION" class="radio-item">
                 <i18n-t keypath="trigger enable dialog.options.follow" tag="span" scope="global">
                     <template #property><code>recoverMissedSchedules</code></template>
                 </i18n-t>
@@ -31,10 +32,10 @@
         </KsRadioGroup>
 
         <template #footer>
-            <KsButton @click="emit('update:modelValue', false)">
+            <KsButton data-test="trigger-enable-dialog-cancel" @click="emit('update:modelValue', false)">
                 {{ $t("cancel") }}
             </KsButton>
-            <KsButton type="primary" @click="confirm">
+            <KsButton data-test="trigger-enable-dialog-confirm" type="primary" @click="confirm">
                 {{ $t("enable") }}
             </KsButton>
         </template>

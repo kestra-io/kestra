@@ -2,6 +2,7 @@
     <ContextInfoContent :title="routeInfo.title" ref="contextInfoRef">
         <template v-if="isOnline && !isHomepage" #back-button>
             <KsButton
+                data-test="context-docs-go-back"
                 class="back-button"
                 nativeType="button"
                 @click="goBack"
@@ -14,6 +15,7 @@
         </template>
         <template #header>
             <router-link
+                data-test="context-docs-common-open-in-new-tab-link"
                 :to="{
                     name: 'docs/view',
                     params:{
@@ -228,7 +230,7 @@
         border-radius: 8px;
         width: 30px;
         height: 32px;
-        transition: all 0.2s ease;
+        transition: background-color var(--ks-duration-fast) var(--ks-ease-standard), border-color var(--ks-duration-fast) var(--ks-ease-standard), color var(--ks-duration-fast) var(--ks-ease-standard);
         padding: 4px 8px;
         flex-shrink: 0;
 

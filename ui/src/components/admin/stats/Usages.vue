@@ -22,12 +22,14 @@
         </div>
         <div class="grid">
             <UsageCard
+                :data-value="item.key"
                 v-for="item in usageItems"
                 :key="item.key"
                 :label="$t(item.labelKey)"
                 :value="item.value"
                 :subtitle="item.subtitle"
                 :to="linkFor(item)"
+                flat
             />
             <slot name="additional-usages" />
         </div>
@@ -36,10 +38,11 @@
 
 <script setup lang="ts">
     import {computed, ref, watch} from "vue"
-    import {useRoute, useRouter, type LocationQueryRaw, type RouteLocationRaw} from "vue-router"
+    import {useRoute, useRouter, type LocationQueryRaw, type RouteLocationRaw, type RouteParamsRaw} from "vue-router"
     import {useI18n} from "vue-i18n"
     import {useMiscStore} from "override/stores/misc"
     import UsageCard from "./UsageCard.vue"
+    import {START_QUERY_KEY} from "../../../composables/useTimelineRange"
     import {dateUtils, dayjs, KsOption, KsSelect} from "@kestra-io/design-system"
     import type {MiscControllerApiUsage, DailyExecutionStatistics} from "@kestra-io/kestra-sdk"
 
@@ -47,6 +50,9 @@
 
     /** Usage statistics leave out the Getting Started flows, so the Flows list they link to does too. */
     const WITHOUT_TUTORIAL_FLOWS: LocationQueryRaw = {"filters[namespace][NOT_IN]": "tutorial"}
+    const YOUNG_INSTANCE_TOLERANCE_DAYS = 1
+
+    type UsageFlows = NonNullable<MiscControllerApiUsage["flows"]> & {namespacesTreeCount?: number}
 
     interface UsageItem {
         key: string;
@@ -54,7 +60,9 @@
         value: number;
         subtitle?: string;
         route: string;
+        params?: RouteParamsRaw;
         query?: LocationQueryRaw;
+        linked?: boolean;
     }
 
     const props = defineProps<{
@@ -80,11 +88,13 @@
         {value: 30 as UsagePeriod, label: t("datepicker.30days")},
     ])
 
-    const periodLabel = computed(() => t(period.value === 1 ? "last 24 hours" : `last ${period.value} days`))
-
     const isInstance = computed(() => route.params.type === "instance")
 
-    const namespaces = computed(() => usages.value?.flows?.namespacesCount ?? 0)
+    const flowUsage = computed(() => usages.value?.flows as UsageFlows | undefined)
+    const namespaces = computed(() => flowUsage.value?.namespacesTreeCount ?? flowUsage.value?.namespacesCount ?? 0)
+    const namespacesHint = computed(() =>
+        flowUsage.value?.namespacesTreeCount === undefined ? undefined : t("usage hint namespaces"),
+    )
     const flows = computed(() => usages.value?.flows?.count ?? 0)
     const tasks = computed(() => sumValues(usages.value?.flows?.taskTypeCount))
     const taskRunners = computed(() => sumValues(usages.value?.flows?.taskRunnerTypeCount))
@@ -103,26 +113,25 @@
         (usages.value?.executions?.dailyExecutionsCount ?? []).filter((entry) => entry.groupBy === "day"),
     )
 
-    // The window starts `period` days ago. When the first day with any execution comes noticeably later,
-    // the instance (or tenant) is younger than the window, so the figures only cover what exists since then.
-    const dataStart = computed(() => {
+    const windowStart = computed(() => dayjs.utc().subtract(period.value, "day"))
+
+    const youngInstanceStart = computed(() => {
         const firstDay = dailyExecutions.value
             .filter((day) => (day.duration.count ?? 0) > 0 && day.startDate)
-            .map((day) => dayjs(day.startDate).startOf("day"))
+            .map((day) => dayjs.utc(day.startDate).startOf("day"))
             .sort((a, b) => a.valueOf() - b.valueOf())[0]
 
-        const windowStart = dayjs().subtract(period.value, "day").startOf("day")
-
-        return firstDay && firstDay.diff(windowStart, "day") > 1 ? firstDay : undefined
+        return firstDay && firstDay.diff(windowStart.value, "day") > YOUNG_INSTANCE_TOLERANCE_DAYS ? firstDay : undefined
     })
 
-    const subtitle = computed(() => {
-        if (!dataStart.value) {
-            return periodLabel.value
-        }
+    const executionsQuery = computed<LocationQueryRaw>(() => ({
+        [START_QUERY_KEY]: (youngInstanceStart.value ?? windowStart.value).toISOString(),
+    }))
 
-        return t("since {date}", {date: dateUtils.dateFilter(dataStart.value.toDate(), "D MMM")})
-    })
+    const subtitle = computed(() => youngInstanceStart.value
+        ? t("since {date}", {date: dateUtils.dateFilter(youngInstanceStart.value.toDate(), "D MMM")})
+        : undefined,
+    )
 
     const executionCount = computed(() =>
         dailyExecutions.value.reduce((total, day) => total + (day.duration.count ?? 0), 0),
@@ -153,26 +162,30 @@
             key: "namespaces",
             labelKey: "namespaces",
             value: namespaces.value,
+            subtitle: namespacesHint.value,
             route: namespaceRoute.value,
         },
         {
             key: "flows",
             labelKey: "flows",
             value: flows.value,
+            subtitle: t("usage hint flows"),
             route: "flows/list",
             query: WITHOUT_TUTORIAL_FLOWS,
         },
         {
             key: "tasks",
-            labelKey: "tasks",
+            labelKey: "usage tasks",
             value: tasks.value,
+            subtitle: t("usage hint tasks"),
             route: "flows/list",
             query: WITHOUT_TUTORIAL_FLOWS,
         },
         {
             key: "taskRunners",
-            labelKey: "taskRunners",
+            labelKey: "usage task runners",
             value: taskRunners.value,
+            subtitle: t("usage hint task runners"),
             route: "flows/list",
             query: WITHOUT_TUTORIAL_FLOWS,
         },
@@ -180,7 +193,9 @@
             key: "triggers",
             labelKey: "triggers",
             value: triggers.value,
+            subtitle: t("usage hint triggers"),
             route: "admin/triggers",
+            params: {tab: "manage"},
         },
         {
             key: "executions",
@@ -188,6 +203,7 @@
             value: executionCount.value,
             subtitle: subtitle.value,
             route: "executions/list",
+            query: executionsQuery.value,
         },
         {
             key: "executionsDuration",
@@ -195,6 +211,7 @@
             value: executionDurationMinutes.value,
             subtitle: subtitle.value,
             route: "executions/list",
+            linked: false,
         },
         {
             key: "taskRuns",
@@ -202,6 +219,7 @@
             value: taskRunCount.value,
             subtitle: subtitle.value,
             route: "executions/list",
+            query: executionsQuery.value,
         },
         {
             key: "taskRunsDuration",
@@ -209,6 +227,7 @@
             value: taskRunDurationMinutes.value,
             subtitle: subtitle.value,
             route: "executions/list",
+            linked: false,
         },
     ])
 
@@ -217,10 +236,10 @@
     }
 
     function linkFor(item: UsageItem): RouteLocationRaw | undefined {
-        if (isInstance.value) {
+        if (isInstance.value || item.linked === false) {
             return undefined
         }
-        return {name: item.route, query: item.query}
+        return {name: item.route, params: item.params, query: item.query}
     }
 
     watch(
@@ -246,12 +265,18 @@
 
 <style scoped>
     .usages {
+        padding: var(--ks-spacing-5) var(--ks-spacing-5) var(--ks-spacing-2);
+        border: 1px solid var(--ks-border-default);
+        border-radius: var(--ks-radius-base);
+        background: var(--ks-bg-surface);
+        container-type: inline-size;
+
         .header {
             display: flex;
             align-items: center;
             justify-content: space-between;
             width: 100%;
-            margin-bottom: var(--ks-spacing-4);
+            margin-bottom: var(--ks-spacing-2);
 
             > span {
                 font-size: var(--ks-font-size-md);
@@ -272,10 +297,16 @@
 
         .grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-            grid-auto-rows: 1fr;
-            gap: var(--ks-spacing-2);
-            max-width: 593px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: var(--ks-spacing-5);
+
+            @container (min-width: 36rem) {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+
+            @container (min-width: 60rem) {
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+            }
         }
     }
 </style>

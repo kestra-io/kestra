@@ -1,6 +1,6 @@
 <template>
     <div class="paused-wrapper">
-        <KsAlert id="paused" type="warning" :closable="false" fill>
+        <KsAlert data-test="paused-alert-execution-paused-alert" id="paused" type="warning" :closable="false" fill>
             <template #title>
                 <span class="title">{{ $t("execution_paused") }}</span>
             </template>

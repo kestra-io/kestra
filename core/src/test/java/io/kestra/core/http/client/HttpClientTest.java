@@ -148,7 +148,7 @@ class HttpClientTest {
             assertThat(response.getStatus().getCode()).isEqualTo(200);
             assertThat(response.getBody()).isEqualTo("pong");
 
-            List<LogEntry> logEntries = TestsUtils.awaitLogs(logs, 6);
+            List<LogEntry> logEntries = TestsUtils.awaitLogs(logs, 7);
 
             assertThat(logEntries.stream().filter(logEntry -> logEntry.getMessage().startsWith("request")).count()).isEqualTo(3L);
             assertThat(logEntries.stream().filter(logEntry -> logEntry.getMessage().contains("X-Unit: Test")).count()).isEqualTo(1L);

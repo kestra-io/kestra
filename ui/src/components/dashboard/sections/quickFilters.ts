@@ -52,7 +52,7 @@ const EXECUTIONS_DATA_TYPE = "io.kestra.plugin.core.dashboard.data.Executions"
 
 const TRIGGERS_DATA_TYPE = "io.kestra.plugin.core.dashboard.data.Triggers"
 
-const TABLE_CHART_TYPE = "io.kestra.plugin.core.dashboard.chart.Table"
+export const TABLE_CHART_TYPE = "io.kestra.plugin.core.dashboard.chart.Table"
 
 export interface UpcomingColumnLabels {
     namespace: string;

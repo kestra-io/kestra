@@ -1,10 +1,13 @@
 package io.kestra.worker.processors;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +24,7 @@ import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.models.executions.TaskRun;
+import io.kestra.core.models.executions.TaskRunAttempt;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.property.Property;
@@ -40,11 +44,12 @@ import io.kestra.core.runners.RunContextInitializer;
 import io.kestra.core.runners.RunContextLoggerFactory;
 import io.kestra.core.runners.Worker;
 import io.kestra.core.runners.WorkerTask;
-import io.kestra.core.runners.WorkingDirFactory;
 import io.kestra.core.runners.WorkerTaskData;
 import io.kestra.core.runners.WorkerTaskResult;
+import io.kestra.core.runners.WorkingDirFactory;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.server.ServerConfig;
+import io.kestra.core.trace.Tracer;
 import io.kestra.core.trace.TracerFactory;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
@@ -54,7 +59,14 @@ import io.kestra.worker.queues.InMemoryWorkerQueue;
 import io.kestra.worker.queues.WorkerQueue;
 import io.kestra.worker.services.ExecutionKilledManager;
 
+import io.micrometer.core.instrument.Timer;
 import io.micronaut.test.annotation.MockBean;
+import io.opentelemetry.api.common.Attributes;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanContext;
+import io.opentelemetry.api.trace.TraceFlags;
+import io.opentelemetry.api.trace.TraceState;
+import io.opentelemetry.context.Scope;
 import jakarta.inject.Inject;
 import jakarta.validation.constraints.Min;
 import lombok.Builder;
@@ -72,6 +84,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @KestraTest
 class WorkerTaskProcessorTest {
+    private static final String EXECUTOR_TRACE_PARENT = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
+
 
     @Inject
     private WorkingDirFactory workingDirFactory;
@@ -137,6 +151,44 @@ class WorkerTaskProcessorTest {
     }
 
     @Test
+    void shouldRecordTaskDurationWithoutQueueTime() throws Exception {
+        // Given a task that has been waiting in the queue for an hour
+        InMemoryWorkerQueue<WorkerTaskResult> resultQueue = new InMemoryWorkerQueue<>(100);
+        WorkerTaskProcessor processor = newProcessor(resultQueue);
+        WorkerTask failing = failingWorkerTask();
+        State queuedAnHourAgo = new State(State.Type.CREATED, List.of(new State.History(State.Type.CREATED, Instant.now().minus(Duration.ofHours(1)))));
+        WorkerTask workerTask = failing.withTaskRun(failing.getTaskRun().toBuilder().state(queuedAnHourAgo).build());
+
+        // When the worker processes it
+        processor.process(workerTask);
+
+        // Then only the time spent in the worker is recorded
+        Timer timer = metricRegistry.find(MetricRegistry.METRIC_WORKER_TASK_DURATION).tag(MetricRegistry.TAG_FLOW_ID, workerTask.getTaskRun().getFlowId()).timer();
+        assertThat(timer).isNotNull();
+        assertThat(timer.count()).isEqualTo(1);
+        assertThat(timer.getId().getTag(MetricRegistry.TAG_ATTEMPT_COUNT)).isEqualTo("1");
+        assertThat(timer.totalTime(TimeUnit.SECONDS)).isLessThan(60);
+    }
+
+    @Test
+    void shouldTagMetricsWithTheNumberOfTheAttemptBeingRun() throws Exception {
+        // Given a task run that already went through one failed attempt
+        InMemoryWorkerQueue<WorkerTaskResult> resultQueue = new InMemoryWorkerQueue<>(100);
+        WorkerTaskProcessor processor = newProcessor(resultQueue);
+        WorkerTask failing = failingWorkerTask();
+        TaskRun retried = failing.getTaskRun().withAttempts(List.of(TaskRunAttempt.builder().state(new State().withState(State.Type.FAILED)).build()));
+        WorkerTask workerTask = failing.withTaskRun(retried);
+
+        // When the worker runs the retry
+        processor.process(workerTask);
+
+        // Then the metrics carry attempt 2
+        Timer timer = metricRegistry.find(MetricRegistry.METRIC_WORKER_TASK_DURATION).tag(MetricRegistry.TAG_FLOW_ID, workerTask.getTaskRun().getFlowId()).timer();
+        assertThat(timer).isNotNull();
+        assertThat(timer.getId().getTag(MetricRegistry.TAG_ATTEMPT_COUNT)).isEqualTo("2");
+    }
+
+    @Test
     void shouldEmitFailedResultWhenTaskFailsOnItsOwnDuringShutdownDrain() throws Exception {
         // Given a processor in the graceful drain window (stopped) that did NOT interrupt the task
         InMemoryWorkerQueue<WorkerTaskResult> resultQueue = new InMemoryWorkerQueue<>(100);
@@ -172,6 +224,18 @@ class WorkerTaskProcessorTest {
     }
 
     @Test
+    void shouldSetTheTraceParentOfTheRunContextToTheWorkerSpanWhenTheTaskRuns() throws Exception {
+        // Given
+        WorkerTaskProcessor processor = newProcessor(new InMemoryWorkerQueue<>(100), new RecordingTracer());
+
+        // When
+        processor.process(capturingTraceParentWorkerTask());
+
+        // Then what the task starts is a child of the worker span, not of the executor span it was dispatched from
+        assertThat(CapturesTraceParent.TRACE_PARENT.get()).isEqualTo(RecordingTracer.WORKER_TRACE_PARENT).isNotEqualTo(EXECUTOR_TRACE_PARENT);
+    }
+
+    @Test
     void shouldKeepDeclaredInputsWhenOutputsCannotBeRendered() throws Exception {
         // Given a task whose declared outputs cannot be rendered, while its declared inputs can
         InMemoryWorkerQueue<WorkerTaskResult> resultQueue = new InMemoryWorkerQueue<>(100);
@@ -194,6 +258,36 @@ class WorkerTaskProcessorTest {
         assertThat(taskRun.getState().getCurrent())
             .as("a partially emitted declaration is still an emission failure, escalated per assetFailureBehavior")
             .isEqualTo(State.Type.WARNING);
+    }
+
+    @Test
+    void shouldKeepOnlyTheSystemMetadataOfTheRootPropertiesInDeclaredOutputs() throws Exception {
+        InMemoryWorkerQueue<WorkerTaskResult> resultQueue = new InMemoryWorkerQueue<>(100);
+        WorkerTaskProcessor processor = newProcessor(resultQueue);
+        ProducesValue task = ProducesValue.builder()
+            .type(ProducesValue.class.getName())
+            .id("asset_task")
+            .assets(new AssetsDeclaration(
+                Property.ofValue(false),
+                null,
+                declaredOutputs(List.of(Map.of(
+                    "id", "vm", "type", "custom", "status", "active", "owner", "team-infra",
+                    "metadata", Map.of("region", "eu", "system.plannedBy", "forged", "system.addresses", List.of("10.0.0.5"), "system.tools", List.of("Pulumi"))
+                ))),
+                Property.ofValue(AssetFailureBehavior.WARN)
+            ))
+            .build();
+
+        processor.process(workerTaskFor(task));
+
+        TaskRun taskRun = drain(resultQueue).getLast().getTaskRun();
+        assertThat(recorded().of(taskRun.getId())).hasSize(2).allSatisfy(emit ->
+            assertThat(emit.emit().outputs().getFirst().getMetadata())
+                .containsEntry("region", "eu")
+                .containsEntry(Asset.OWNER_METADATA_KEY, "team-infra")
+                .doesNotContainKeys("system.plannedBy", Asset.ADDRESSES_METADATA_KEY, Asset.TOOLS_METADATA_KEY)
+        );
+        assertThat(recorded().of(taskRun.getId()).getLast().emit().outputs().getFirst().getMetadata()).containsEntry(Asset.STATUS_METADATA_KEY, "active");
     }
 
     @Test
@@ -624,7 +718,7 @@ class WorkerTaskProcessorTest {
         assertThat(recorded().of(taskRunId)).isEmpty();
         LogEntry errorLog = TestsUtils.awaitLog(logs, log -> taskRunId.equals(log.getTaskRunId()) && log.getMessage() != null && log.getMessage().startsWith("Invalid asset declaration"));
         assertThat(errorLog).isNotNull();
-        assertThat(errorLog.getMessage()).contains("assets.outputs[0].ttl").contains("must be a UTC instant");
+        assertThat(errorLog.getMessage()).contains("assets.outputs[0].ttl").contains("must be a UTC timestamp");
     }
 
     @Test
@@ -725,13 +819,17 @@ class WorkerTaskProcessorTest {
     }
 
     private WorkerTaskProcessor newProcessor(WorkerQueue<WorkerTaskResult> resultQueue) {
+        return newProcessor(resultQueue, tracerFactory.getTracer(Worker.class, "WORKER"));
+    }
+
+    private WorkerTaskProcessor newProcessor(WorkerQueue<WorkerTaskResult> resultQueue, Tracer tracer) {
         return new WorkerTaskProcessor(
             "test-worker",
             WorkerGroups.DEFAULT_ID,
             serverConfig,
             metricRegistry,
             workerSecurityService,
-            tracerFactory.getTracer(Worker.class, "WORKER"),
+            tracer,
             runContextInitializer,
             runContextLoggerFactory,
             resultQueue,
@@ -739,6 +837,29 @@ class WorkerTaskProcessorTest {
             executionKilledManager,
             workingDirFactory
         );
+    }
+
+    private WorkerTask capturingTraceParentWorkerTask() {
+        CapturesTraceParent task = CapturesTraceParent.builder()
+            .type(CapturesTraceParent.class.getName())
+            .id("capture-task")
+            .build();
+
+        Flow flow = Flow.builder()
+            .id(IdUtils.create())
+            .namespace("io.kestra.unit-test")
+            .tasks(List.of(task))
+            .build();
+
+        Execution execution = TestsUtils.mockExecution(flow, Map.of());
+        RunContext runContext = runContextFactory.of(Map.of("key", "value"));
+        runContext.setTraceParent(EXECUTOR_TRACE_PARENT);
+
+        return WorkerTask.builder()
+            .data(WorkerTaskData.from(runContext))
+            .task(task)
+            .taskRun(TaskRun.of(execution, ResolvedTask.of(task)))
+            .build();
     }
 
     private WorkerTask failingWorkerTask() {
@@ -1024,6 +1145,62 @@ class WorkerTaskProcessorTest {
             results.add(result);
         }
         return results;
+    }
+
+    /**
+     * A task that records the trace parent its run context holds while it runs.
+     */
+    @SuperBuilder
+    @Getter
+    @NoArgsConstructor
+    public static class CapturesTraceParent extends Task implements RunnableTask<VoidOutput> {
+        static final AtomicReference<String> TRACE_PARENT = new AtomicReference<>();
+
+        @Override
+        public VoidOutput run(RunContext runContext) {
+            TRACE_PARENT.set(runContext.getTraceParent());
+            return null;
+        }
+    }
+
+    /**
+     * A tracer that makes a fixed worker span current around the job, like the default one does with the span it starts.
+     */
+    private static final class RecordingTracer implements Tracer {
+        private static final String WORKER_TRACE_PARENT = "00-0af7651916cd43dd8448eb211c80319c-00f067aa0ba902b7-01";
+
+        @Override
+        public <V> V inCurrentContext(RunContext runContext, String spanName, Attributes additionalAttributes, Callable<V> callable) {
+            Span span = Span.wrap(SpanContext.create("0af7651916cd43dd8448eb211c80319c", "00f067aa0ba902b7", TraceFlags.getSampled(), TraceState.getDefault()));
+            try (Scope ignored = span.makeCurrent()) {
+                return callable.call();
+            }
+        }
+
+        @Override
+        public <V> V inCurrentContext(RunContext runContext, String spanName, Callable<V> callable) {
+            return inCurrentContext(runContext, spanName, null, callable);
+        }
+
+        @Override
+        public <V> V inCurrentContext(Execution execution, String spanName, Callable<V> callable) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public <V> V inCurrentContext(Execution execution, String spanName, Attributes additionalAttributes, Callable<V> callable) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public <V> V inNewContext(Execution execution, String spanName, Callable<V> callable) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public <V> V inNewContext(Execution execution, String spanName, Attributes additionalAttributes, Callable<V> callable) {
+            throw new UnsupportedOperationException();
+        }
     }
 
     /**

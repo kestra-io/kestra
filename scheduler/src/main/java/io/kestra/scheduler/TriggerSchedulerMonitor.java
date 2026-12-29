@@ -155,15 +155,15 @@ public class TriggerSchedulerMonitor implements Runnable {
     }
 
     private Optional<Execution> findLockingExecution(TriggerState state) {
+        // A worker-dispatch lock has no execution yet, and any past execution of the trigger is not the one holding it.
         if (state.getExecutionId() == null) {
-            return this.executionRepository.findAllByTrigger(state).next().blockOptional();
+            return Optional.empty();
         }
         return this.executionRepository.findByIdWithoutAcl(state.getTenantId(), state.getExecutionId());
     }
 
     private boolean canRelease(TriggerState state, Execution execution) {
-        // Without an execution id, the lookup returns any past execution of the trigger, not the one holding the lock.
-        if (state.getExecutionId() == null || !execution.getState().isTerminated()) {
+        if (!execution.getState().isTerminated()) {
             return false;
         }
         Instant endedAt = execution.getState().getEndDate().orElse(state.getUpdatedAt());

@@ -13,6 +13,7 @@
                     <header v-if="headerTitle" class="plugin-header">
                         <div class="plugin-header__row">
                             <KsIconButton
+                                data-test="plugin-layout-plugin-page-header-back"
                                 class="plugin-header__back"
                                 :ariaLabel="$t('pluginPage.header.back')"
                                 :to="backTo"

@@ -1,15 +1,16 @@
 <template>
     <template v-if="enabled && asItem">
-        <NavBarAction :icon="StopCircleOutline" @click="kill(true)">{{ $t('kill parents and subflow') }}</NavBarAction>
-        <NavBarAction :icon="StopCircleOutline" @click="kill(false)">{{ $t('kill only parents') }}</NavBarAction>
+        <NavBarAction data-test="kill" :icon="StopCircleOutline" @click="kill(true)">{{ $t('kill parents and subflow') }}</NavBarAction>
+        <NavBarAction data-test="kill-only-parents" :icon="StopCircleOutline" @click="kill(false)">{{ $t('kill only parents') }}</NavBarAction>
     </template>
-    <KsDropdown v-else-if="enabled" placement="bottom-end" class="kill-dropdown">
-        <KsButton :icon="StopCircleOutline" @click="kill(true)">
+    <KsDropdown data-test="kill-dropdown" v-else-if="enabled" placement="bottom-end" class="kill-dropdown">
+        <KsButton data-test="kill-stop-circle-outline" :icon="StopCircleOutline" @click="kill(true)">
             {{ $t("kill") }}
         </KsButton>
         <template #dropdown>
             <KsDropdownMenu class="m-dropdown-menu">
                 <KsDropdownItem
+                    data-test="kill-item"
                     :icon="StopCircleOutline"
                     danger
                     @click="kill(true)"
@@ -17,6 +18,7 @@
                     {{ $t('kill parents and subflow') }}
                 </KsDropdownItem>
                 <KsDropdownItem
+                    data-test="kill-only-parents-item"
                     :icon="StopCircleOutline"
                     danger
                     @click="kill(false)"

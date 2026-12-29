@@ -27,6 +27,7 @@
 
             <div v-if="showFilter" class="prop-filter-bar">
                 <KsInput
+                    data-test="schema-properties-section-filter-text-input"
                     v-model="filterText"
                     :placeholder="$t('plugins.filter_properties')"
                     clearable
@@ -37,6 +38,7 @@
                     </template>
                 </KsInput>
                 <KsSegmented
+                    data-test="schema-properties-section-filter-mode-segmented"
                     v-model="filterMode"
                     size="small"
                     :options="filterOptions"
@@ -54,7 +56,7 @@
                                 <span v-if="property['$required']" class="compact-req-dot" :title="$t('plugins.required')" />
                                 <span class="compact-prop-name">{{ String(propertyKey) }}</span>
                                 <template v-for="type in nonDeprecatedTypes(extractTypeInfo(property).types)" :key="type">
-                                    <a v-if="type.startsWith('#')" :href="type" class="compact-type-tag compact-type-tag-link" @click.stop>
+                                    <a data-test="schema-properties-section-compact-type-tag-link" v-if="type.startsWith('#')" :href="type" class="compact-type-tag compact-type-tag-link" @click.stop>
                                         {{ className(type) }}
                                     </a>
                                     <span v-else class="compact-type-tag">{{ type }}</span>
@@ -148,7 +150,7 @@
                                     </span>
                                     <span class="property-types">
                                         <template v-for="type in nonDeprecatedTypes(extractTypeInfo(property).types)" :key="type">
-                                            <a v-if="type.startsWith('#')" :href="type" class="ref-type-link" @click.stop>
+                                            <a data-test="schema-properties-section-ref-type-link" v-if="type.startsWith('#')" :href="type" class="ref-type-link" @click.stop>
                                                 <KsTag type="info">
                                                     {{ className(type) }}
                                                     <template #icon>

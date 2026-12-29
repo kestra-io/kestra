@@ -369,3 +369,7 @@ $types: success, warning, error, info;
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
 }
+
+.kel-scrollbar__thumb {
+    background-color: var(--ks-border-default) !important;
+}

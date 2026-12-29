@@ -1,13 +1,21 @@
 import {getCurrentScope, onScopeDispose, watch, type Ref} from "vue"
 import * as monaco from "monaco-editor/editor/editor.api"
 import {pebbleTokens} from "@kestra-io/plumage"
+import type {KsEditorRunLines} from "../utils/editorTypes"
 
 type CodeEditor = monaco.editor.IStandaloneCodeEditor
+
+const RUN_LINES_CLASS: Record<KsEditorRunLines["status"], string> = {
+    running: "ks-editor-run-lines-running",
+    breakpoint: "ks-editor-run-lines-breakpoint",
+    paused: "ks-editor-run-lines-paused",
+}
 
 export interface EditorDecorationsContext {
     pebbleEnabled: Ref<boolean>
     highlightLine: Ref<number | undefined>
     initialHighlight: Ref<string | undefined>
+    runLines: Ref<KsEditorRunLines[] | undefined>
     codeEditor: () => CodeEditor | undefined
     modifiedEditor: () => CodeEditor | undefined
 }
@@ -22,12 +30,20 @@ export function useEditorDecorations(ctx: EditorDecorationsContext) {
     let painted: {model: monaco.editor.ITextModel, version: number} | undefined
 
     function attach(editor: monaco.editor.IStandaloneCodeEditor | monaco.editor.IStandaloneDiffEditor) {
-        collection = editor.createDecorationsCollection()
+        collection = editor.createDecorationsCollection(runLinesDecorations())
         painted = undefined
+    }
+
+    function runLinesDecorations(): monaco.editor.IModelDeltaDecoration[] {
+        return (ctx.runLines.value ?? []).map(({start, end, status}) => ({
+            range: new monaco.Range(start, 1, end, 1),
+            options: {isWholeLine: true, className: RUN_LINES_CLASS[status]},
+        }))
     }
 
     function apply() {
         collection?.clear()
+        collection?.append(runLinesDecorations())
         if (lists.lines) collection?.append(lists.lines)
         if (lists.pebble) collection?.append(lists.pebble)
     }
@@ -100,6 +116,8 @@ export function useEditorDecorations(ctx: EditorDecorationsContext) {
     watch(ctx.highlightLine, (line) => {
         if (line) selectLine(line)
     })
+
+    watch(ctx.runLines, apply)
 
     if (getCurrentScope()) {
         onScopeDispose(() => {

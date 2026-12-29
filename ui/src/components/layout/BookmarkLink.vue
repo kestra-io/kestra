@@ -2,16 +2,18 @@
     <div class="bookmark-link" :class="{editing}">
         <div v-if="editing" class="edit-row">
             <KsInput
+                data-test="bookmark-link-updated-title-input"
                 class="bookmark-input"
                 ref="titleInput"
                 v-model="updatedTitle"
                 @keyup.enter="renameBookmark"
                 @keyup.esc="editing = false"
             />
-            <CheckCircle @click.stop="renameBookmark" class="save" />
+            <CheckCircle data-test="bookmark-link-rename-bookmark" @click.stop="renameBookmark" class="save" />
         </div>
         <template v-else>
             <router-link
+                data-test="bookmark-link-bookmark-anchor-link"
                 class="bookmark-anchor"
                 :to="href"
                 :title="title"
@@ -19,10 +21,12 @@
                 <span class="bookmark-title">{{ title }}</span>
                 <div class="buttons">
                     <Pencil
+                        data-test="bookmark-link-start-edit-bookmark"
                         @click.stop.prevent="startEditBookmark"
                         :title="$t('edit')"
                     />
                     <Delete
+                        data-test="bookmark-link-delete-bookmark"
                         @click.prevent="deleteBookmark"
                         :title="$t('delete')"
                     />

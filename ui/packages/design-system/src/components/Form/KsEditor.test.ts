@@ -249,6 +249,7 @@ describe("KsEditor / useEditorDecorations", () => {
             pebbleEnabled: ref(true),
             highlightLine: ref(undefined),
             initialHighlight: ref(undefined),
+            runLines: ref(undefined),
             codeEditor: () => codeEditor,
             modifiedEditor: () => codeEditor,
         })

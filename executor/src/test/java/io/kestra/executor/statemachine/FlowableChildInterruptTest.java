@@ -14,11 +14,13 @@ import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.runners.WorkerTaskResult;
+import io.kestra.executor.ExecutorContext;
 import io.kestra.executor.testkit.Executions;
 import io.kestra.executor.testkit.ExecutorTestHarness;
 import io.kestra.executor.testkit.Flows;
 import io.kestra.executor.testkit.Results;
 import io.kestra.executor.testkit.ScriptedWorker;
+import io.kestra.plugin.core.flow.StatefulTask;
 
 import static io.kestra.executor.testkit.HarnessAssert.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -78,6 +80,7 @@ class FlowableChildInterruptTest {
         assertThat(interrupt.getTaskRunIds()).as("every running leaf, nested ones included").containsExactlyInAnyOrder(taskRun(created, "b").getId(), taskRun(created, "c").getId());
         assertThat(interrupt.getTaskRunState()).as("onChildFailure defaults to FAIL").isEqualTo(State.Type.FAILED);
         assertThat(taskRunState(created, "seq")).isEqualTo(State.Type.FAILED);
+        assertThat(taskRun(created, "seq").lastAttempt().getState().isTerminated()).as("an unfinished attempt shows an endless duration").isTrue();
     }
 
     @Test
@@ -112,6 +115,59 @@ class FlowableChildInterruptTest {
         // Then
         assertThat(harness.kills()).as("no sibling is interrupted").isEmpty();
         assertThat(taskRunState(created, "b")).isEqualTo(State.Type.RUNNING);
+    }
+
+    @Test
+    void shouldLetARestartContinueTheWaitingTasksThatAFailedSiblingInterrupted() {
+        // Given
+        FlowWithSource flow = Flows.yaml("""
+            id: parallel-waiting-children
+            namespace: io.kestra.tests
+            tasks:
+              - id: parallel
+                type: io.kestra.plugin.core.flow.Parallel
+                tasks:
+                  - id: a
+                    type: io.kestra.plugin.core.log.Log
+                    message: a
+                  - id: loop
+                    type: io.kestra.plugin.core.flow.LoopUntil
+                    condition: "{{ false }}"
+                    tasks:
+                      - id: body
+                        type: io.kestra.plugin.core.log.Log
+                        message: body
+                  - id: approval
+                    type: io.kestra.plugin.core.flow.Approval
+            """);
+        harness.registerFlow(flow);
+        Execution created = Executions.created(flow);
+        Execution running = created.withState(State.Type.RUNNING).withTaskRunList(List.of(
+            startedTaskRun(created, "parallel", null),
+            startedTaskRun(created, "a", "parallel").withStateAndAttempt(State.Type.FAILED),
+            startedTaskRun(created, "loop", "parallel").withStateAndAttempt(State.Type.PAUSED),
+            startedTaskRun(created, "body", "loop").withStateAndAttempt(State.Type.SUCCESS),
+            startedTaskRun(created, "approval", "parallel").withStateAndAttempt(State.Type.PAUSED)
+        ));
+
+        // When
+        ExecutorContext context = harness.process(flow, running);
+
+        // Then
+        assertThat(context.getException()).isNull();
+        Execution failed = context.getExecution();
+        assertThat(List.of("loop", "approval")).allSatisfy(taskId ->
+        {
+            TaskRun waiting = failed.findTaskRunsByTaskId(taskId).getFirst();
+            assertThat(waiting.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+            assertThat(((StatefulTask) flow.findTaskByTaskIdOrNull(taskId)).startsOverOnRestart(failed, waiting)).isFalse();
+        });
+    }
+
+    private static TaskRun startedTaskRun(Execution execution, String taskId, String parentId) {
+        return TaskRun.builder()
+            .tenantId(execution.getTenantId()).namespace(execution.getNamespace()).flowId(execution.getFlowId()).executionId(execution.getId())
+            .id(taskId).taskId(taskId).parentTaskRunId(parentId).state(new State()).build().run();
     }
 
     /** a fails while b, and c inside the sequential seq, are still running on a worker. */

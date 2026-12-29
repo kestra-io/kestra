@@ -1,6 +1,7 @@
 <template>
     <ElConfigProvider :locale="paginationLocale" namespace="kel">
         <ElPagination
+            ref="pagination"
             v-bind="({...filteredProps(), ...$attrs} as PaginationProps)"
             @update:current-page="emit('update:currentPage', $event)"
             @update:page-size="emit('update:pageSize', $event)"
@@ -11,7 +12,7 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, type HTMLAttributes} from "vue"
+    import {computed, onMounted, onUpdated, useTemplateRef, type ComponentPublicInstance, type HTMLAttributes} from "vue"
     import {ElConfigProvider, ElPagination, type PaginationProps, type PaginationPropsPublic} from "element-plus"
     import de from "element-plus/es/locale/lang/de"
     import en from "element-plus/es/locale/lang/en"
@@ -75,6 +76,17 @@
         currentChange: [page: number]
         sizeChange: [size: number]
     }>()
+
+    const pagination = useTemplateRef<ComponentPublicInstance>("pagination")
+
+    // Element Plus draws the total and passes it no attributes, so it gets its data-test here.
+    function nameTotal() {
+        const root = pagination.value?.$el as HTMLElement | undefined
+        root?.querySelector?.(".kel-pagination__total")?.setAttribute("data-test", "ks-pagination-total")
+    }
+
+    onMounted(nameTotal)
+    onUpdated(nameTotal)
 </script>
 
 <style lang="scss">

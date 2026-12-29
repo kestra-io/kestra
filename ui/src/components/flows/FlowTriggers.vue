@@ -34,9 +34,9 @@
             :selectionMapper="selectionMapper"
         >
             <template #bulk-actions>
-                <KsButton @click="bulkSetDisabled(false)">{{ $t("enable") }}</KsButton>
-                <KsButton @click="bulkSetDisabled(true)">{{ $t("disable") }}</KsButton>
-                <KsButton @click="bulkUnlock()">{{ $t("unlock") }}</KsButton>
+                <KsButton data-test="flow-triggers-bulk-set-disabled" @click="bulkSetDisabled(false)">{{ $t("enable") }}</KsButton>
+                <KsButton data-test="flow-triggers-disable" @click="bulkSetDisabled(true)">{{ $t("disable") }}</KsButton>
+                <KsButton data-test="flow-triggers-bulk-unlock" @click="bulkUnlock()">{{ $t("unlock") }}</KsButton>
             </template>
 
             <KsTableColumn type="expand">
@@ -137,6 +137,7 @@
                     <template v-else-if="col.prop === 'executionId'">
                         <div class="execution-cell">
                             <router-link
+                                data-test="flow-triggers-executions-update-link"
                                 v-if="scope.row.executionId && scope.row.namespace && scope.row.flowId"
                                 :to="{name: 'executions/update', params: {tenant: route.params?.tenant, namespace: scope.row.namespace, flowId: scope.row.flowId, id: scope.row.executionId}}"
                             >
@@ -163,6 +164,7 @@
                 <template #default="scope">
                     <template v-if="isSchedule(scope.row.type) && !scope.row.backfill">
                         <KsButton
+                            data-test="flow-triggers-set-backfill-modal"
                             :icon="CalendarCollapseHorizontalOutline"
                             @click="setBackfillModal(scope.row as TriggerRow, true)"
                             :disabled="scope.row.disabled || scope.row.sourceDisabled"
@@ -195,6 +197,7 @@
                         <!-- update:modelValue (not change) keeps the switch prop-controlled: the knob only
                              moves when the row data changes, so cancelling the enable dialog leaves it intact. -->
                         <KsSwitch
+                            data-test="flow-triggers-switch-text-switch"
                             :modelValue="!(scope.row.disabled || scope.row.sourceDisabled)"
                             @update:modelValue="(value: string | number | boolean | undefined) => setDisabled(scope.row as TriggerRow, Boolean(value))"
                             inlinePrompt
@@ -210,6 +213,7 @@
                     <div class="row-actions-cell">
                         <KsTooltip v-if="canSendTestEvent(scope.row as TriggerRow)" :content="$t('test_event.button')">
                             <KsButton
+                                data-test="flow-triggers-send-test-event"
                                 data-onboarding-target="trigger-test-event-button"
                                 link
                                 size="small"
@@ -218,8 +222,9 @@
                                 @click="sendTestEvent(scope.row as TriggerRow)"
                             />
                         </KsTooltip>
-                        <KsDropdown trigger="click" placement="bottom-end">
+                        <KsDropdown data-test="flow-triggers-details-dropdown" trigger="click" placement="bottom-end">
                             <KsButton
+                                data-test="flow-triggers-actions"
                                 :icon="DotsVertical"
                                 link
                                 size="small"
@@ -227,11 +232,12 @@
                             />
                             <template #dropdown>
                                 <KsDropdownMenu>
-                                    <KsDropdownItem @click="openDetails(scope.row as TriggerRow)">
+                                    <KsDropdownItem data-test="flow-triggers-open-details-item" @click="openDetails(scope.row as TriggerRow)">
                                         <TextSearch />
                                         {{ $t("details") }}
                                     </KsDropdownItem>
                                     <KsDropdownItem
+                                        data-test="flow-triggers-restart-item"
                                         v-if="userCan(action.RESTART)"
                                         :disabled="!scope.row.locked"
                                         @click="restart(scope.row as TriggerRow)"
@@ -240,6 +246,7 @@
                                         {{ $t("restart") }}
                                     </KsDropdownItem>
                                     <KsDropdownItem
+                                        data-test="flow-triggers-unlock-item"
                                         v-if="userCan(action.UNLOCK) && scope.row.kind !== 'REALTIME'"
                                         :disabled="!scope.row.locked"
                                         @click="unlock(scope.row as TriggerRow)"
@@ -257,6 +264,7 @@
 
         <div v-if="triggersWithType.length" class="add-trigger">
             <KsButton
+                data-test="flow-triggers-add-new-trigger"
                 @click="addNewTrigger"
                 :icon="Plus"
                 class="add-trigger-button"
@@ -271,6 +279,7 @@
         >
             <template #button>
                 <KsButton
+                    data-test="flow-triggers-no-code-creation-triggers"
                     type="primary"
                     @click="addNewTrigger"
                     :icon="Plus"
@@ -284,6 +293,7 @@
     <TestEventDialog v-model="isTestEventOpen" :target="testEventTarget" @sent="onTestEventSent" />
 
     <KsDialog
+        data-test="flow-triggers-is-backfill-open-dialog"
         v-model="isBackfillOpen"
         destroyOnClose
         :appendToBody="true"
@@ -297,22 +307,26 @@
         <KsForm :model="backfill" labelPosition="top">
             <div class="pickers">
                 <div class="small-picker">
-                    <KsFormItem :label="$t('start date')">
+                    <KsFormItem data-test="flow-triggers-start-date-field" :label="$t('start date')">
                         <KsDatePicker
+                            data-test="flow-triggers-start-date"
                             v-model="backfill.start"
                             type="datetime"
+                            :timezone="dateUtils.currentTimezone()"
                             :placeholder="$t('start date')"
-                            :disabledDate="(time: Date): boolean => new Date() < time || !!(backfill.end && time > backfill.end)"
+                            :disabledDate="(time: Date): boolean => isBackfillDateDisabled(time, {end: backfill.end})"
                         />
                     </KsFormItem>
                 </div>
                 <div class="small-picker">
-                    <KsFormItem :label="$t('end date')">
+                    <KsFormItem data-test="flow-triggers-end-date-field" :label="$t('end date')">
                         <KsDatePicker
+                            data-test="flow-triggers-end-date"
                             v-model="backfill.end"
                             type="datetime"
+                            :timezone="dateUtils.currentTimezone()"
                             :placeholder="$t('end date')"
-                            :disabledDate="(time: Date): boolean => new Date() < time || !!(backfill.start && backfill.start > time)"
+                            :disabledDate="(time: Date): boolean => isBackfillDateDisabled(time, {start: backfill.start})"
                         />
                     </KsFormItem>
                 </div>
@@ -328,6 +342,7 @@
         />
         <template #footer>
             <KsButton
+                data-test="flow-triggers-post-backfill"
                 type="primary"
                 @click="postBackfill()"
                 :disabled="checkBackfill"
@@ -348,6 +363,7 @@
     </TriggerEnableDialog>
 
     <KsDrawer
+        data-test="flow-triggers-details-drawer"
         v-if="isOpen"
         v-model="isOpen"
     >
@@ -390,6 +406,7 @@
     import {storageKeys} from "../../utils/constants"
     import {flattenInputs, hasMissingRequiredInputs} from "../../utils/inputs"
     import {normalizeInputValues} from "../../utils/submitTask"
+    import {isBackfillDateDisabled} from "../../utils/scheduleDate"
     import type {ExecutionLabelInput} from "../../utils/executionLabels"
 
     import {useFlowStore, type FlowRevision} from "../../stores/flow"
@@ -409,7 +426,7 @@
     import BreakableText from "../BreakableText"
     import {WEBHOOK_TRIGGER_TYPE} from "../../utils/webhook"
 
-    import {useTableColumns, type ColumnConfig} from "@kestra-io/design-system"
+    import {dateUtils, useTableColumns, type ColumnConfig} from "@kestra-io/design-system"
     import {useTriggerFilter} from "../filter/configurations/triggerFilter"
     import {FLOW_PARENT_ROUTE} from "./flowTabs"
 

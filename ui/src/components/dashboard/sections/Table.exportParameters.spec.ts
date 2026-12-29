@@ -5,7 +5,7 @@ import {i18nMount} from "../../../../tests/unit/i18nMount"
 const {generate} = vi.hoisted(() => ({generate: vi.fn()}))
 
 vi.mock("../composables/useDashboards", () => ({
-    useChartGenerator: () => ({EMPTY_TEXT: "", generate}),
+    useChartGenerator: () => ({EMPTY_TEXT: "", generate, requestFilters: {value: []}}),
     isPaginationEnabled: () => true,
 }))
 
@@ -27,7 +27,7 @@ const mountTable = () =>
             },
         },
         global: {
-            stubs: {KsDataTable: true, KsTableColumn: true, KsNoData: true, TableQuickFilter: true, Motion: true},
+            stubs: {KsNoData: true, TableQuickFilter: true, Motion: true},
         },
     })
 
@@ -50,7 +50,8 @@ describe("Table export parameters", () => {
         )
         await flushPromises()
 
-        wrapper.findComponent({name: "KsDataTable"}).vm.$emit("page-changed", {page: 2, size: 10})
+        wrapper.findComponent({name: "KsDataTable"}).vm.$emit("update:pageSize", 10)
+        wrapper.findComponent({name: "KsDataTable"}).vm.$emit("update:currentPage", 2)
         await flushPromises()
 
         expect(wrapper.vm.exportParameters()).toEqual({

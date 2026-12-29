@@ -24,13 +24,21 @@ function replaceLinkTags(message: string, render: (link: LinkTag) => string): st
 }
 
 /**
- * Converts [[link execution="..." flowId="..." namespace="..."]] patterns
- * in a message string into <router-md> tags for later DOM linkification.
+ * Applies `replace` to the text between the tags of sanitized HTML and leaves the tags as they are,
+ * since markup inserted in an attribute value would undo the sanitization.
  */
-export function processLinkTags(message: string): string {
-    return replaceLinkTags(message, ({execution, flowId, namespace}) =>
+export function replaceInText(html: string, replace: (text: string) => string): string {
+    return html.replace(/<[^>]*>|[^<]+/g, (token) => token.startsWith("<") ? token : replace(token))
+}
+
+/**
+ * Converts [[link execution="..." flowId="..." namespace="..."]] patterns in the text
+ * of sanitized HTML into <router-md> tags for later DOM linkification.
+ */
+export function processLinkTags(html: string): string {
+    return replaceInText(html, (text) => replaceLinkTags(text, ({execution, flowId, namespace}) =>
         `<router-md execution="${execution}" flowId="${flowId}" namespace="${namespace}"></router-md>`,
-    )
+    ))
 }
 
 export function linkTagsAsText(message: string): string {

@@ -1,5 +1,6 @@
 <template>
     <NavBarAction
+        data-test="unqueue-is-drawer-open"
         v-if="enabled"
         :icon="QueueFirstInLastOut"
         @click="isDrawerOpen = !isDrawerOpen"
@@ -7,7 +8,7 @@
         {{ $t('unqueue') }}
     </NavBarAction>
 
-    <KsDialog v-if="isDrawerOpen" v-model="isDrawerOpen" destroyOnClose :appendToBody="true">
+    <KsDialog data-test="unqueue-is-drawer-open-dialog" v-if="isDrawerOpen" v-model="isDrawerOpen" destroyOnClose :appendToBody="true">
         <template #header>
             <span>{{ $t('unqueue') }}</span>
         </template>
@@ -19,6 +20,7 @@
             <p>{{ $t("unqueue note") }}</p>
 
             <KsSelect
+                data-test="unqueue-selected-status-select"
                 :required="true"
                 v-model="selectedStatus"
             >
@@ -38,7 +40,7 @@
         </template>
 
         <template #footer>
-            <KsButton :icon="QueueFirstInLastOut" type="primary" @click="unqueue()" nativeType="submit">
+            <KsButton data-test="unqueue" :icon="QueueFirstInLastOut" type="primary" @click="unqueue()" nativeType="submit">
                 {{ $t('unqueue') }}
             </KsButton>
         </template>

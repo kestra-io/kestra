@@ -1,14 +1,10 @@
 <template>
-    <KsCard class="decision-card" :class="`outcome-${style.tone}`">
+    <KsCard class="decision-card" :class="[`outcome-${style.tone}`, {flush}]">
         <div class="title-row">
             <component :is="style.icon" class="title-icon" />
             <h3>{{ title }}</h3>
             <span v-if="reason" class="reason" data-test="decision-reason">{{ reason }}</span>
         </div>
-
-        <p v-if="explanation" class="explanation" data-test="decision-explanation">
-            {{ explanation }}
-        </p>
 
         <p v-if="note" class="note" data-test="decision-note">
             {{ note }}
@@ -28,6 +24,10 @@
                 <span v-if="at" class="at" data-test="decision-at"><KsDateAgo :date="at" /></span>
             </div>
         </div>
+
+        <div v-if="$slots.default" class="actions">
+            <slot />
+        </div>
     </KsCard>
 </template>
 
@@ -45,12 +45,13 @@
         outcome: DecisionOutcome;
         title: string;
         reason?: string;
-        explanation?: string;
         note?: string | null;
         inputs?: object;
         by?: string | null;
         byText?: string;
         at?: string | null;
+        /** Fills the container that holds it instead of standing as a card inside it: no frame and no radius, a rule on top. */
+        flush?: boolean;
     }>()
 
     const STYLES: Record<DecisionOutcome, {tone: "success" | "error" | "warning" | "neutral"; icon: Component}> = {
@@ -71,6 +72,12 @@
         border-color: color-mix(in oklab, var(--outcome-border) 55%, var(--ks-border-default));
         border-left: 3px solid var(--outcome-border);
         background-color: color-mix(in oklab, var(--outcome-border) 8%, var(--ks-bg-surface));
+    }
+
+    .flush {
+        border: none;
+        border-top: 1px solid color-mix(in oklab, var(--outcome-border) 55%, var(--ks-border-default));
+        border-radius: 0;
     }
 
     .outcome-success {
@@ -115,11 +122,6 @@
         color: var(--ks-text-secondary);
     }
 
-    .explanation {
-        margin: var(--ks-spacing-3) 0 0;
-        color: var(--ks-text-secondary);
-    }
-
     .note {
         margin: var(--ks-spacing-3) 0 0;
         white-space: pre-wrap;
@@ -156,6 +158,14 @@
 
     .at {
         font-size: var(--ks-font-size-xs);
+    }
+
+    .actions {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: var(--ks-spacing-3);
+        margin-top: var(--ks-spacing-3);
     }
 
     .avatar {

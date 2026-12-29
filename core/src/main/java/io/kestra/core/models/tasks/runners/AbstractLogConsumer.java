@@ -31,8 +31,7 @@ public abstract class AbstractLogConsumer implements BiConsumer<String, Boolean>
     }
 
     /**
-     * Returns the end of the text printed by the commands, limited in size and with secrets masked,
-     * or {@code null} if this consumer does not keep it.
+     * Returns the last lines printed by the commands with secrets masked, or {@code null} if this consumer does not keep them.
      */
     public String getLogTail() {
         return null;

@@ -43,7 +43,7 @@ public class ScriptOutput implements Output {
     private final int stdErrLineCount;
 
     /**
-     * The end of the text printed by the commands, limited in size and with secrets masked. Null if the log consumer does not keep it.
+     * The last lines printed by the commands with secrets masked. Null if the log consumer does not keep them.
      */
     @JsonIgnore
     private final String logTail;

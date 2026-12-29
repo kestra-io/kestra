@@ -97,19 +97,17 @@ class DefaultLogConsumerTest {
     }
 
     @Test
-    void shouldKeepOnlyTheEndOfTheOutputWhenItIsTooLong() {
+    void shouldKeepOnlyTheLastLinesInTheLogTail() {
         var consumer = new DefaultLogConsumer(runContextFactory.of("id", "namespace", IdUtils.create()));
 
-        consumer.accept("first line", false);
-        for (int i = 0; i < 5_000; i++) {
+        for (int i = 0; i <= DefaultLogConsumer.LOG_TAIL_LINES; i++) {
             consumer.accept("line %d".formatted(i), false);
         }
-        consumer.accept("last line", true);
 
-        assertThat(consumer.getLogTail())
-            .hasSize(DefaultLogConsumer.MAX_LOG_TAIL_LENGTH)
-            .doesNotContain("first line")
-            .endsWith("line 4999\nlast line");
+        assertThat(consumer.getLogTail().lines())
+            .hasSize(DefaultLogConsumer.LOG_TAIL_LINES)
+            .startsWith("line 1")
+            .endsWith("line 100");
     }
 
     @Test
@@ -127,15 +125,14 @@ class DefaultLogConsumerTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void shouldMaskSecretsInTheLogTailEvenWhereItIsCut() {
+    void shouldMaskSecretsInTheLogTail() {
         var runContext = TestsUtils.mockRunContext(runContextFactory, Return.builder().id("return").type(Return.class.getName()).build(), Map.of());
         var consumer = new DefaultLogConsumer(runContext);
         var secret = "my-secret-value";
         ((Consumer<String>) runContext.getVariables().get(RunVariables.SECRET_CONSUMER_VARIABLE_NAME)).accept(secret);
 
-        // the limit falls in the middle of the secret
-        consumer.accept(secret.concat("a".repeat(DefaultLogConsumer.MAX_LOG_TAIL_LENGTH - 5)), false);
+        consumer.accept("token is %s".formatted(secret), false);
 
-        assertThat(consumer.getLogTail()).startsWith("*****a").doesNotContain("value");
+        assertThat(consumer.getLogTail()).isEqualTo("token is ******");
     }
 }

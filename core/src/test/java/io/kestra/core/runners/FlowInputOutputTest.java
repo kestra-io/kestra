@@ -1131,6 +1131,24 @@ class FlowInputOutputTest {
             .hasMessageNotContaining("does not exist");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = { "build.gradle", "nope.txt", "\ud800" })
+    void shouldNotDiscloseWorkingDirectoryForFileInputWhenPathIsRelative(String path) {
+        // Given
+        Flow flow = Flow.builder()
+            .id("lfi-child")
+            .tenantId(MAIN_TENANT)
+            .namespace("io.kestra.test")
+            .inputs(List.of(FileInput.builder().id("d").type(Type.FILE).required(true).build()))
+            .build();
+
+        // When / Then
+        assertThatThrownBy(() -> flowInputOutput.readExecutionInputs(flow, DEFAULT_TEST_EXECUTION, Map.of("d", path)))
+            .isInstanceOf(InputOutputValidationException.class)
+            .hasMessageContaining("The file '" + path + "'")
+            .hasMessageNotContaining(Path.of("").toAbsolutePath().toString());
+    }
+
     private static Stream<Input<?>> inputsThatDoNotAcceptFileUploads() {
         return Stream.of(
             IonInput.builder().id("upload").type(Type.ION).build(),

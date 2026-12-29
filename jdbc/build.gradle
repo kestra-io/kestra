@@ -12,7 +12,7 @@ dependencies {
     implementation("io.micronaut.sql:micronaut-jdbc-hikari")
     implementation("io.micronaut.sql:micronaut-jooq")
     // see https://github.com/jOOQ/jOOQ/issues/14865
-    compileOnly ("jakarta.xml.bind:jakarta.xml.bind-api:4.0.5")
+    compileOnly ("jakarta.xml.bind:jakarta.xml.bind-api:4.0.6")
 
     testImplementation("com.h2database:h2")
     testImplementation project(':tests')

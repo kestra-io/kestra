@@ -3,15 +3,17 @@
     <h2 class="big-title">
         {{ title }}
     </h2>
-    <div class="big-card-grid">
-        <ContextDocsLink :href="item.path" class="big-card" v-for="item in protectedNavigation" :key="item.path">
-            <h4 class="card-title">
-                {{ item.title }}
-            </h4>
-            <p class="card-text">
-                {{ item.description }}
-            </p>
-        </ContextDocsLink>
+    <div class="big-card-container">
+        <div class="big-card-grid">
+            <ContextDocsLink :href="item.path" class="big-card" v-for="item in protectedNavigation" :key="item.path">
+                <h4 class="card-title">
+                    {{ item.title }}
+                </h4>
+                <p class="card-text">
+                    {{ item.description }}
+                </p>
+            </ContextDocsLink>
+        </div>
     </div>
 </template>
 
@@ -47,10 +49,20 @@
 </script>
 
 <style scoped>
+.big-card-container {
+    container-type: inline-size;
+}
+
 .big-card-grid{
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
+}
+
+@container (min-width: 550px) {
+    .big-card-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 h2.big-title {
@@ -63,6 +75,8 @@ h2.big-title {
 }
 
 .big-card{
+    min-width: 0;
+    overflow-wrap: break-word;
     border-radius: 0.5rem;
     text-decoration: none;
     background: linear-gradient(180deg, var(--ks-bg-elevated) 0%, var(--ks-bg-base) 100%);

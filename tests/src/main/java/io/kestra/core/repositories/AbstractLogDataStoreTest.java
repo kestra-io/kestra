@@ -25,6 +25,7 @@ import io.kestra.core.models.QueryFilter.Field;
 import io.kestra.core.models.QueryFilter.Logical;
 import io.kestra.core.models.QueryFilter.Op;
 import io.kestra.core.models.dashboards.AggregationType;
+import io.kestra.core.models.dashboards.ChartQuery;
 import io.kestra.core.models.dashboards.ColumnDescriptor;
 import io.kestra.core.models.dashboards.filters.In;
 import io.kestra.core.models.executions.Execution;
@@ -698,11 +699,10 @@ public abstract class AbstractLogDataStoreTest {
     @Test
     void fetchData() throws Exception {
         var results = logDataStore.fetchData(
-            distinctTenant,
             Logs.builder().type(Logs.class.getName())
                 .columns(Map.of("count", ColumnDescriptor.<Logs.Fields> builder().field(Logs.Fields.LEVEL).agg(AggregationType.COUNT).build()))
                 .build(),
-            ZonedDateTime.now().minusYears(10), ZonedDateTime.now().plusYears(10), null
+            new ChartQuery(distinctTenant, List.of(), ZonedDateTime.now().minusYears(10), ZonedDateTime.now().plusYears(10), null)
         );
 
         if (logDataStore.canAggregate()) {
@@ -716,7 +716,6 @@ public abstract class AbstractLogDataStoreTest {
     @Test
     void fetchData_narrowsOnEveryLevelFilter() throws Exception {
         var results = logDataStore.fetchData(
-            levelsTenant,
             Logs.builder().type(Logs.class.getName())
                 .columns(Map.of("count", ColumnDescriptor.<Logs.Fields> builder().field(Logs.Fields.LEVEL).agg(AggregationType.COUNT).build()))
                 .where(List.of(
@@ -724,7 +723,7 @@ public abstract class AbstractLogDataStoreTest {
                     In.<Logs.Fields> builder().field(Logs.Fields.LEVEL).values(List.of("ERROR")).build()
                 ))
                 .build(),
-            ZonedDateTime.now().minusYears(10), ZonedDateTime.now().plusYears(10), null
+            new ChartQuery(levelsTenant, List.of(), ZonedDateTime.now().minusYears(10), ZonedDateTime.now().plusYears(10), null)
         );
 
         if (logDataStore.canAggregate()) {
@@ -738,11 +737,11 @@ public abstract class AbstractLogDataStoreTest {
     @Test
     void fetchValue() throws Exception {
         var result = logDataStore.fetchValue(
-            distinctTenant,
             LogsKPI.builder().type(LogsKPI.class.getName())
                 .columns(ColumnDescriptor.<Logs.Fields> builder().field(Logs.Fields.LEVEL).agg(AggregationType.COUNT).build())
                 .build(),
-            ZonedDateTime.now().minusYears(10), ZonedDateTime.now().plusYears(10), false
+            new ChartQuery(distinctTenant, List.of(), ZonedDateTime.now().minusYears(10), ZonedDateTime.now().plusYears(10), null),
+            false
         );
 
         assertThat(result).isEqualTo(logDataStore.canAggregate() ? 3.0 : 0.0);

@@ -4,7 +4,7 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
+import java.util.Optional;
 
 import org.slf4j.event.Level;
 
@@ -18,8 +18,8 @@ import io.kestra.core.models.executions.LogEntry;
 public interface ILogs extends IData<ILogs.Fields> {
 
     @Override
-    default Set<QueryFilter.Field> globalFilterFields() {
-        return Set.of(QueryFilter.Field.NAMESPACE, QueryFilter.Field.FLOW_ID, QueryFilter.Field.LEVEL);
+    default Optional<QueryFilter.Resource> globalFilterResource() {
+        return Optional.of(QueryFilter.Resource.LOG);
     }
 
     default List<AbstractFilter<ILogs.Fields>> whereWithGlobalFilters(List<QueryFilter> filters, ZonedDateTime startDate, ZonedDateTime endDate, List<AbstractFilter<ILogs.Fields>> where) {

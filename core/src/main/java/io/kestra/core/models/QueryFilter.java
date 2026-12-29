@@ -704,6 +704,12 @@ public record QueryFilter(
                 );
             }
         },
+        METRIC {
+            @Override
+            public List<Field> supportedField() {
+                return List.of(Field.NAMESPACE, Field.FLOW_ID, Field.EXECUTION_ID, Field.TASK_ID);
+            }
+        },
         TRACE {
             @Override
             public List<Field> supportedField() {

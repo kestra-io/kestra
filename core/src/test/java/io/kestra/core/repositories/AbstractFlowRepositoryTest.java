@@ -28,6 +28,7 @@ import io.kestra.core.models.QueryFilter.Op;
 import io.kestra.core.models.SearchResult;
 import io.kestra.core.models.conditions.ConditionContext;
 import io.kestra.core.models.dashboards.AggregationType;
+import io.kestra.core.models.dashboards.ChartQuery;
 import io.kestra.core.models.dashboards.ColumnDescriptor;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionTrigger;
@@ -1700,7 +1701,6 @@ public abstract class AbstractFlowRepositoryTest {
         try {
             var now = ZonedDateTime.now();
             ArrayListTotal<Map<String, Object>> data = flowRepository.fetchData(
-                tenant,
                 Flows.<ColumnDescriptor<Flows.Fields>> builder()
                     .type(Flows.class.getName())
                     .columns(
@@ -1710,9 +1710,7 @@ public abstract class AbstractFlowRepositoryTest {
                         )
                     )
                     .build(),
-                now.minusHours(1),
-                now,
-                null
+                new ChartQuery(tenant, List.of(), now.minusHours(1), now, null)
             );
 
             // Should return only 1 row (latest revision), not 3
@@ -1738,7 +1736,6 @@ public abstract class AbstractFlowRepositoryTest {
         try {
             var now = ZonedDateTime.now();
             Double value = flowRepository.fetchValue(
-                tenant,
                 FlowsKPI.<ColumnDescriptor<FlowsKPI.Fields>> builder()
                     .type(FlowsKPI.class.getName())
                     .columns(
@@ -1748,8 +1745,7 @@ public abstract class AbstractFlowRepositoryTest {
                             .build()
                     )
                     .build(),
-                now.minusHours(1),
-                now,
+                new ChartQuery(tenant, List.of(), now.minusHours(1), now, null),
                 false
             );
 

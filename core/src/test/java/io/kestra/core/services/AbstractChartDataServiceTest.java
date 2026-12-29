@@ -8,6 +8,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import io.kestra.core.junit.annotations.KestraTest;
+import io.kestra.core.models.dashboards.ChartQuery;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.dashboards.charts.Chart;
@@ -61,7 +62,7 @@ public abstract class AbstractChartDataServiceTest {
                                      - prod_graph
             """, Chart.class);
 
-        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(tenant, chart, ZonedDateTime.now().minusDays(30), ZonedDateTime.now(), Pageable.UNPAGED);
+        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(chart, new ChartQuery(tenant, List.of(), ZonedDateTime.now().minusDays(30), ZonedDateTime.now(), Pageable.UNPAGED));
 
         assertThat(result).isNotNull();
     }
@@ -92,7 +93,7 @@ public abstract class AbstractChartDataServiceTest {
                           value: "company.team"
             """, KPI.class);
 
-        List<Map<String, Object>> result = chartDataService.generateKPI(tenant, chart, ZonedDateTime.now().minusDays(30), ZonedDateTime.now());
+        List<Map<String, Object>> result = chartDataService.generateKPI(chart, new ChartQuery(tenant, List.of(), ZonedDateTime.now().minusDays(30), ZonedDateTime.now(), null));
 
         assertThat(result).isNotEmpty();
     }
@@ -121,7 +122,7 @@ public abstract class AbstractChartDataServiceTest {
                   value: "%s"
             """.formatted(namespace), Chart.class);
 
-        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(tenant, chart, ZonedDateTime.now().minusDays(1), null, Pageable.UNPAGED);
+        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(chart, new ChartQuery(tenant, List.of(), ZonedDateTime.now().minusDays(1), null, Pageable.UNPAGED));
 
         assertThat(result.getTotal()).isEqualTo(2);
         assertThat(result).allSatisfy(row -> assertThat(row).containsOnlyKeys("id", "namespace", "state", ChartDataService.EXECUTION_LINK_KEY));
@@ -154,7 +155,7 @@ public abstract class AbstractChartDataServiceTest {
                   value: "%s"
             """.formatted(namespace), Chart.class);
 
-        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(tenant, chart, ZonedDateTime.now().minusDays(1), null, Pageable.UNPAGED);
+        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(chart, new ChartQuery(tenant, List.of(), ZonedDateTime.now().minusDays(1), null, Pageable.UNPAGED));
 
         assertThat(result).singleElement().satisfies(row -> {
             assertThat(row).containsOnlyKeys("id", "ns", "flow", ChartDataService.EXECUTION_LINK_KEY);
@@ -186,7 +187,7 @@ public abstract class AbstractChartDataServiceTest {
                   value: "%s"
             """.formatted(namespace), Chart.class);
 
-        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(tenant, chart, ZonedDateTime.now().minusDays(1), null, Pageable.UNPAGED);
+        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(chart, new ChartQuery(tenant, List.of(), ZonedDateTime.now().minusDays(1), null, Pageable.UNPAGED));
 
         assertThat(result).singleElement().satisfies(row -> {
             assertThat(row).containsOnlyKeys("namespace", "total");

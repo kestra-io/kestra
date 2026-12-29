@@ -166,7 +166,7 @@ class ParallelTest {
 
     @Test
     @LoadFlows({ "flows/valids/parallel-continue-sequential.yaml" })
-    void parallelContinueSequential() throws QueueException, TimeoutException {
+    void shouldKeepSequentialBranchRunningWhenSiblingFailsWithContinue() throws QueueException, TimeoutException {
         Execution execution = runnerUtils.runOneUntil(
             MAIN_TENANT,
             "io.kestra.tests", "parallel-continue-sequential", null, null, Duration.ofSeconds(20),

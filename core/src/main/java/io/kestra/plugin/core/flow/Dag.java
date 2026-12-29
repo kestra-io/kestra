@@ -189,8 +189,7 @@ public class Dag extends Task implements FlowableTask<VoidOutput>, OnChildFailur
 
     @Override
     public Optional<State.Type> resolveState(RunContext runContext, Execution execution, TaskRun parentTaskRun) throws IllegalVariableEvaluationException {
-        OnChildFailure failurePolicy = runContext.render(this.onChildFailure).as(OnChildFailure.class).orElse(OnChildFailure.FAIL);
-        if (failurePolicy == OnChildFailure.CONTINUE && !this.nonTerminatedChildrenTaskRuns(execution, parentTaskRun).isEmpty()) {
+        if (this.shouldWaitForChildren(runContext, execution, parentTaskRun)) {
             return Optional.empty();
         }
 

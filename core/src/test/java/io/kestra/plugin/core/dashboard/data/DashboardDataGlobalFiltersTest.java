@@ -13,48 +13,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DashboardDataGlobalFiltersTest {
     @Test
-    void shouldMapNamespaceInFilterForTriggers() {
-        QueryFilter namespaceInFilter = QueryFilter.builder()
-            .field(QueryFilter.Field.NAMESPACE)
-            .operation(QueryFilter.Op.IN)
-            .value(List.of("company.team"))
-            .build();
-
-        ITriggers iTriggers = new ITriggers() {
-        };
-
-        var where = iTriggers.whereWithGlobalFilters(List.of(namespaceInFilter), null, null, null);
-
-        assertThat(where).hasSize(1);
-        assertThat(where.get(0)).isInstanceOf(In.class);
-
-        In<?> inFilter = (In<?>) where.get(0);
-        assertThat(((Enum<?>) inFilter.getField()).name()).isEqualTo(ITriggers.Fields.NAMESPACE.name());
-        assertThat(inFilter.getValues()).containsExactly("company.team");
-    }
-
-    @Test
-    void shouldMapNamespaceInFilterForMetrics() {
-        QueryFilter namespaceInFilter = QueryFilter.builder()
-            .field(QueryFilter.Field.NAMESPACE)
-            .operation(QueryFilter.Op.IN)
-            .value(List.of("company.team"))
-            .build();
-
-        IMetrics iMetrics = new IMetrics() {
-        };
-
-        var where = iMetrics.whereWithGlobalFilters(List.of(namespaceInFilter), null, null, null);
-
-        assertThat(where).hasSize(1);
-        assertThat(where.get(0)).isInstanceOf(In.class);
-
-        In<?> inFilter = (In<?>) where.get(0);
-        assertThat(((Enum<?>) inFilter.getField()).name()).isEqualTo(IMetrics.Fields.NAMESPACE.name());
-        assertThat(inFilter.getValues()).containsExactly("company.team");
-    }
-
-    @Test
     void shouldExpandLevelGreaterThanOrEqualToForLogs() {
         QueryFilter levelFilter = QueryFilter.builder()
             .field(QueryFilter.Field.LEVEL)

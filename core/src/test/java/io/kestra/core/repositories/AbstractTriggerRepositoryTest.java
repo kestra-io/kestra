@@ -1,5 +1,6 @@
 package io.kestra.core.repositories;
 
+import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -20,10 +21,13 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.event.Level;
 
+import io.kestra.core.contexts.configuration.SystemFlowsConfiguration;
 import io.kestra.core.exceptions.InvalidQueryFiltersException;
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.QueryFilter.Field;
 import io.kestra.core.models.QueryFilter.Op;
+import io.kestra.core.models.dashboards.ChartQuery;
+import io.kestra.core.models.dashboards.ColumnDescriptor;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.triggers.TriggerId;
 import io.kestra.core.notification.NotificationItemRepositoryInterface;
@@ -36,6 +40,7 @@ import io.kestra.core.scheduler.model.TriggerType;
 import io.kestra.core.scheduler.store.TriggerStateStore;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
+import io.kestra.plugin.core.dashboard.data.Triggers;
 
 import io.micronaut.data.model.Pageable;
 import io.micronaut.data.model.Sort;
@@ -83,6 +88,21 @@ public abstract class AbstractTriggerRepositoryTest {
             .nextEvaluationDate(Instant.now())
             .workerId("workerId")
             .build();
+    }
+
+    @Test
+    void shouldApplyScopeGlobalFilterOnTriggersChart() throws IOException {
+        var tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        var userTrigger = triggerStateStore.save(trigger(tenant).triggerId("user-trigger").build());
+        triggerStateStore.save(trigger(tenant).namespace(SystemFlowsConfiguration.DEFAULT_NAMESPACE).triggerId("system-trigger").build());
+
+        var chart = Triggers.builder()
+            .type(Triggers.class.getName())
+            .columns(Map.of("triggerId", ColumnDescriptor.<Triggers.Fields> builder().field(Triggers.Fields.TRIGGER_ID).build()))
+            .build();
+        var query = new ChartQuery(tenant, List.of(QueryFilter.builder().field(Field.SCOPE).operation(Op.EQUALS).value(List.of(USER)).build()), null, null, null);
+
+        assertThat(triggerRepository.fetchData(chart, query)).extracting(row -> row.get("triggerId")).containsExactly(userTrigger.getTriggerId());
     }
 
     @ParameterizedTest

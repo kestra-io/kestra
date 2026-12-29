@@ -267,7 +267,8 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
                 );
 
                 // Apply Where filter
-                selectConditionStep = where(selectConditionStep, filterService, descriptors.getWhere(), fieldsMapping);
+                selectConditionStep = where(selectConditionStep, filterService, descriptors.getWhere(), fieldsMapping)
+                    .and(computeFindCondition(query.globalFilters(), query.tenantId()));
 
                 List<? extends ColumnDescriptor<Triggers.Fields>> columnsWithoutDateWithOutAggs = columnsWithoutDate.values().stream()
                     .filter(column -> column.getAgg() == null)
@@ -315,7 +316,8 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
                 filterService,
                 filters,
                 getFieldsMapping()
-            );
+            )
+                .and(computeFindCondition(query.globalFilters(), query.tenantId()));
 
             Record result = selectConditionStep.fetchOne();
             if (result != null) {

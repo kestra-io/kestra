@@ -1,5 +1,6 @@
 package io.kestra.core.repositories;
 
+import java.io.IOException;
 import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.util.*;
@@ -90,6 +91,31 @@ public abstract class AbstractFlowRepositoryTest {
             .id(flowId)
             .namespace(TEST_NAMESPACE)
             .tasks(Collections.singletonList(Return.builder().id(taskId).type(Return.class.getName()).format(Property.ofValue(TEST_FLOW_ID)).build()));
+    }
+
+    @Test
+    void shouldApplyLabelGlobalFilterOnFlowsChart() throws IOException {
+        var tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        var labelled = flowRepository.create(GenericFlow.of(builder(tenant).labels(Label.from(Map.of("team", "data"))).build()));
+        var unlabelled = flowRepository.create(GenericFlow.of(builder(tenant).build()));
+
+        var chart = Flows.builder()
+            .type(Flows.class.getName())
+            .columns(Map.of("id", ColumnDescriptor.<Flows.Fields> builder().field(Flows.Fields.ID).build()))
+            .build();
+        var kpi = FlowsKPI.builder()
+            .type(FlowsKPI.class.getName())
+            .columns(ColumnDescriptor.<FlowsKPI.Fields> builder().field(FlowsKPI.Fields.ID).agg(AggregationType.COUNT).build())
+            .build();
+        var query = new ChartQuery(tenant, List.of(QueryFilter.builder().field(Field.LABELS).operation(Op.EQUALS).value(Map.of("team", "data")).build()), null, null, null);
+
+        try {
+            assertThat(flowRepository.fetchData(chart, query)).extracting(row -> (String) row.get("id")).singleElement().asString().contains(labelled.getId());
+            assertThat(flowRepository.fetchValue(kpi, query, false)).isEqualTo(1.0);
+        } finally {
+            deleteFlow(labelled);
+            deleteFlow(unlabelled);
+        }
     }
 
     @Test

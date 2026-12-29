@@ -16,6 +16,7 @@ import org.jooq.Record;
 import org.jooq.impl.DSL;
 
 import io.kestra.core.models.QueryFilter;
+import io.kestra.core.models.QueryFilter.Resource;
 import io.kestra.core.models.dashboards.ChartQuery;
 import io.kestra.core.models.dashboards.ColumnDescriptor;
 import io.kestra.core.models.dashboards.DataFilter;
@@ -412,7 +413,9 @@ public abstract class AbstractJdbcMetricRepository extends AbstractJdbcCrudRepos
                 filterService,
                 filters,
                 getFieldsMapping()
-            ).and(NORMAL_KIND_CONDITION);
+            )
+                .and(this.filter(query.globalFilters(), null, Resource.METRIC))
+                .and(NORMAL_KIND_CONDITION);
 
             Record result = selectConditionStep.fetchOne();
             if (result != null) {
@@ -453,6 +456,7 @@ public abstract class AbstractJdbcMetricRepository extends AbstractJdbcCrudRepos
 
                 // Apply Where filter
                 selectConditionStep = where(selectConditionStep, filterService, descriptors.getWhere(), fieldsMapping)
+                    .and(this.filter(query.globalFilters(), null, Resource.METRIC))
                     .and(NORMAL_KIND_CONDITION);
 
                 List<? extends ColumnDescriptor<Metrics.Fields>> columnsWithoutDateWithOutAggs = columnsWithoutDate.values().stream()

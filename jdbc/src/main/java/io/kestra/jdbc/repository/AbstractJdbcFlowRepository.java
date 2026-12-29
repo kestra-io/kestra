@@ -1416,7 +1416,8 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                 );
 
                 // Apply Where filter
-                selectConditionStep = where(selectConditionStep, filterService, descriptors.getWhere(), fieldsMapping);
+                selectConditionStep = where(selectConditionStep, filterService, descriptors.getWhere(), fieldsMapping)
+                    .and(this.filter(query.globalFilters(), null, Resource.FLOW));
 
                 List<? extends ColumnDescriptor<Flows.Fields>> columnsWithoutDateWithOutAggs = columnsWithoutDate.values().stream()
                     .filter(column -> column.getAgg() == null)
@@ -1463,7 +1464,8 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                 filterService,
                 filters,
                 getFieldsMapping()
-            );
+            )
+                .and(this.filter(query.globalFilters(), null, Resource.FLOW));
 
             Record result = selectConditionStep.fetchOne();
 

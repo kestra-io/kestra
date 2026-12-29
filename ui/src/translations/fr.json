@@ -1997,6 +1997,7 @@
       },
       "default": "Tableau de bord par défaut",
       "empty": "Il n'y a aucun résultat à afficher.",
+      "overdue": "En retard — {date}",
       "edition": {
         "label": "Modifier le tableau de bord",
         "chart": "Modifier ce graphique"

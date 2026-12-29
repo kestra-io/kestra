@@ -1997,6 +1997,7 @@
       },
       "default": "Domyślny Dashboard",
       "empty": "Brak wyników do wyświetlenia.",
+      "overdue": "Zaległe — {date}",
       "edition": {
         "label": "Edytuj Dashboard",
         "chart": "Edytuj ten wykres"

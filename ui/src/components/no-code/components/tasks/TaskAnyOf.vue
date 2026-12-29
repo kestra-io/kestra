@@ -62,6 +62,7 @@
     import {useI18n} from "vue-i18n"
     import {Schema} from "./getTaskComponent"
     import {isPlainObject} from "@kestra-io/design-system"
+    import {className} from "../../../plugins/schema/utils/schemaUtils"
     import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
     import {SCHEMA_DEFINITIONS_INJECTION_KEY} from "../../injectionKeys"
     import {useBlockComponent} from "./useBlockComponent"
@@ -309,7 +310,7 @@
             }
 
             const cleanSchemaRef = typeof schemaRef === "string" ? schemaRef.replace(/-\d+$/, "") : schemaRef.const
-            const lastPartOfValue = cleanSchemaRef.slice(commonPart.length)
+            const lastPartOfValue = commonPart ? cleanSchemaRef.slice(commonPart.length) : className(cleanSchemaRef)
 
             return {
                 label: lastPartOfValue?.charAt(0).toUpperCase() + lastPartOfValue?.slice(1),
@@ -364,6 +365,10 @@
                 const raw = definitions.value[item.value] ?? schemaByType.value[item.value]
                 return consolidateAllOfSchemas(raw, definitions.value)?.properties?.type?.const === type
             })
+        }
+        if (!schema && isPlainObject(model.value) && !model.value.type) {
+            const objects = schemaOptions.value.filter((item) => consolidateAllOfSchemas(definitions.value[item.value], definitions.value)?.type === "object")
+            schema = objects.length === 1 ? objects[0] : undefined
         }
         selectedSchema.value = schema?.value
         if (!selectedSchema.value && schemas.value.length > 0 && props.required) {

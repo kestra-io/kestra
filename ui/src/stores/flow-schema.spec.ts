@@ -20,4 +20,12 @@ describe("flow schema placeholder", () => {
 
         expect(refsOf(placeholder).filter((ref) => !known.has(ref))).toEqual([])
     })
+
+    // Read as an object, a bare id is overwritten as soon as the form fills its namespace.
+    it("reads an asset reference given as its id", () => {
+        const {partOf, related} = placeholder.definitions["io.kestra.core.models.assets.Custom"].properties
+
+        expect(related.items.anyOf).toContainEqual({type: "string"})
+        expect(partOf.anyOf).toContainEqual({type: "string"})
+    })
 })

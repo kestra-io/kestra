@@ -33,7 +33,12 @@ This property is currently in beta. While it is considered safe for use, please 
 * **Type:** ==object==
 {% endif -%}
 
-{%- if data.items != null %}
+{%- if data.items.anyOf != null %}
+* **SubType:**
+{%- for current in data.items.anyOf %}
+  * {{ type(current) -}}
+{%- endfor -%}
+{%- elseif data.items != null %}
 * **SubType:** {{ type(data.items) -}}
 {% endif -%}
 

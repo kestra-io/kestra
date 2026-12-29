@@ -240,13 +240,26 @@
           ]
         },
         "partOf": {
-          "allOf": [
+          "title": "The assets this one is part of.",
+          "anyOf": [
             {
               "$ref": "#/definitions/io.kestra.core.models.assets.AssetRelationRef"
             },
             {
-              "title": "The asset this one is part of.",
-              "markdownDescription": "At most one parent. Parent depth is limited by the service layer, not by this model."
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/io.kestra.core.models.assets.AssetRelationRef"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
             }
           ]
         },
@@ -256,7 +269,14 @@
           "markdownDescription": "Declaration only: turned into RELATED relations when the asset is written, and not persisted on the asset by the platform.",
           "type": "array",
           "items": {
-            "$ref": "#/definitions/io.kestra.core.models.assets.AssetRelationRef"
+            "anyOf": [
+              {
+                "$ref": "#/definitions/io.kestra.core.models.assets.AssetRelationRef"
+              },
+              {
+                "type": "string"
+              }
+            ]
           }
         },
         "type": {

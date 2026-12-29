@@ -1625,6 +1625,7 @@
       "default": "기본 대시보드",
       "preview": "미리보기 대시보드",
       "empty": "결과가 표시되지 않습니다.",
+      "overdue": "기한 초과 — {date}",
       "creation": {
         "label": "대시보드 생성",
         "confirmation": "대시보드 <code>{title}</code>이(가) 생성되었습니다."

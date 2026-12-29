@@ -1625,6 +1625,7 @@
       "default": "Панель по умолчанию",
       "preview": "Предварительный просмотр Dashboard",
       "empty": "Нет результатов для отображения.",
+      "overdue": "Просрочено — {date}",
       "creation": {
         "label": "Создать Dashboard",
         "confirmation": "Панель <code>{title}</code> создана."

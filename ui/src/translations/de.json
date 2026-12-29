@@ -1625,6 +1625,7 @@
       "default": "Standard-Dashboard",
       "preview": "Vorschau-Dashboard",
       "empty": "Es gibt keine Ergebnisse anzuzeigen.",
+      "overdue": "Überfällig — {date}",
       "creation": {
         "label": "Dashboard erstellen",
         "confirmation": "Das Dashboard <code>{title}</code> wurde erstellt."

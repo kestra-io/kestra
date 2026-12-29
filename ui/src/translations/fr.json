@@ -1625,6 +1625,7 @@
       "default": "Tableau de bord par défaut",
       "preview": "Aperçu du Dashboard",
       "empty": "Il n'y a aucun résultat à afficher.",
+      "overdue": "En retard — {date}",
       "creation": {
         "label": "Créer un tableau de bord",
         "confirmation": "Le tableau de bord <code>{title}</code> est créé."

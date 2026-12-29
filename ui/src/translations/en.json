@@ -1625,6 +1625,7 @@
             "default": "Default Dashboard",
             "preview": "Preview Dashboard",
             "empty": "There are no results to be shown.",
+            "overdue": "Overdue — {date}",
             "creation": {
                 "label": "Create Dashboard",
                 "confirmation": "Dashboard <code>{title}</code> is created."

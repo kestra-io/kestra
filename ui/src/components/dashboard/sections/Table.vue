@@ -94,7 +94,7 @@
             return {field: row[key], startDate: row["start_date"]};
         default:
             if (field.toLowerCase().includes("date")) {
-                return {field: row[key]};
+                return {field: row[key], upcoming: field === "NEXT_EXECUTION_DATE"};
             }
             return {};
         }

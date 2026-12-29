@@ -1625,6 +1625,7 @@
       "default": "デフォルトダッシュボード",
       "preview": "プレビュー ダッシュボード",
       "empty": "表示する結果がありません。",
+      "overdue": "期限切れ — {date}",
       "creation": {
         "label": "ダッシュボードを作成",
         "confirmation": "ダッシュボード <code>{title}</code> が作成されました。"

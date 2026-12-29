@@ -5,6 +5,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.nio.file.InvalidPathException;
 import java.nio.file.NoSuchFileException;
 import java.time.Duration;
 import java.time.Instant;
@@ -947,6 +948,13 @@ public class FlowInputOutput {
                             );
                         } catch (NoSuchFileException e) {
                             throw new IllegalArgumentException("The file '" + requestedFile + "' does not exist.", e);
+                        } catch (InvalidPathException e) {
+                            throw new IllegalArgumentException("The file '%s' does not have a valid path.".formatted(requestedFile), e);
+                        } catch (SecurityException e) {
+                            // The original message holds the absolute path, which discloses the working directory of the server when the given path is relative.
+                            throw new IllegalArgumentException(
+                                "The file '%s' is not authorized. Its path must be allowed inside the Kestra configuration using the `%s` property.".formatted(requestedFile, LocalPath.ALLOWED_PATHS_CONFIG), e
+                            );
                         }
                     }
                 }

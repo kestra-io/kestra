@@ -44,6 +44,7 @@ import io.kestra.core.utils.PebbleUtil;
 import io.kestra.plugin.core.trigger.Flow.Dependency;
 
 import io.micronaut.core.annotation.Nullable;
+import io.pebbletemplates.pebble.error.AttributeNotFoundException;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
@@ -239,7 +240,7 @@ public class FlowTriggerPreviewService {
             } catch (IllegalVariableEvaluationException e) {
                 if (isNotRunInPreview(e)) {
                     notPreviewable.add(id);
-                } else if (e.getCause() == null) {
+                } else if (e.getCause() == null || e.getCause() instanceof AttributeNotFoundException) {
                     renderErrors.put(id, e.getMessage());
                 } else {
                     log.warn("The input '{}' of the Flow trigger '{}' on '{}.{}' could not be rendered.", id, trigger.getId(), flow.getNamespace(), flow.getId(), e);

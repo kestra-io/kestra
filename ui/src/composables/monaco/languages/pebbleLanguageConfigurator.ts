@@ -41,9 +41,13 @@ function propertySuggestion (value: string, position: {
 };
 
 const QUOTES = ["\"", "'"]
+const WORD_END_SEPARATORS = [...QUOTES, "(", ")", ",", "|", "\\[", "\\]"]
+// Monaco searches in multiline mode, where `$` also matches at the end of every line above the cursor.
+const AT_CURSOR = "(?![\\s\\S])"
+const OPTIONAL_ARGUMENTS = "(?:\\([^()\\n]*\\))?"
 export function endOfWordColumn (position: IPosition, model: IModel): number{
     return position.column + (model.findNextMatch(
-        RegexProvider.beforeSeparator(QUOTES),
+        RegexProvider.beforeSeparator(WORD_END_SEPARATORS) + OPTIONAL_ARGUMENTS,
         position,
         true,
         false,
@@ -63,7 +67,7 @@ export function registerPebbleAutocompletion(
         triggerCharacters: ["{", "%"],
         async provideCompletionItems(model, position) {
             // Not a subfield access
-            const rootPebbleVariableMatcher = model.findPreviousMatch(RegexProvider.capturePebbleVarRoot + "$", position, true, false, null, true)
+            const rootPebbleVariableMatcher = model.findPreviousMatch(RegexProvider.capturePebbleVarRoot + AT_CURSOR, position, true, false, null, true)
             if (rootPebbleVariableMatcher === null || rootPebbleVariableMatcher.matches === null) {
                 return NO_SUGGESTIONS
             }
@@ -158,7 +162,7 @@ export function registerNestedValueAutoCompletion(
             const source = model.getValue()
             const parsed = YAML_UTILS.parse<Record<string, unknown>>(completionSource?.value ?? source, false)
 
-            const parentFieldMatcher = model.findPreviousMatch(RegexProvider.capturePebbleVarParent + "$", position, true, false, null, true)
+            const parentFieldMatcher = model.findPreviousMatch(RegexProvider.capturePebbleVarParent + AT_CURSOR, position, true, false, null, true)
             if (parentFieldMatcher === null || parentFieldMatcher.matches === null) {
                 return NO_SUGGESTIONS
             }

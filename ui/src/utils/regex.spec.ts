@@ -98,6 +98,88 @@ describe("Regex", () => {
         expect([...functionMatcher]).toEqual(["{{myFunc(my-param_1='value1')}} {{mySecondFunc(second-func-param_1='secondFuncValue1', 'to", "mySecondFunc", "second-func-param_1='secondFuncValue1', ", "'to"])
     })
 
+    it.each([
+        ["{{ json(", ""],
+        ["{{ range(1, inp", "inp"],
+        ["{{ upper(json(inp", "inp"],
+    ])("captures a root variable inside parentheses in `%s`", (text, field) => {
+        expect(new RegExp(RegexProvider.capturePebbleVarRoot + "$").exec(text)?.[1]).toBe(field)
+    })
+
+    it.each([
+        ["{{ json(inputs.cust", "inputs", "cust"],
+        ["{{ range(1, inputs.max", "inputs", "max"],
+        ["{{ json(vars.a) ~ upper(vars.b", "vars", "b"],
+    ])("captures a nested variable inside parentheses in `%s`", (text, parent, field) => {
+        const match = new RegExp(RegexProvider.capturePebbleVarParent + "$").exec(text)
+        expect([match?.[1], match?.[2]]).toEqual([parent, field])
+    })
+
+    it.each([
+        "json(inputs.a",
+        "{{ inputs.a }} (inputs.b",
+        "{{ json('inputs.a",
+        "{{ json(\"a, inputs.b",
+        "{{ json(inputs.a)",
+    ])("captures no variable in `%s`", (text) => {
+        expect(new RegExp(RegexProvider.capturePebbleVarRoot + "$").exec(text)).toBeNull()
+        expect(new RegExp(RegexProvider.capturePebbleVarParent + "$").exec(text)).toBeNull()
+    })
+
+    it.each([
+        ["{{ inputs.a ?? inp", "inp"],
+        ["{{ inputs.a ? 1 : inp", "inp"],
+        ["{{ 2 * inp", "inp"],
+        ["{{ 2 % inp", "inp"],
+        ["{{ 2 - inp", "inp"],
+        ["{{- inp", "inp"],
+        ["{{ [inp", "inp"],
+        ["{{ outputs.a[inp", "inp"],
+        ["{{ outputs.a[0] ~ outputs.b[inp", "inp"],
+        ["{{ 'a' isIn inp", "inp"],
+        ["{{ inputs.a contains inp", "inp"],
+        ["{{ inputs.a equals inp", "inp"],
+    ])("captures a root variable after an operator in `%s`", (text, field) => {
+        expect(new RegExp(RegexProvider.capturePebbleVarRoot + "$").exec(text)?.[1]).toBe(field)
+        const match = new RegExp(RegexProvider.capturePebbleVarParent + "$").exec(`${text}.b`)
+        expect([match?.[1], match?.[2]]).toEqual([field, "b"])
+    })
+
+    it.each([
+        ["{{ inputs.my-fi", "inputs", "my-fi"],
+        ["{{ inputs.check-in", "inputs", "check-in"],
+        ["{{ outputs.my-task.val", "outputs.my-task", "val"],
+        ["{{ outputs.each[0].val", "outputs.each[0]", "val"],
+        ["{{ outputs.each[taskrun.value].val", "outputs.each[taskrun.value]", "val"],
+    ])("keeps the whole path in `%s`", (text, parent, field) => {
+        expect(new RegExp(RegexProvider.capturePebbleVarRoot + "$").exec(text)).toBeNull()
+        const match = new RegExp(RegexProvider.capturePebbleVarParent + "$").exec(text)
+        expect([match?.[1], match?.[2]]).toEqual([parent, field])
+    })
+
+    it("does not catastrophically backtrack on operator chains, nested calls and long argument lists", () => {
+        const operators = ["??", "?", ":", "*", "/", "%", "-", "isIn", "equals", "contains", "["]
+        const args = Array.from({length: 40}, (_, i) => `x${i}`).join(", ")
+        const expressions = [
+            ...operators.flatMap((operator) => [
+                `{{ ${Array(40).fill("x").join(` ${operator} `)} }} x`,
+                `{{ ${`${operator} `.repeat(40)}}} x`,
+                `{{ ${`${operator} `.repeat(40)}'open`,
+            ]),
+            `{{ ${"f(".repeat(40)}x${")".repeat(40)} }} x`,
+            `{{ f(${args}) }} x`,
+            `{{ f(${args}, 'open`,
+            `{{ ${"(".repeat(40)} }} x`,
+        ]
+        const start = performance.now()
+        for (const pattern of [RegexProvider.capturePebbleVarRoot, RegexProvider.capturePebbleVarParent, RegexProvider.capturePebbleFunction]) {
+            for (const expression of expressions) {
+                new RegExp(pattern + "$").exec(expression)
+            }
+        }
+        expect(performance.now() - start).toBeLessThan(500)
+    })
+
     it("does not catastrophically backtrack on long concatenation chains", () => {
         const chain = Array(30).fill("\"dfasdf\"").join(" ~ ")
         const patterns = [RegexProvider.capturePebbleVarRoot, RegexProvider.capturePebbleVarParent, RegexProvider.capturePebbleFunction]

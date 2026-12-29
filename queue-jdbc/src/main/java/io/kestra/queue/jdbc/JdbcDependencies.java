@@ -7,8 +7,10 @@ import io.kestra.core.services.IgnoreExecutionService;
 import io.kestra.core.utils.ExecutorsUtils;
 import io.kestra.jdbc.runner.JdbcQueueEnabled;
 import io.kestra.queue.jdbc.client.JdbcQueueClient;
+import io.kestra.queue.jdbc.client.QueueWakeRegistry;
 
 import io.micronaut.context.annotation.Primary;
+import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
@@ -19,5 +21,6 @@ public record JdbcDependencies(@Inject QueueService queueService,
     @Inject JdbcQueueClient jdbcQueueClient,
     @Inject ExecutorsUtils executorsUtils,
     @Inject MetricRegistry metricRegistry,
-    @Inject IgnoreExecutionService ignoreExecutionService) implements QueueBackendDependencies {
+    @Inject IgnoreExecutionService ignoreExecutionService,
+    @Inject @Nullable QueueWakeRegistry queueWakeRegistry) implements QueueBackendDependencies {
 }

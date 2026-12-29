@@ -12,8 +12,10 @@ import org.jooq.exception.DataAccessException;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.Test;
 
+import io.micronaut.data.connection.ConnectionDefinition;
 import io.micronaut.data.connection.ConnectionOperations;
 import io.micronaut.data.connection.ConnectionStatus;
+import io.micronaut.data.connection.support.AbstractConnectionOperations;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -59,6 +61,26 @@ class JooqDSLContextWrapperJoinedTransactionTest {
         assertThat(attempts).hasValue(2);
     }
 
+    @Test
+    void shouldRunAfterTheConnectionIsClosedWhenRegisteredFromCodeReusingIt() {
+        ConnectionOperations<Connection> connectionOperations = new TestConnectionOperations();
+        JooqDSLContextWrapper wrapper = h2Wrapper(connectionOperations);
+        AtomicInteger runs = new AtomicInteger();
+
+        connectionOperations.execute(ConnectionDefinition.DEFAULT, outer ->
+        {
+            connectionOperations.execute(ConnectionDefinition.DEFAULT, reused ->
+            {
+                wrapper.runAfterTransaction(runs::incrementAndGet);
+                return null;
+            });
+            assertThat(runs).hasValue(0);
+            return null;
+        });
+
+        assertThat(runs).hasValue(1);
+    }
+
     private static DataAccessException deadlock() {
         return new DataAccessException("deadlock detected", new SQLException("deadlock detected", "40P01"));
     }
@@ -70,5 +92,20 @@ class JooqDSLContextWrapperJoinedTransactionTest {
         dataSource.setPassword("");
 
         return new JooqDSLContextWrapper(DSL.using(dataSource, SQLDialect.H2), dataSource, connectionOperations);
+    }
+
+    private static class TestConnectionOperations extends AbstractConnectionOperations<Connection> {
+        @Override
+        protected Connection openConnection(ConnectionDefinition definition) {
+            return mock(Connection.class);
+        }
+
+        @Override
+        protected void setupConnection(ConnectionStatus<Connection> status) {
+        }
+
+        @Override
+        protected void closeConnection(ConnectionStatus<Connection> status) {
+        }
     }
 }

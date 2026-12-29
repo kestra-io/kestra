@@ -1,5 +1,8 @@
 package io.kestra.jdbc;
 
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
@@ -19,6 +22,7 @@ import io.kestra.jdbc.runner.QueueJdbcConfiguration;
 
 import io.micronaut.context.annotation.Value;
 import io.micronaut.core.annotation.Nullable;
+import io.micronaut.data.connection.jdbc.advice.DelegatingDataSource;
 import jakarta.annotation.PreDestroy;
 import jakarta.inject.Singleton;
 
@@ -171,6 +175,26 @@ public class QueueJdbcDataSourceProvider implements AutoCloseable {
     public DataSource dataSource() {
         ensureInitialized();
         return dedicatedDataSource != null ? dedicatedDataSource : primaryDataSource;
+    }
+
+    /**
+     * Opens a connection to the database holding the queue, outside of any pool. The caller owns it and must close it.
+     */
+    public Connection openUnpooledConnection() throws SQLException {
+        DataSource dataSource = dataSource();
+        if (dataSource == null || !(DelegatingDataSource.unwrapDataSource(dataSource) instanceof HikariDataSource hikariDataSource)) {
+            throw new SQLException("Unable to open a connection to the queue database: it is not backed by a Hikari datasource.");
+        }
+
+        Properties properties = new Properties();
+        hikariDataSource.getDataSourceProperties().forEach((key, value) -> properties.setProperty(key.toString(), value.toString()));
+        if (hikariDataSource.getUsername() != null) {
+            properties.setProperty("user", hikariDataSource.getUsername());
+        }
+        if (hikariDataSource.getPassword() != null) {
+            properties.setProperty("password", hikariDataSource.getPassword());
+        }
+        return DriverManager.getConnection(hikariDataSource.getJdbcUrl(), properties);
     }
 
     /**

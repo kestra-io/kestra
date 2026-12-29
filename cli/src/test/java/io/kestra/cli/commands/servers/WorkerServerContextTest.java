@@ -82,6 +82,9 @@ class WorkerServerContextTest {
                 driverClassName: org.postgresql.Driver
                 username: kestra
                 password: k3str4
+            kestra:
+              queue:
+                type: postgres
             """);
 
         // When/Then the worker starts instead of dying on `Failed to initialize pool`.

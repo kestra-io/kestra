@@ -49,10 +49,8 @@ public class JdbcDispatchSubscriber<T extends Event> extends JdbcSubscriber<T> {
     protected Integer pollBatch(Consumer<List<byte[]>> messageConsumer) {
         int pollSize = this.jdbcQueueClient.getConfiguration().pollSize();
         int limit = this.maxMessages == null ? pollSize : Math.clamp(this.maxMessages.getAsInt(), 1, pollSize);
-        int count = this.jdbcQueueClient.subscribeDispatchBatch(this.queueName, this.routingKeys, limit, messageConsumer);
 
-        // the poller only skips its sleep for a count equal to the poll size, more messages can be waiting after any full read
-        return count == limit ? pollSize : count;
+        return this.jdbcQueueClient.subscribeDispatchBatch(this.queueName, this.routingKeys, limit, messageConsumer);
     }
 
     @Override

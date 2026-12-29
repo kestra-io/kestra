@@ -1,5 +1,6 @@
 package io.kestra.core.runners.pebble;
 
+import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.util.Arrays;
 import java.util.List;
@@ -20,6 +21,7 @@ import jakarta.inject.Inject;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeout;
 
 @MicronautTest
 class PebbleVariableRendererTest {
@@ -238,6 +240,30 @@ class PebbleVariableRendererTest {
 
         render = variableRenderer.render("See some code {% raw %}{{ var }}{% endraw %} and some other code {% raw %}{{ var2 }}{% endraw %}", vars);
         assertThat(render).isEqualTo("See some code {{ var }} and some other code {{ var2 }}");
+    }
+
+    @Test
+    void shouldRestoreRawBlockWhenAFilterRewritesSeparators() throws IllegalVariableEvaluationException {
+        assertThat(variableRenderer.render("{{ '{% raw %}Hello World{% endraw %}' | slugify }}", Map.of())).isEqualTo("Hello World");
+        assertThat(variableRenderer.render("{{ '{% raw %}a{% endraw %}_b' | replace({'_': '-'}) }}", Map.of())).isEqualTo("a-b");
+    }
+
+    @Test
+    void shouldRestoreRawBlockWhenPrecedingTextFormsAnOverlappingUuid() throws IllegalVariableEvaluationException {
+        String prefix = "aaaaaaaa-bbbb-cccc-dddd-eeee";
+
+        assertThat(variableRenderer.render(prefix + "{% raw %}{{ var }}{% endraw %}", Map.of())).isEqualTo(prefix + "{{ var }}");
+    }
+
+    @Test
+    void shouldRenderInLinearTimeWhenRawTagsAreUnclosed() {
+        String unclosed = "{%raw%}".repeat(30_000);
+
+        assertTimeout(Duration.ofSeconds(10), () ->
+        {
+            assertThat(variableRenderer.render("{{ value }}", Map.of("value", unclosed))).isEqualTo(unclosed);
+            assertThrows(IllegalVariableEvaluationException.class, () -> variableRenderer.render(unclosed, Map.of()));
+        });
     }
 
     @Test

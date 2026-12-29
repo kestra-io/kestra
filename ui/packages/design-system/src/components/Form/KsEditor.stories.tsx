@@ -1,5 +1,5 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
-import {ref, watchEffect} from "vue"
+import {ref, watchEffect, type VNode} from "vue"
 import {themes} from "@kestra-io/plumage"
 import {expect, waitFor, within} from "storybook/test"
 import KsEditor from "./KsEditor.vue"
@@ -94,12 +94,14 @@ const JSON_SAMPLE = `{
 
 export const Default: Story = {
     render: (args) => ({
-        components: {KsEditor},
         setup() {
             const value = ref(YAML_SAMPLE)
-            return {args, value}
+            return () => (
+                <div style="padding:24px;height:360px">
+                    <KsEditor {...args} v-model={value.value} />
+                </div>
+            )
         },
-        template: "<div style=\"padding:24px;height:360px\"><ks-editor v-model=\"value\" v-bind=\"args\" /></div>",
     }),
     args: {
         lang: "yaml",
@@ -113,89 +115,62 @@ export const Default: Story = {
     },
 }
 
+function editorStory(initial: string, box: string, props: Record<string, unknown>) {
+    return () => ({
+        setup() {
+            const value = ref(initial)
+            return () => (
+                <div style={box}>
+                    <KsEditor v-model={value.value} {...props} />
+                </div>
+            )
+        },
+    })
+}
+
 export const FlowSchema: Story = {
-    render: () => ({
-        components: {KsEditor},
-        setup() { return {value: ref(PEBBLE_SAMPLE)} },
-        template: "<div style=\"padding:24px;height:420px\"><ks-editor v-model=\"value\" lang=\"yaml\" schemaType=\"flow\" /></div>",
-    }),
+    render: editorStory(PEBBLE_SAMPLE, "padding:24px;height:420px", {lang: "yaml", schemaType: "flow"}),
     parameters: {controls: {disable: true}, docs: {description: {story: "With `schemaType=flow`, pebble `{{ }}` highlighting is auto-enabled, with keywords, strings, numbers, functions and filters inside a block in the theme's code colors, and duplicate task-id markers are added on parse errors. Autocompletion is wired by the consumer via `configureLanguage` prop."}}},
 }
 
 export const Inline: Story = {
-    render: () => ({
-        components: {KsEditor},
-        setup() { return {value: ref("hello = {{ flow.id }}")} },
-        template: "<div style=\"padding:24px;width:480px\"><ks-editor v-model=\"value\" lang=\"yaml-pebble\" :inline=\"true\" /></div>",
-    }),
+    render: editorStory("hello = {{ flow.id }}", "padding:24px;width:480px", {lang: "yaml-pebble", inline: true}),
     parameters: {controls: {disable: true}, docs: {description: {story: "Single-line variant — navbar suppressed, height clamped to one line, no minimap, no line numbers."}}},
 }
 
 export const Diff: Story = {
-    render: () => ({
-        components: {KsEditor},
-        setup() {
-            const original = ref(YAML_SAMPLE)
-            const modified = ref(YAML_SAMPLE.replace("hello", "world"))
-            return {original, modified}
-        },
-        template: "<div style=\"padding:24px;height:420px\"><ks-editor v-model=\"modified\" :original=\"original\" lang=\"yaml\" /></div>",
-    }),
+    render: editorStory(YAML_SAMPLE.replace("hello", "world"), "padding:24px;height:420px", {original: YAML_SAMPLE, lang: "yaml"}),
     parameters: {controls: {disable: true}, docs: {description: {story: "Passing `original` mounts the diff editor. Toggle `options.diffSideBySide` for inline vs side-by-side."}}},
 }
 
 export const Json: Story = {
-    render: () => ({
-        components: {KsEditor},
-        setup() { return {value: ref(JSON_SAMPLE)} },
-        template: "<div style=\"padding:24px;height:360px\"><ks-editor v-model=\"value\" lang=\"json\" /></div>",
-    }),
+    render: editorStory(JSON_SAMPLE, "padding:24px;height:360px", {lang: "json"}),
     parameters: {controls: {disable: true}, docs: {description: {story: "JSON mode. Pebble highlighting is OFF by default (no flow-class schemaType)."}}},
 }
 
 export const ReadOnly: Story = {
     parameters: {controls: {disable: true}},
-    render: () => ({
-        components: {KsEditor},
-        setup() { return {value: ref(YAML_SAMPLE)} },
-        template: "<div style=\"padding:24px;height:360px\"><ks-editor v-model=\"value\" lang=\"yaml\" :readOnly=\"true\" /></div>",
-    }),
+    render: editorStory(YAML_SAMPLE, "padding:24px;height:360px", {lang: "yaml", readOnly: true}),
 }
 
 export const LightTheme: Story = {
     parameters: {controls: {disable: true}},
-    render: () => ({
-        components: {KsEditor},
-        setup() { return {value: ref(PEBBLE_SAMPLE)} },
-        template: "<div style=\"padding:24px;height:420px;background:#fff\"><ks-editor v-model=\"value\" lang=\"yaml\" theme=\"light\" schemaType=\"flow\" /></div>",
-    }),
+    render: editorStory(PEBBLE_SAMPLE, "padding:24px;height:420px;background:#fff", {lang: "yaml", theme: "light", schemaType: "flow"}),
 }
 
 export const Plaintext: Story = {
-    render: () => ({
-        components: {KsEditor},
-        setup() { return {value: ref("Plain text with {{ pebble }} that should NOT highlight (no schemaType).")} },
-        template: "<div style=\"padding:24px;height:200px\"><ks-editor v-model=\"value\" lang=\"plaintext\" /></div>",
-    }),
+    render: editorStory("Plain text with {{ pebble }} that should NOT highlight (no schemaType).", "padding:24px;height:200px", {lang: "plaintext"}),
     parameters: {controls: {disable: true}, docs: {description: {story: "Plaintext (e.g. file preview, audit log content). Pebble highlight off by default — flow-only feature."}}},
 }
 
 export const WithPlaceholder: Story = {
     parameters: {controls: {disable: true}},
-    render: () => ({
-        components: {KsEditor},
-        setup() { return {value: ref("")} },
-        template: "<div style=\"padding:24px;height:200px\"><ks-editor v-model=\"value\" lang=\"yaml\" placeholder=\"Type your flow YAML here...\" /></div>",
-    }),
+    render: editorStory("", "padding:24px;height:200px", {lang: "yaml", placeholder: "Type your flow YAML here..."}),
 }
 
 export const WithLabel: Story = {
     parameters: {controls: {disable: true}},
-    render: () => ({
-        components: {KsEditor},
-        setup() { return {value: ref(YAML_SAMPLE)} },
-        template: "<div style=\"padding:24px;height:360px\"><ks-editor v-model=\"value\" lang=\"yaml\" label=\"Flow YAML\" /></div>",
-    }),
+    render: editorStory(YAML_SAMPLE, "padding:24px;height:360px", {lang: "yaml", label: "Flow YAML"}),
 }
 
 type EditorHandle = {
@@ -219,15 +194,19 @@ type EditorHandle = {
 
 const handles: Record<string, EditorHandle | undefined> = {}
 
-function handleStory(key: string, template: string, value = YAML_SAMPLE) {
+function handleStory(
+    key: string,
+    props: Record<string, unknown> = {},
+    initial = YAML_SAMPLE,
+    layout = (editor: VNode) => <div style="padding:24px;height:300px">{editor}</div>,
+) {
     return () => ({
-        components: {KsEditor},
         setup() {
+            const value = ref(initial)
             const editor = ref<EditorHandle>()
             watchEffect(() => { handles[key] = editor.value })
-            return {value: ref(value), editor}
+            return () => layout(<KsEditor ref={editor} v-model={value.value} lang="yaml" {...props} />)
         },
-        template,
     })
 }
 
@@ -288,7 +267,7 @@ async function toleratingMonacoCancelledOnDispose(run: () => void): Promise<void
 
 export const ExposedApi: Story = {
     parameters: {controls: {disable: true}},
-    render: handleStory("api", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>"),
+    render: handleStory("api"),
     play: async () => {
         await settled("api")
         const api = handles["api"]!
@@ -306,7 +285,7 @@ export const ExposedApi: Story = {
 
 export const HighlightsAndDestroy: Story = {
     parameters: {controls: {disable: true}},
-    render: handleStory("lifecycle", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>"),
+    render: handleStory("lifecycle"),
     play: async () => {
         await settled("lifecycle")
         const api = handles["lifecycle"]!
@@ -325,15 +304,18 @@ export const HighlightsAndDestroy: Story = {
 
 export const EmitsFocusEvent: Story = {
     render: () => ({
-        components: {KsEditor},
         setup() {
             const value = ref(YAML_SAMPLE)
             const editor = ref<EditorHandle>()
             const focusCount = ref(0)
             watchEffect(() => { handles["focus-event"] = editor.value })
-            return {value, editor, focusCount, onFocus: () => { focusCount.value++ }}
+            return () => (
+                <div style="padding:24px;height:300px">
+                    <KsEditor ref={editor} v-model={value.value} lang="yaml" onFocus={() => { focusCount.value++ }} />
+                    <span data-testid="focus-count">{focusCount.value}</span>
+                </div>
+            )
         },
-        template: "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" @focus=\"onFocus\" /><span data-testid=\"focus-count\">{{ focusCount }}</span></div>",
     }),
     play: async ({canvasElement}) => {
         await settled("focus-event")
@@ -347,7 +329,7 @@ export const EmitsFocusEvent: Story = {
 }
 
 export const InsertTextAtCursor: Story = {
-    render: handleStory("insert-at-cursor", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>", "id: hello-world\n"),
+    render: handleStory("insert-at-cursor", {}, "id: hello-world\n"),
     play: async () => {
         await settled("insert-at-cursor")
         const api = handles["insert-at-cursor"]!
@@ -364,7 +346,7 @@ export const InsertTextAtCursor: Story = {
 }
 
 export const InsertTextAtCursorReplacesSelection: Story = {
-    render: handleStory("insert-replaces-selection", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>", "id: hello-world\n"),
+    render: handleStory("insert-replaces-selection", {}, "id: hello-world\n"),
     play: async () => {
         await settled("insert-replaces-selection")
         const api = handles["insert-replaces-selection"]!
@@ -382,7 +364,7 @@ export const InsertTextAtCursorReplacesSelection: Story = {
 
 export const DiffResolvesDiffEditor: Story = {
     parameters: {controls: {disable: true}},
-    render: handleStory("diff", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" original=\"id: before\" lang=\"yaml\" /></div>"),
+    render: handleStory("diff", {original: "id: before"}),
     play: async () => {
         await settled("diff")
         const editor = handles["diff"]!.getEditor()
@@ -390,9 +372,34 @@ export const DiffResolvesDiffEditor: Story = {
     },
 }
 
+export const DiffFollowsItsContentHeight: Story = {
+    parameters: {controls: {disable: true}, docs: {description: {story: "With `fullHeight: false` the diff editor grows to its content. `editor.hideUnchangedRegions` folds the lines that did not change, once the diff worker has compared both sides."}}},
+    render: () => ({
+        setup() {
+            const lines = Array.from({length: 30}, (_, i) => `key${i} = ${i}`)
+            const original = lines.join("\n")
+            const value = ref(lines.map((line, i) => i === 15 ? "key15 = changed" : line).join("\n"))
+            const options = {fullHeight: false, customHeight: 0, diffSideBySide: false, editor: {hideUnchangedRegions: {enabled: true}}}
+            return () => (
+                <div style="padding:24px;width:640px">
+                    <KsEditor v-model={value.value} original={original} lang="ini" readOnly options={options} />
+                </div>
+            )
+        },
+    }),
+    play: async ({canvasElement}) => {
+        await waitFor(() => {
+            const box = canvasElement.querySelector<HTMLElement>(".editor-container")?.getBoundingClientRect()
+            const last = [...canvasElement.querySelectorAll<HTMLElement>(".modified-in-monaco-diff-editor .view-line")].find(line => line.textContent?.replaceAll("\u00a0", " ") === "key29 = 29")
+            if (!box || !last) throw new Error("the last line of the diff is not rendered, so the diff box did not grow to its content")
+            if (last.getBoundingClientRect().bottom > box.bottom + 1) throw new Error("the last line of the diff is below the diff box")
+        }, {timeout: 10000})
+    },
+}
+
 export const InstallsWindowHelpers: Story = {
     parameters: {controls: {disable: true}},
-    render: handleStory("helpers", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>"),
+    render: handleStory("helpers"),
     play: async () => {
         await settled("helpers")
         const w = window as unknown as Record<string, unknown>
@@ -404,11 +411,7 @@ export const InstallsWindowHelpers: Story = {
 
 /** Height: `--ks-editor-height` and `--ks-editor-max-height` size the editor area, set on the editor or an ancestor */
 export const Height: Story = {
-    render: () => ({
-        components: {KsEditor},
-        setup() { return {value: ref("{\n  \"name\": \"kestra\"\n}")} },
-        template: "<div style=\"padding:24px;width:480px;--ks-editor-height:3.125rem;--ks-editor-max-height:7.5rem\"><ks-editor v-model=\"value\" lang=\"json\" :inline=\"true\" :navbar=\"false\" /></div>",
-    }),
+    render: editorStory("{\n  \"name\": \"kestra\"\n}", "padding:24px;width:480px;--ks-editor-height:3.125rem;--ks-editor-max-height:7.5rem", {lang: "json", inline: true, navbar: false}),
     parameters: {controls: {disable: true}},
     async play({canvasElement}) {
         const container = canvasElement.querySelector<HTMLElement>(".editor-container")!
@@ -419,23 +422,23 @@ export const Height: Story = {
 
 export const RevalidatesFormItemOnEdit: Story = {
     render: () => ({
-        components: {KsEditor, KsForm, KsFormItem, KsButton},
         setup() {
             const model = ref({reason: ""})
             const form = ref<{validate: (callback: (valid: boolean) => void) => void}>()
             const editor = ref<EditorHandle>()
             watchEffect(() => { handles["form-item"] = editor.value })
             const rules = {reason: [{required: true, message: "reason is required"}]}
-            return {model, form, editor, rules, validate: () => form.value?.validate(() => {})}
+            return () => (
+                <div style="padding:24px;height:200px">
+                    <KsForm ref={form} model={model.value} rules={rules}>
+                        <KsFormItem prop="reason" label="Reason">
+                            <KsEditor ref={editor} v-model={model.value.reason} inline navbar={false} lang="plaintext" />
+                        </KsFormItem>
+                    </KsForm>
+                    <KsButton data-test="validate" onClick={() => form.value?.validate(() => {})}>validate</KsButton>
+                </div>
+            )
         },
-        template: `<div style="padding:24px;height:200px">
-            <ks-form ref="form" :model="model" :rules="rules">
-                <ks-form-item prop="reason" label="Reason">
-                    <ks-editor ref="editor" v-model="model.reason" :inline="true" :navbar="false" lang="plaintext" />
-                </ks-form-item>
-            </ks-form>
-            <ks-button data-test="validate" @click="validate">validate</ks-button>
-        </div>`,
     }),
     play: async ({canvasElement}) => {
         await settled("form-item")
@@ -449,7 +452,7 @@ export const RevalidatesFormItemOnEdit: Story = {
 }
 
 export const SelectionVisibleOnReadOnlyLine: Story = {
-    render: handleStory("readonly-selection", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>"),
+    render: handleStory("readonly-selection"),
     play: async ({canvasElement}) => {
         await settled("readonly-selection")
         const editor = handles["readonly-selection"]!.getEditor()!
@@ -481,7 +484,7 @@ export const SelectionVisibleOnReadOnlyLine: Story = {
 }
 
 export const CaretLineKeepsLockBackground: Story = {
-    render: handleStory("readonly-caret", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>"),
+    render: handleStory("readonly-caret"),
     play: async ({canvasElement}) => {
         await settled("readonly-caret")
         const editor = handles["readonly-caret"]!.getEditor()!
@@ -512,7 +515,7 @@ export const CaretLineKeepsLockBackground: Story = {
 }
 
 export const LockedLineHoverIsPlainNotice: Story = {
-    render: handleStory("readonly-hover", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>"),
+    render: handleStory("readonly-hover"),
     play: async () => {
         await settled("readonly-hover")
         const handle = handles["readonly-hover"]!
@@ -572,10 +575,12 @@ export const LockedLineHoverIsPlainNotice: Story = {
 }
 
 export const HoverButtonLabelIsNotClipped: Story = {
-    render: handleStory("hover-label", `<div style="display:flex;padding:24px;height:300px">
-        <div data-testid="editor-column" style="display:flex;flex-direction:column;width:12rem"><ks-editor ref="editor" v-model="value" lang="yaml" /></div>
-        <div style="position:relative;z-index:10;flex:1">A neighbouring panel</div>
-    </div>`),
+    render: handleStory("hover-label", {}, YAML_SAMPLE, editor => (
+        <div style="display:flex;padding:24px;height:300px">
+            <div data-testid="editor-column" style="display:flex;flex-direction:column;width:12rem">{editor}</div>
+            <div style="position:relative;z-index:10;flex:1">A neighbouring panel</div>
+        </div>
+    )),
     play: async ({canvasElement}) => {
         await settled("hover-label")
         const handle = handles["hover-label"]!
@@ -610,20 +615,21 @@ export const HoverButtonLabelIsNotClipped: Story = {
 
 export const RunGlyphs: Story = {
     render: () => ({
-        components: {KsEditor},
         setup() {
+            const value = ref(YAML_SAMPLE)
             const runs = ref<string[]>([])
             const glyphs = [
                 {id: "hello", line: 4, label: "Run task", mark: "reused", markLabel: "Outputs reused from execution 3fRt9BqL (FAILED)"},
                 {id: "locked", line: 1, label: "Run task", disabled: true},
             ] satisfies KsEditorRunGlyph[]
             const onRun = ({id, shiftKey}: {id: string, shiftKey: boolean}) => runs.value.push(`${id}${shiftKey ? "+shift" : ""}`)
-            return {value: ref(YAML_SAMPLE), glyphs, runs, onRun}
+            return () => (
+                <div style="padding:24px;height:300px">
+                    <KsEditor v-model={value.value} lang="yaml" runGlyphs={glyphs} onRun-glyph={onRun} />
+                    <span data-testid="runs">{runs.value.join(",")}</span>
+                </div>
+            )
         },
-        template: `<div style="padding:24px;height:300px">
-            <ks-editor v-model="value" lang="yaml" :runGlyphs="glyphs" @run-glyph="onRun" />
-            <span data-testid="runs">{{ runs.join(",") }}</span>
-        </div>`,
     }),
     play: async ({canvasElement}) => {
         const buttons = await waitFor(() => {

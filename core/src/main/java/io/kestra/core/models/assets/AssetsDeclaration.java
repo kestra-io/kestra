@@ -14,7 +14,7 @@ import lombok.Getter;
 
 @Getter
 public class AssetsDeclaration {
-    @Schema(description = "Whether to auto-register assets referenced dynamically at runtime that are not statically declared in inputs or outputs.")
+    @Schema(description = "Whether to auto-register assets referenced dynamically at runtime that are not statically declared in inputs or outputs.", defaultValue = "true")
     private Property<Boolean> enableAuto;
     @Schema(description = "The assets consumed as inputs.")
     private Property<List<@Valid AssetIdentifier>> inputs;
@@ -30,7 +30,7 @@ public class AssetsDeclaration {
     @JsonCreator
     public AssetsDeclaration(Property<Boolean> enableAuto, Property<List<@Valid AssetIdentifier>> inputs, Property<List<@Valid Asset>> outputs,
         Property<AssetFailureBehavior> assetFailureBehavior) {
-        this.enableAuto = Optional.ofNullable(enableAuto).orElse(Property.ofValue(false));
+        this.enableAuto = Optional.ofNullable(enableAuto).orElse(Property.ofValue(true));
         this.inputs = inputs;
         this.outputs = outputs;
         this.assetFailureBehavior = Optional.ofNullable(assetFailureBehavior).orElse(Property.ofValue(AssetFailureBehavior.WARN));

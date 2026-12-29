@@ -160,9 +160,9 @@
         </div>
 
         <KsAlert
-            v-if="approvalBanner"
+            v-if="isPausing"
             type="info"
-            :title="$t(approvalBanner)"
+            :title="$t('approval.banner.pausing')"
             :closable="false"
             data-test="approval-banner"
         >
@@ -227,18 +227,10 @@
     const executionsStore = useExecutionsStore()
     const toast = useToast()
 
-    const approvalTaskRun = computed(() =>
-        (findApprovalTaskRun(props.execution, executionsStore.flow, State.PAUSED) ?? findApprovalTaskRun(props.execution, executionsStore.flow, State.PAUSING))?.taskRun,
-    )
+    const approvalTaskRun = computed(() => findApprovalTaskRun(props.execution, executionsStore.flow, State.PAUSING)?.taskRun)
 
-    const approvalBanner = computed(() => {
-        // the generated SDK StateType does not list PAUSING until the SDK is regenerated
-        if ((props.execution.state.current as string) === State.PAUSING) {
-            return "approval.banner.pausing"
-        }
-
-        return findApprovalTaskRun(props.execution, executionsStore.flow, State.PAUSED) ? "approval.banner.paused" : undefined
-    })
+    // the generated SDK StateType does not list PAUSING until the SDK is regenerated
+    const isPausing = computed(() => (props.execution.state.current as string) === State.PAUSING)
 
     const aiEnabled = useAiEnabled()
     const isFailed = computed(() => State.isFailed(props.execution.state.current))

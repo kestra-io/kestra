@@ -10,6 +10,7 @@ import io.kestra.core.serializers.Jackson3ListOrMapOfLabelDeserializer;
 import io.kestra.core.serializers.Jackson3ListOrMapOfLabelSerializer;
 import io.kestra.core.serializers.ListOrMapOfLabelDeserializer;
 import io.kestra.core.serializers.ListOrMapOfLabelSerializer;
+import io.kestra.core.validations.NoSystemLabelValidation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
@@ -45,5 +46,5 @@ public class Fixtures {
             Map.class
         }
     )
-    List<@Valid Label> labels;
+    List<@Valid @NoSystemLabelValidation Label> labels;
 }

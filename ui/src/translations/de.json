@@ -133,6 +133,7 @@
     "playground actions": "Aktionen im Playground",
     "bulk actions": "Massenaktionen",
     "view metrics": "Metriken anzeigen",
+    "view executions": "Executions ansehen",
     "remove this item": "Diesen Eintrag entfernen",
     "add label": "Label hinzufügen",
     "remove label": "Label entfernen",
@@ -556,14 +557,13 @@
       "comment required": "Ein Kommentar ist für diese Entscheidung erforderlich.",
       "inputs invalid": "Einige Inputs sind ungültig: {errors}",
       "review done": "Deine Bewertung wurde aufgezeichnet",
+      "deadline": "Frist",
+      "not reviewer": "Du kannst diese Anfrage weder genehmigen noch ablehnen.",
       "reviewed": {
-        "title": "Genehmigungsanfrage für Execution {id}",
         "explanation": "Diese Genehmigungsanfrage wartet nicht mehr auf eine Überprüfung.",
         "decision": "Entscheidung",
-        "by": "Entschieden durch",
-        "on": "Entschieden am",
-        "cancelled by": "Abgebrochen von",
-        "cancelled on": "Abgebrochen am",
+        "by": "Entschieden von {name}",
+        "cancelled by": "Von {name} abgebrochen",
         "decisions": {
           "approved": "Genehmigt",
           "denied": "Verweigert",
@@ -576,8 +576,7 @@
       "cancel confirm": "Möchtest du die Genehmigungsanfrage für Execution {id} wirklich abbrechen? Es wird kein Entscheidungszweig ausgeführt.",
       "cancel done": "Die Genehmigungsanfrage wurde abgebrochen",
       "banner": {
-        "pausing": "Diese Execution wird pausiert. Die Genehmigungsanfrage kann überprüft werden, sobald alle onWait-Tasks abgeschlossen sind.",
-        "paused": "Diese Execution wartet auf eine Überprüfung. Genehmige oder lehne sie ab, um fortzufahren."
+        "pausing": "Diese Execution wird pausiert. Die Genehmigungsanfrage kann überprüft werden, sobald alle onWait-Tasks abgeschlossen sind."
       }
     },
     "resume from breakpoint done": "Die Execution wird ab dem Breakpoint fortgesetzt",
@@ -1230,15 +1229,15 @@
     "cancel": "Abbrechen",
     "errorLogs": "Fehler-Logs",
     "product_tour": "Produkttour",
-    "executions replayed": "<code>{executionCount}</code> Execution(s) wiederholt",
-    "executions state changed": "Der Status von <code>{executionCount}</code> Execution(s) wurde geändert",
-    "executions resumed": "<code>{executionCount}</code> Execution(s) fortgesetzt",
-    "executions paused": "<code>{executionCount}</code> Execution(s) pausiert",
-    "executions unqueue": "<code>{executionCount}</code> Execution(s) nicht in der Warteschlange",
-    "executions force run": "<code>{executionCount}</code> erzwungene Execution(s)",
-    "executions restarted": "<code>{executionCount}</code> Execution(s) neu gestartet",
-    "executions killed": "<code>{executionCount}</code> Execution(s) gekillt",
-    "executions deleted": "<code>{executionCount}</code> Execution(s) gelöscht",
+    "executions replayed": "{executionCount} Execution(s) erneut abgespielt",
+    "executions state changed": "Der Status von {executionCount} Execution(s) wurde geändert",
+    "executions resumed": "{executionCount} Execution(s) fortgesetzt",
+    "executions paused": "{executionCount} Execution(s) pausiert",
+    "executions unqueue": "{executionCount} Execution(s) aus der Warteschlange entfernt",
+    "executions force run": "{executionCount} Execution(s) erzwungen ausgeführt",
+    "executions restarted": "{executionCount} Execution(s) neu gestartet",
+    "executions killed": "{executionCount} Execution(s) gekillt",
+    "executions deleted": "{executionCount} Execution(s) gelöscht",
     "execution not found": "Execution {executionId} wurde nicht gefunden.",
     "seeing old revision": "Du siehst eine alte Revision: {revision}",
     "export": "Exportieren",
@@ -1545,6 +1544,7 @@
         "dataFilters": "Datenfilter",
         "dataFiltersKPI": "KPI-Datenfilter",
         "logExporters": "Log-Exporter",
+        "assetExporters": "Asset-Exporter",
         "secrets": "Secret",
         "assets": "Asset-Typ",
         "additionalPlugins": "Zusätzliches Plugin"
@@ -2401,6 +2401,7 @@
     "charts": "Diagramme",
     "dataFilters": "Datenfilter",
     "logExporters": "Log-Exporter",
+    "assetExporters": "Asset-Exporter",
     "empty": {
       "secrets": {
         "title": "Du hast noch keine Secrets!",
@@ -2914,6 +2915,7 @@
         "force": "Baum",
         "layered": "DAG",
         "system": "System",
+        "tools": "Tools",
         "last_update": "Letzte Aktualisierung",
         "status": {
           "fresh": "Neu",
@@ -2921,12 +2923,15 @@
           "failed": "Fehlgeschlagen",
           "unknown": "Nicht getrackt"
         },
+        "status_filter": "Nach Status filtern",
+        "status_filter_option": "{label} ({count})",
         "kind": {
           "produces": "Erzeugt",
           "consumed_by": "Verbraucht von",
           "upstream_of": "Upstream von",
-          "part_of": "Teil von",
-          "related": "Verwandt"
+          "contains": "Enthält",
+          "related": "Verwandt",
+          "required_by": "Erforderlich von"
         },
         "summary": {
           "fresh": "Alle {n} Assets sind aktuell",
@@ -2962,6 +2967,9 @@
         },
         "flow": {
           "display": "Flow-Abhängigkeiten einbeziehen"
+        },
+        "tool": {
+          "select": "Nach Tool filtern"
         },
         "no_results": "Keine Ergebnisse für {term} gefunden"
       }

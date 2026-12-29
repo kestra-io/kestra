@@ -133,6 +133,7 @@
     "playground actions": "प्लेग्राउंड क्रियाएँ",
     "bulk actions": "सामूहिक क्रियाएँ",
     "view metrics": "मेट्रिक्स देखें",
+    "view executions": "Executions देखें",
     "remove this item": "इस आइटम को हटाएं",
     "add label": "लेबल जोड़ें",
     "remove label": "लेबल हटाएं",
@@ -556,14 +557,13 @@
       "comment required": "इस निर्णय के लिए एक टिप्पणी आवश्यक है।",
       "inputs invalid": "कुछ इनपुट अमान्य हैं: {errors}",
       "review done": "आपकी समीक्षा रिकॉर्ड कर ली गई है",
+      "deadline": "समय सीमा",
+      "not reviewer": "आप इस अनुरोध को स्वीकृत या अस्वीकृत नहीं कर सकते।",
       "reviewed": {
-        "title": "execution {id} के अनुमोदन का अनुरोध",
         "explanation": "यह अनुमोदन अनुरोध अब समीक्षा के लिए प्रतीक्षा नहीं कर रहा है।",
         "decision": "निर्णय",
-        "by": "द्वारा तय किया गया",
-        "on": "पर निर्णय लिया गया",
-        "cancelled by": "द्वारा रद्द किया गया",
-        "cancelled on": "पर रद्द किया गया",
+        "by": "{name} द्वारा निर्धारित",
+        "cancelled by": "{name} द्वारा रद्द किया गया",
         "decisions": {
           "approved": "अनुमोदित",
           "denied": "अस्वीकृत",
@@ -576,8 +576,7 @@
       "cancel confirm": "क्या आप वाकई execution {id} के अनुमोदन अनुरोध को रद्द करना चाहते हैं? कोई निर्णय शाखा नहीं चलेगी।",
       "cancel done": "अनुमोदन अनुरोध रद्द कर दिया गया है",
       "banner": {
-        "pausing": "यह execution रुक रहा है। सभी onWait Task समाप्त होते ही अनुमोदन अनुरोध की समीक्षा की जा सकती है।",
-        "paused": "यह execution समीक्षा के लिए प्रतीक्षा कर रहा है। जारी रखने के लिए इसे स्वीकृत या अस्वीकृत करें।"
+        "pausing": "यह execution रुक रहा है। सभी onWait Task समाप्त होते ही अनुमोदन अनुरोध की समीक्षा की जा सकती है।"
       }
     },
     "resume from breakpoint done": "निष्पादन विराम बिंदु से फिर से शुरू किया गया है",
@@ -1230,15 +1229,15 @@
     "cancel": "रद्द करें",
     "errorLogs": "त्रुटि लॉग",
     "product_tour": "उत्पाद यात्रा",
-    "executions replayed": "<code>{executionCount}</code> execution(s) रीप्ले किए गए",
-    "executions state changed": "<code>{executionCount}</code> निष्पादन की स्थिति बदल दी गई है",
-    "executions resumed": "<code>{executionCount}</code> execution(s) फिर से शुरू की गईं",
-    "executions paused": "<code>{executionCount}</code> execution(s) रोकी गई",
-    "executions unqueue": "<code>{executionCount}</code> execution(s) अनक्यूड",
-    "executions force run": "<code>{executionCount}</code> execution(s) जबरन चलाए गए",
-    "executions restarted": "<code>{executionCount}</code> execution(s) पुनः आरंभ की गईं",
-    "executions killed": "<code>{executionCount}</code> execution(s) समाप्त",
-    "executions deleted": "<code>{executionCount}</code> execution(s) हटाई गईं",
+    "executions replayed": "{executionCount} execution(s) को पुनः चलाया गया",
+    "executions state changed": "{executionCount} निष्पादन (execution) की स्थिति बदल दी गई है",
+    "executions resumed": "{executionCount} execution(s) फिर से शुरू किए गए",
+    "executions paused": "{executionCount} execution(s) रोके गए",
+    "executions unqueue": "{executionCount} execution कतार (queue) से हटा दी गई",
+    "executions force run": "{executionCount} execution(s) जबरन चलाए गए",
+    "executions restarted": "{executionCount} execution पुनः प्रारंभ किए गए",
+    "executions killed": "{executionCount} execution(s) समाप्त",
+    "executions deleted": "{executionCount} execution हटा दी गई | {executionCount} execution हटा दी गईं",
     "execution not found": "{executionId} निष्पादन नहीं मिला।",
     "seeing old revision": "आप एक पुराना संशोधन देख रहे हैं: {revision}",
     "export": "निर्यात करें",
@@ -1545,6 +1544,7 @@
         "dataFilters": "डेटा फ़िल्टर",
         "dataFiltersKPI": "KPI डेटा फ़िल्टर",
         "logExporters": "लॉग एक्सपोर्टर",
+        "assetExporters": "Asset एक्सपोर्टर",
         "secrets": "गुप्त",
         "assets": "Asset प्रकार",
         "additionalPlugins": "अतिरिक्त प्लगइन"
@@ -2401,6 +2401,7 @@
     "charts": "चार्ट्स",
     "dataFilters": "डेटा फ़िल्टर",
     "logExporters": "लॉग Exporters",
+    "assetExporters": "Asset निर्यातकर्ता",
     "empty": {
       "secrets": {
         "title": "आपके पास अभी तक कोई Secrets नहीं है!",
@@ -2914,6 +2915,7 @@
         "force": "ट्री",
         "layered": "DAG",
         "system": "सिस्टम",
+        "tools": "उपकरण",
         "last_update": "अंतिम अपडेट",
         "status": {
           "fresh": "ताज़ा",
@@ -2921,12 +2923,15 @@
           "failed": "असफल",
           "unknown": "ट्रैक नहीं किया गया"
         },
+        "status_filter": "स्थिति के अनुसार फ़िल्टर करें",
+        "status_filter_option": "{label} ({count})",
         "kind": {
           "produces": "उत्पन्न करता है",
           "consumed_by": "द्वारा उपभोग किया गया",
           "upstream_of": "के अपस्ट्रीम",
-          "part_of": "का हिस्सा",
-          "related": "संबंधित"
+          "contains": "शामिल है",
+          "related": "संबंधित",
+          "required_by": "इसके लिए आवश्यक"
         },
         "summary": {
           "fresh": "सभी {n} एसेट नए हैं",
@@ -2962,6 +2967,9 @@
         },
         "flow": {
           "display": "flow निर्भरताओं को शामिल करें"
+        },
+        "tool": {
+          "select": "टूल के अनुसार फ़िल्टर करें"
         },
         "no_results": "{term} के लिए कोई परिणाम नहीं मिला"
       }

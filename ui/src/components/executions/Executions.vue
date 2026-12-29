@@ -567,6 +567,7 @@
     import {useExecutionsQueryScope} from "../../composables/useExecutionsQueryScope"
     import {hasInvalidLabelKeys, type ExecutionLabelInput} from "../../utils/executionLabels"
     import {useToast} from "../../utils/toast"
+    import {operationExecutionsRoute} from "../../utils/notificationRoute"
     import {storageKeys} from "../../utils/constants"
     import {usePageSize} from "../../composables/usePageSize"
     import * as Utils from "../../utils/utils"
@@ -1168,6 +1169,13 @@
         return 0
     }
 
+    const reportBulkSuccess = (message: string, response: ApiAsyncOperationResponse | BulkResponse) => {
+        const operationId = "operationId" in response ? response.operationId : undefined
+        toast.success(message, undefined, operationId ? {
+            action: {label: t("view executions"), onClick: () => router.push(operationExecutionsRoute(operationId))},
+        } : undefined)
+    }
+
     type BulkActionFn = (options: Record<string, unknown>) => Promise<ApiAsyncOperationResponse | BulkResponse>
 
     const genericConfirmCallback = (queryAction: string, byIdAction: string, success: string, params?: Record<string, unknown>) => {
@@ -1202,9 +1210,15 @@
                 ...params,
             }),
             byIds: () => actionMap[byIdAction]({executionsId: selection.value, ...actionOptions.value, ...params}),
-            success: (response) => {
+            report: (response) => {
                 const count = affectedCount(response)
-                return t(success, {executionCount: count}, count)
+                const message = t(success, {executionCount: count}, count)
+                // Deleted executions can no longer be listed.
+                if (queryAction === "queryDeleteExecution") {
+                    toast.success(message)
+                } else {
+                    reportBulkSuccess(message, response)
+                }
             },
         })
     }
@@ -1344,7 +1358,7 @@
                 executionsId: selection.value,
                 executionLabels: filtered.labels,
             }),
-            success: (response) => t("Set labels done", {executionCount: affectedCount(response)}),
+            report: (response) => reportBulkSuccess(t("Set labels done", {executionCount: affectedCount(response)}), response),
         }),
         )
         isOpenLabelsModal.value = false

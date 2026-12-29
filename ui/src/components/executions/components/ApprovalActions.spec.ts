@@ -6,7 +6,7 @@ import type {Execution} from "../../../stores/executions"
 const reviewAllowed = vi.hoisted(() => ({value: true}))
 vi.mock("../../../stores/executions", () => ({
     useExecutionsStore: () => ({
-        flow: {tasks: [{id: "a", type: "io.kestra.plugin.core.flow.Approval"}]},
+        flow: {tasks: [{id: "a", type: "io.kestra.plugin.core.flow.Approval", approval: true}]},
         isReviewAllowed: () => Promise.resolve(reviewAllowed.value),
     }),
 }))
@@ -64,7 +64,7 @@ describe("ApprovalActions", () => {
 
     it("reviews the Approval of a flow the host hands over, which the store does not hold", async () => {
         const hosted = {...execution, taskRunList: [{id: "tr-b", taskId: "b", state: {current: "PAUSED"}}]} as unknown as Execution
-        const flow = {tasks: [{id: "b", type: "io.kestra.plugin.core.flow.Approval"}]}
+        const flow = {tasks: [{id: "b", type: "io.kestra.plugin.core.flow.Approval", approval: true}]}
 
         const withoutFlow = mountActions({execution: hosted, taskRun: {id: "tr-b"}})
         await flushPromises()

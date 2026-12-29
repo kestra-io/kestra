@@ -6,6 +6,7 @@ export type EditorOptions = monaco.editor.IStandaloneEditorConstructionOptions &
     renderSideBySide?: boolean
     useInlineViewWhenSpaceIsLimited?: boolean
     renderOverviewRuler?: boolean
+    hideUnchangedRegions?: monaco.editor.IDiffEditorBaseOptions["hideUnchangedRegions"]
 }
 
 export type KsEditorOptions = {

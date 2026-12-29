@@ -33,7 +33,7 @@ import lombok.experimental.SuperBuilder;
 @JsonDeserialize
 public abstract class AbstractFlow implements FlowInterface {
     public static final String ID_PATTERN = "^[a-zA-Z0-9][a-zA-Z0-9._-]*";
-    public static final int ID_MAX_LENGTH = 100;
+    public static final int ID_MAX_LENGTH = 150;
     public static final int NAMESPACE_MAX_LENGTH = 150;
     public static final int MESSAGE_MAX_LENGTH = 500;
 

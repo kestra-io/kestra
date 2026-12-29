@@ -15,14 +15,14 @@ import jakarta.inject.Singleton;
  */
 @Singleton
 @MysqlRepositoryEnabled
-public class V2_1_05CaseSensitiveIdentifiersMigration extends AbstractSQLMigrationScript {
+public class V2_2_01CaseSensitiveIdentifiersMigration extends AbstractSQLMigrationScript {
 
-    private static final String SCRIPT_ID = "2.1.05-case-sensitive-identifiers";
+    private static final String SCRIPT_ID = "2.2.01-case-sensitive-identifiers";
 
     private final DataSource dataSource;
 
     @Inject
-    public V2_1_05CaseSensitiveIdentifiersMigration(final DataSource dataSource) {
+    public V2_2_01CaseSensitiveIdentifiersMigration(final DataSource dataSource) {
         this.dataSource = dataSource;
     }
 
@@ -43,6 +43,6 @@ public class V2_1_05CaseSensitiveIdentifiersMigration extends AbstractSQLMigrati
 
     @Override
     public List<String> sqlResources() {
-        return List.of("/migrations/2.1.05-case-sensitive-identifiers-mysql.sql");
+        return List.of("/migrations/2.2.01-case-sensitive-identifiers-mysql.sql");
     }
 }

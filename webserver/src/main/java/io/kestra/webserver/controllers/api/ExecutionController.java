@@ -18,8 +18,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -185,7 +183,6 @@ public class ExecutionController {
     private static final Duration AVERAGE_DURATION_LOOKBACK = Duration.ofDays(30);
     private static final Duration EXECUTION_LOOKUP_DELAY = Duration.ofMillis(500);
     private static final long EXECUTION_LOOKUP_RETRIES = 20;
-    private static final Pattern NAMESPACE_FILE_REVISION = Pattern.compile("(.+)\\.v(\\d+)");
     private static final Duration FOLLOW_HEARTBEAT_INTERVAL = Duration.ofSeconds(30);
     static final String FOLLOW_HEARTBEAT_ID = "heartbeat";
 
@@ -901,7 +898,7 @@ public class ExecutionController {
 
         // Call evaluate and create a failed execution if exception occurs
         try {
-            return webhook.evaluate(webhookContext).map(MicronautHttpService::to);
+            return webhook.evaluate(webhookContext).map(response -> sandboxed(MicronautHttpService.to(response)));
         } catch (FlowChecksFailedException e) {
             // A blocking check refuses the call: no execution is created, not even a failed one.
             throw e;
@@ -924,6 +921,17 @@ public class ExecutionController {
 
             return Mono.just(HttpResponse.status(HttpStatus.INTERNAL_SERVER_ERROR));
         }
+    }
+
+    /**
+     * The flow controls the body and headers of the response, which is served on the origin of the UI: overriding its
+     * policy keeps a browser from running it with the session of whoever opens the link (GHSA-rmjm-4v7g-mvf8).
+     */
+    private static HttpResponse<?> sandboxed(MutableHttpResponse<?> response) {
+        response.getHeaders().set("Content-Security-Policy", "sandbox");
+        // A reverse proxy strips every header that Connection names, the policy included.
+        response.getHeaders().remove("Connection");
+        return response;
     }
 
     /**
@@ -1135,6 +1143,7 @@ public class ExecutionController {
                     return Flux.<Event<Execution>> create(emitter ->
                     {
                         streamingService.registerSubscriber(
+                            tenantId,
                             executionId,
                             subscriberId,
                             emitter,
@@ -1156,7 +1165,7 @@ public class ExecutionController {
                             }
                         })
                         .timeout(Duration.ofHours(1)) // avoid idle SSE sockets by setting a between-item timeout
-                        .doFinally(signalType -> streamingService.unregisterSubscriber(executionId, subscriberId));
+                        .doFinally(signalType -> streamingService.unregisterSubscriber(tenantId, executionId, subscriberId));
                 });
             });
     }
@@ -1370,15 +1379,7 @@ public class ExecutionController {
      * so a deleted file and the revisions it held before being deleted are not served.
      */
     private InputStream namespaceFileContent(Execution execution, URI path) throws IOException {
-        Namespace namespace = namespaceFactory.of(execution.getTenantId(), execution.getNamespace());
-        Path file = Path.of(StorageContext.namespaceFilePrefix(execution.getNamespace())).relativize(Path.of(path.getPath()));
-
-        Matcher revision = NAMESPACE_FILE_REVISION.matcher(file.toString());
-        if (revision.matches() && Integer.parseInt(revision.group(2)) > 1) {
-            return namespace.getFileContent(Path.of(revision.group(1)), Integer.parseInt(revision.group(2)));
-        }
-
-        return namespace.getFileContent(file, 1);
+        return namespaceFactory.of(execution.getTenantId(), execution.getNamespace()).getFileContentFromStorageUri(path);
     }
 
     @ExecuteOn(TaskExecutors.IO)
@@ -1400,8 +1401,7 @@ public class ExecutionController {
         long size = switch (path.getScheme()) {
             case StorageContext.KESTRA_SCHEME -> {
                 if (StorageContext.isInNamespaceFiles(execution.get().getNamespace(), path)) {
-                    // Namespace has no metadata lookup for a given revision, opening its content is what refuses a deleted one
-                    namespaceFileContent(execution.get(), path).close();
+                    namespaceFactory.of(execution.get().getTenantId(), execution.get().getNamespace()).getFileFromStorageUri(path);
                 }
                 yield storageInterface.getAttributes(execution.get().getTenantId(), execution.get().getNamespace(), path).getSize();
             }
@@ -1662,7 +1662,8 @@ public class ExecutionController {
         );
     }
 
-    private void innerReplayBatch(Execution execution, @Nullable String taskRunId, @Nullable Integer revision, Optional<String> breakpoints, String operationId, @Nullable Actor actor)
+    private void innerReplayBatch(Execution execution, String newExecutionId, @Nullable String taskRunId, @Nullable Integer revision, Optional<String> breakpoints, String operationId,
+        @Nullable Actor actor)
         throws Exception {
         if (taskRunId != null) {
             if (execution.getTaskRunList().stream().noneMatch(tr -> tr.getId().equals(taskRunId))) {
@@ -1670,16 +1671,15 @@ public class ExecutionController {
             }
         }
 
-        var newExecutionId = IdUtils.create();
-        // emit Replay command fire-and-forget (no operationId on the replay itself)
-        executionCommandQueue.emit(Replay.from(execution, newExecutionId, taskRunId, revision, breakpoints.orElse(null)).withActor(actor));
+        // emit Replay command; the operation tracks the new execution, not the replayed one
+        executionCommandQueue.emit(Replay.from(execution, newExecutionId, taskRunId, revision, breakpoints.orElse(null)).withOperationId(operationId).withActor(actor));
 
-        // update parent exec with replayed label; tag with operationId for batch completion tracking
+        // update parent exec with replayed label (fire-and-forget)
         List<Label> newLabels = new ArrayList<>(execution.getLabels());
         if (!newLabels.contains(new Label(Label.REPLAYED, "true"))) {
             newLabels.add(new Label(Label.REPLAYED, "true"));
         }
-        executionCommandQueue.emit(UpdateLabels.from(execution, newLabels).withOperationId(operationId).withActor(actor));
+        executionCommandQueue.emit(UpdateLabels.from(execution, newLabels).withActor(actor));
     }
 
     @ExecuteOn(TaskExecutors.IO)
@@ -2475,8 +2475,9 @@ public class ExecutionController {
             execution ->
             {
                 String executionId = execution.getId();
+                String newExecutionId = IdUtils.create();
                 // the replay is built from the whole execution, which is loaded here rather than kept for the whole batch
-                return new BulkItem(executionId, (opId, actor) ->
+                return new BulkItem(newExecutionId, (opId, actor) ->
                 {
                     Optional<Execution> current = executionRepository.findById(tenantId, executionId);
                     if (current.isEmpty()) {
@@ -2488,7 +2489,7 @@ public class ExecutionController {
                     // revision (which may itself be a draft - the user explicitly ran it).
                     Flow flow = flowService.getFlowIfExecutableOrThrow(toReplay.getTenantId(), toReplay.getNamespace(), toReplay.getFlowId(), Optional.empty());
                     try {
-                        innerReplayBatch(toReplay, null, latestRevision ? flow.getRevision() : null, Optional.empty(), opId, actor);
+                        innerReplayBatch(toReplay, newExecutionId, null, latestRevision ? flow.getRevision() : null, Optional.empty(), opId, actor);
                     } catch (QueueException e) {
                         throw e;
                     } catch (Exception e) {
@@ -2539,7 +2540,7 @@ public class ExecutionController {
                 emitHeartbeats(emitter, executionId, FOLLOW_HEARTBEAT_INTERVAL);
 
                 // Register for updates
-                streamingService.registerSubscriber(executionId, subscriberId, emitter, flow);
+                streamingService.registerSubscriber(tenant, executionId, subscriberId, emitter, flow);
 
                 // Fetch again the execution to avoid race when execution is ended before we are subscribed
                 Execution finalExecution = execution;
@@ -2581,7 +2582,7 @@ public class ExecutionController {
 
         return sseConnectionMetrics.track(
             flux, "execution",
-            () -> streamingService.unregisterSubscriber(executionId, subscriberId)
+            () -> streamingService.unregisterSubscriber(tenant, executionId, subscriberId)
         );
     }
 

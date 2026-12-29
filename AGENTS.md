@@ -108,6 +108,7 @@ public class MyService {
 
 ### Java Language Features
 - Use java records for simple data carriers
+- A map key that other code reads or writes (task outputs, asset metadata, trigger variables, event payloads) is a named constant on the class that owns it (`Approval.DECISION_OUTPUT`), never a string literal repeated at each call site
 
 ### Naming Conventions
 - Follow Java naming-convention best practices for Classes, Methods, Variables, Constants.

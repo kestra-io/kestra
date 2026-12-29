@@ -41,6 +41,7 @@ function propertySuggestion (value: string, position: {
 };
 
 const QUOTES = ["\"", "'"]
+const FUNCTION_ARGUMENT_SEPARATORS = [...QUOTES, "(", ")", ",", "="]
 export function endOfWordColumn (position: IPosition, model: IModel): number{
     return position.column + (model.findNextMatch(
         RegexProvider.beforeSeparator(QUOTES),
@@ -112,9 +113,14 @@ export function registerFunctionParametersAutoCompletion(
                 return NO_SUGGESTIONS
             }
 
-            const wordStartOffset = functionMatcher.matches?.[3]?.length
-                ?? (model.findPreviousMatch(RegexProvider.beforeSeparator(QUOTES) + "$", position, true, false, null, true)?.matches?.[0]?.length)
-                ?? 0
+            const wordStartOffset = model.findPreviousMatch(
+                RegexProvider.beforeSeparator(FUNCTION_ARGUMENT_SEPARATORS) + "$",
+                position,
+                true,
+                false,
+                null,
+                true,
+            )?.matches?.[0]?.length ?? 0
             const startOfWordColumn = position.column - wordStartOffset
             return {
                 incomplete: true,
@@ -133,10 +139,17 @@ export function registerFunctionParametersAutoCompletion(
                     // If the inserted value is a string (surrounded by quotes), we remove them if there is already one
                     if (suggestion.insertText.startsWith(QUOTE) && suggestion.insertText.endsWith(QUOTE)) {
                         const lineContent = model.getLineContent(position.lineNumber)
-                        suggestion.insertText = suggestion.insertText.substring(
-                            QUOTES.includes(lineContent.charAt(startOfWordColumn - 2)) ? 1 : 0,
-                            suggestion.insertText.length - (QUOTES.includes(lineContent.charAt(endColumn - 1)) ? 1 : 0),
+                        const openingQuote = lineContent.charAt(startOfWordColumn - 2)
+                        const hasOpeningQuote = QUOTES.includes(openingQuote)
+                        const hasClosingQuote = QUOTES.includes(lineContent.charAt(endColumn - 1))
+                        let insertText = suggestion.insertText.substring(
+                            hasOpeningQuote ? 1 : 0,
+                            suggestion.insertText.length - (hasClosingQuote ? 1 : 0),
                         )
+                        if (hasOpeningQuote && !hasClosingQuote && openingQuote !== QUOTE) {
+                            insertText = insertText.slice(0, -1) + openingQuote
+                        }
+                        suggestion.insertText = insertText
                     }
 
                     return suggestion

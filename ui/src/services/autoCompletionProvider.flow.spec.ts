@@ -40,6 +40,24 @@ triggers:
 id: my-flow
 namespace: my.namespace`
 
+const flowWithListLabels = `labels:
+  - key: team
+    value: data
+  - key: env
+    value: prod
+id: my-flow
+namespace: my.namespace`
+
+const flowWithMalformedListLabels = `labels:
+  - value: no-key
+  - key: team
+    value: data
+  - null
+  - key: 42
+    value: numeric
+id: my-flow
+namespace: my.namespace`
+
 const flowWithDashboardExportTask = [
     "tasks:",
     "  - id: dashboardExport",
@@ -295,6 +313,17 @@ tasks:
         expect(await provider.nestedFieldAutoCompletion(defaultFlow, parsed, "outputs.task2")).toEqual(["value"])
         expect(await provider.nestedFieldAutoCompletion(defaultFlow, parsed, "outputs.task3")).toEqual([])
         expect(await provider.nestedFieldAutoCompletion(defaultFlow, parsed, "bad")).toEqual([])
+    })
+
+    it("labels autocomplete reads keys from list-form labels", async () => {
+        const listParsed = YAML_UTILS.parse<ProviderParsedFlow>(flowWithListLabels)
+        expect(await provider.nestedFieldAutoCompletion(flowWithListLabels, listParsed, "labels")).toEqual(["team", "env"])
+    })
+
+    it("labels autocomplete ignores malformed list entries and missing labels", async () => {
+        const malformedParsed = YAML_UTILS.parse<ProviderParsedFlow>(flowWithMalformedListLabels)
+        expect(await provider.nestedFieldAutoCompletion(flowWithMalformedListLabels, malformedParsed, "labels")).toEqual(["team"])
+        expect(await provider.nestedFieldAutoCompletion("", {}, "labels")).toEqual([])
     })
 
     it("outputs autocomplete excludes current task id", async () => {

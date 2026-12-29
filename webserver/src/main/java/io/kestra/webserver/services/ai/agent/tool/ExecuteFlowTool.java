@@ -154,12 +154,12 @@ public class ExecuteFlowTool implements McpPlatformTool {
     private Execution awaitEnd(final Flow flow, final Execution created) {
         String executionId = created.getId();
         String subscriberId = UUID.randomUUID().toString();
-        return Flux.<Event<Execution>> create(emitter -> streamingService.registerSubscriber(executionId, subscriberId, emitter, flow))
+        return Flux.<Event<Execution>> create(emitter -> streamingService.registerSubscriber(created.getTenantId(), executionId, subscriberId, emitter, flow))
             .last()
             .map(Event::getData)
             .timeout(agentConfiguration.executeFlowMaxWait())
             .onErrorResume(TimeoutException.class, e -> Mono.empty())
-            .doFinally(_ -> streamingService.unregisterSubscriber(executionId, subscriberId))
+            .doFinally(_ -> streamingService.unregisterSubscriber(created.getTenantId(), executionId, subscriberId))
             .blockOptional()
             .or(() -> executionRepository.findByIdWithoutAcl(created.getTenantId(), executionId))
             .orElse(created);

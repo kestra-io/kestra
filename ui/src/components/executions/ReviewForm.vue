@@ -30,7 +30,6 @@
 <script setup lang="ts">
     import {computed, onMounted, ref, watch} from "vue"
     import {useI18n} from "vue-i18n"
-    import {useRouter, type RouteLocationRaw} from "vue-router"
     import ReviewDecisions from "./ReviewDecisions.vue"
     import InputsForm from "../inputs/InputsForm.vue"
     import {inputsToFormData} from "../../utils/submitTask"
@@ -44,7 +43,6 @@
         execution: Execution;
         taskRun: ApprovalTaskRun;
         task: ApprovalTask;
-        afterReview?: {label: string; to: RouteLocationRaw};
         readonly?: boolean;
         hideDecisions?: boolean;
     }>()
@@ -56,7 +54,6 @@
     const {t} = useI18n()
     const executionsStore = useExecutionsStore()
     const toast = useToast()
-    const router = useRouter()
 
     const form = ref<FormInstance | null>(null)
     const commentField = ref<{$el?: HTMLElement} | null>(null)
@@ -99,8 +96,7 @@
                 return
             }
             emit("reviewed", decision)
-            const afterReview = props.afterReview
-            toast.success(t("approval.review done"), undefined, afterReview && {action: {label: afterReview.label, onClick: () => router.push(afterReview.to)}})
+            toast.success(t("approval.review done"))
         })
     }
 

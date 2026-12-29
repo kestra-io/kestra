@@ -253,7 +253,10 @@ public class DefaultRunContext extends RunContext {
         return logger.hasSecrets();
     }
 
-    String maskSecrets(final String data) {
+    /**
+     * Replaces the secrets used so far by this run context, the same way as in its logs.
+     */
+    public String maskSecrets(final String data) {
         return logger.maskSecrets(data);
     }
 

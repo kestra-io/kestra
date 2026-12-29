@@ -22,6 +22,7 @@ import io.kestra.core.utils.IdUtils;
 import io.micronaut.http.sse.Event;
 import jakarta.inject.Inject;
 import lombok.Builder;
+import reactor.core.Disposable;
 import reactor.core.publisher.Flux;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @KestraTest
 class LogStreamingServiceTest {
 
+    private static final String TENANT_ID = "tenant";
     private static final String EXECUTION_ID = "exec-streaming-test";
 
     @Inject
@@ -45,9 +47,9 @@ class LogStreamingServiceTest {
         List<FollowLogEvent> received = new CopyOnWriteArrayList<>();
 
         Flux.<Event<FollowLogEvent>> create(
-            sink -> service.registerSubscriber(EXECUTION_ID, subscriberId, sink, testCase.filters())
+            sink -> service.registerSubscriber(TENANT_ID, EXECUTION_ID, subscriberId, sink, testCase.filters())
         )
-            .doFinally(sig -> service.unregisterSubscriber(EXECUTION_ID, subscriberId))
+            .doFinally(sig -> service.unregisterSubscriber(TENANT_ID, EXECUTION_ID, subscriberId))
             .subscribe(event -> received.add(event.getData()));
 
         // When
@@ -67,7 +69,7 @@ class LogStreamingServiceTest {
                 .pollInterval(50, TimeUnit.MILLISECONDS)
                 .until(() -> received.size() >= testCase.expectedEvents().size());
         } finally {
-            service.unregisterSubscriber(EXECUTION_ID, subscriberId);
+            service.unregisterSubscriber(TENANT_ID, EXECUTION_ID, subscriberId);
         }
 
         assertThat(received)
@@ -85,9 +87,9 @@ class LogStreamingServiceTest {
         List<String> received = new CopyOnWriteArrayList<>();
 
         // When
-        service.follow(executionId, subscriberId, Flux.just(pastLog), List.of())
+        service.follow(TENANT_ID, executionId, subscriberId, Flux.just(pastLog), List.of())
             .filter(event -> "progress".equals(event.getId()))
-            .doFinally(sig -> service.unregisterSubscriber(executionId, subscriberId))
+            .doFinally(sig -> service.unregisterSubscriber(TENANT_ID, executionId, subscriberId))
             .subscribe(event -> received.add(event.getData().message()));
         queue.emit(FollowLogEvent.from(logEntry(executionId, "live line")));
 
@@ -98,14 +100,49 @@ class LogStreamingServiceTest {
                 .pollInterval(50, TimeUnit.MILLISECONDS)
                 .until(() -> received.contains("live line"));
         } finally {
-            service.unregisterSubscriber(executionId, subscriberId);
+            service.unregisterSubscriber(TENANT_ID, executionId, subscriberId);
         }
 
         assertThat(received).containsExactly("past line", "live line");
     }
 
+    @Test
+    void shouldNotDispatchToSubscriberOfAnotherTenant() throws Exception {
+        // Given
+        String executionId = IdUtils.create();
+        List<String> sameTenant = new CopyOnWriteArrayList<>();
+        List<String> otherTenant = new CopyOnWriteArrayList<>();
+        Disposable other = subscribe("other-tenant", executionId, otherTenant);
+        Disposable same = subscribe(TENANT_ID, executionId, sameTenant);
+
+        // When
+        queue.emit(FollowLogEvent.from(logEntry(executionId, "first line")));
+        queue.emit(FollowLogEvent.from(logEntry(executionId, "second line")));
+
+        // Then - the second line proves the first one was already dispatched to every subscriber
+        try {
+            Awaitility.await()
+                .atMost(Duration.ofSeconds(5))
+                .pollInterval(50, TimeUnit.MILLISECONDS)
+                .until(() -> sameTenant.contains("second line"));
+        } finally {
+            same.dispose();
+            other.dispose();
+        }
+
+        assertThat(otherTenant).isEmpty();
+    }
+
+    private Disposable subscribe(String tenantId, String executionId, List<String> received) {
+        String subscriberId = IdUtils.create();
+        return Flux.<Event<FollowLogEvent>> create(sink -> service.registerSubscriber(tenantId, executionId, subscriberId, sink, List.of()))
+            .doFinally(sig -> service.unregisterSubscriber(tenantId, executionId, subscriberId))
+            .subscribe(event -> received.add(event.getData().message()));
+    }
+
     private static LogEntry logEntry(String executionId, String message) {
         return LogEntry.builder()
+            .tenantId(TENANT_ID)
             .namespace("io.kestra.demo")
             .flowId("demo-flow")
             .taskId("load-data")
@@ -238,7 +275,7 @@ class LogStreamingServiceTest {
 
     private static FollowLogEvent event(Level level, String taskId, String taskRunId, Integer attempt, String message) {
         return new FollowLogEvent(
-            null,
+            TENANT_ID,
             "io.kestra.demo",
             "demo-flow",
             taskId,

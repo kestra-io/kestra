@@ -63,6 +63,24 @@ export const TracedFromSelection: Story = {
     },
 }
 
+export const WithLifecycle: Story = {
+    args: {
+        elements: [
+            {data: {id: "vm-old", type: "NODE", flow: "vm-old", metadata: {subtype: "ASSET", assetType: "io.kestra.plugin.ee.assets.VM", lifecycle: {label: "Destroyed", type: "danger", retired: true}}}},
+            {data: {id: "vm", type: "NODE", flow: "vm", metadata: {subtype: "ASSET", assetType: "io.kestra.plugin.ee.assets.VM", lifecycle: {label: "Active", type: "success"}}}},
+        ],
+    },
+    play: async ({canvasElement}) => {
+        await waitFor(() => expect(canvasElement.querySelectorAll(".vue-flow__node")).toHaveLength(2))
+        const retired = node(canvasElement, "vm-old")
+        const live = node(canvasElement, "vm")
+        await expect(retired.querySelector("[data-test=asset-node-lifecycle]")?.textContent?.trim()).toBe("Destroyed")
+        await expect(retired.querySelector("[data-retired]")).not.toBeNull()
+        await expect(live.querySelector("[data-test=asset-node-lifecycle]")?.textContent?.trim()).toBe("Active")
+        await expect(live.querySelector("[data-retired]")).toBeNull()
+    },
+}
+
 export const Empty: Story = {
     args: {elements: []},
     play: async ({canvasElement}) => {

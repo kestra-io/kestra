@@ -91,8 +91,6 @@
         /** File URI of the selected value, previewed without waiting for an evaluation. */
         fileUri?: string;
         hideTitle?: boolean;
-        /** Evaluate each suggested expression as soon as it arrives. */
-        autoEvaluate?: boolean;
     }>()
 
     const editorBindings = useEditorBindings()
@@ -108,7 +106,6 @@
         (value) => {
             editorValue.value = value ?? ""
             clear()
-            if (props.autoEvaluate) void onDebug()
         },
     )
 

@@ -39,7 +39,11 @@ describe("InputsForm JSON default", () => {
         })
 
         const wrapper = i18nMount(InputsForm, {
-            global: {plugins: [KestraDesignSystem], renderStubDefaultSlot: true},
+            global: {
+                plugins: [KestraDesignSystem],
+                renderStubDefaultSlot: true,
+                stubs: {KsEditor: {name: "KsEditor", template: "<div />"}},
+            },
             shallow: true,
             props: {
                 flow: {namespace: "company.team", id: "json_default"} as Flow,

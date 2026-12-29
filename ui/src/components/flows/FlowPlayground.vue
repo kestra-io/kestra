@@ -1,20 +1,23 @@
 <template>
     <section class="playground">
         <div class="playground-header">
+            <KsText size="small" tag="strong">{{ $t("playground.last_run.title") }}</KsText>
+            <KsText size="small" type="secondary" truncated data-test="playground-run-summary">
+                {{ summary ?? $t("playground.last_run.none") }}
+            </KsText>
             <div class="extra-options">
-                <KsButton
-                    size="small"
-                    :icon="Play"
-                    :disabled="!playgroundStore.available || !playgroundStore.readyToStart"
-                    data-test="playground-run-all"
-                    @click="playgroundStore.runUntilTask()"
-                >
-                    {{ $t("playground.run_whole_flow") }}
-                </KsButton>
                 <Kill
                     v-if="executionsStore.execution"
                     :execution="executionsStore.execution"
                 />
+                <KsIconButton
+                    :aria-label="$t('playground.history')"
+                    :aria-pressed="historyVisible"
+                    data-test="flow-playground-toggle-history"
+                    @click="historyVisible = !historyVisible"
+                >
+                    <KsIcon><CloseIcon v-if="historyVisible" /><HistoryIcon v-else /></KsIcon>
+                </KsIconButton>
                 <KsDropdown data-test="flow-playground-clear-history-dropdown" trigger="click" placement="bottom-end">
                     <KsButton data-test="flow-playground-actions" :icon="DotsVertical" link class="tab-icon" :aria-label="$t('playground actions')" />
                     <template #dropdown>
@@ -27,12 +30,30 @@
                 </KsDropdown>
             </div>
         </div>
+        <PlaygroundNextRun />
+        <KsAlert
+            v-if="playgroundStore.reuseBlocked"
+            type="warning"
+            showIcon
+            class="reuse-blocked"
+            :title="$t('playground.reuse.blocked_title', {task: playgroundStore.reuseBlocked.taskId})"
+            :description="$t(`playground.reuse.blocker.${playgroundStore.reuseBlocked.blocker}`, {id: playgroundStore.reuseBlocked.sourceId, task: playgroundStore.reuseBlocked.taskId})"
+            data-test="playground-reuse-blocked"
+            @close="playgroundStore.reuseBlocked = undefined"
+        >
+            <template #action>
+                <KsButton size="small" data-test="playground-run-every-task" @click="runEveryTask">
+                    {{ $t("playground.reuse.run_every_task") }}
+                </KsButton>
+            </template>
+        </KsAlert>
         <div class="content">
             <div class="current-run">
                 <div class="current-run-header">
                     <div class="pillTabs">
                         <button
                             data-test="flow-playground-active-tab"
+                            :data-value="tab.name"
                             v-for="tab in tabs"
                             :key="tab.name"
                             type="button"
@@ -61,45 +82,14 @@
                 <h3><HistoryIcon class="tab-icon" />{{ $t("playground.history") }}</h3>
                 <PlaygroundLog :executions="playgroundStore.executions" />
             </div>
-            <button data-test="flow-playground-toggle-history" class="toggle-history" @click="historyVisible = !historyVisible">
-                <CloseIcon v-if="historyVisible" />
-                <HistoryIcon v-else />
-            </button>
         </div>
-        <KsDialog
-            data-test="flow-playground-show-input-prompt-dialog"
-            v-if="playgroundStore.showInputPrompt"
-            v-model="playgroundStore.showInputPrompt"
-            destroyOnClose
-            :appendToBody="true"
-            scrollable
-            large
-            :title="$t('execute')"
-        >
-            <KsForm labelPosition="top">
-                <KsFormItem data-test="flow-playground-inputs-field" :label="$t('inputs')">
-                    <div class="flow-run-container">
-                        <FlowRun 
-                            ref="playgroundFlowRunRef" 
-                            :embed="true" 
-                            :redirect="false"
-                            :autoPrefill="true"
-                            @execution-trigger="playgroundStore.showInputPrompt = false" 
-                        />
-                    </div>
-                </KsFormItem>
-            </KsForm>
-            <template #footer>
-                <FlowRunActions :flowRun="playgroundFlowRunRef" />
-            </template>
-        </KsDialog>
+        <PlaygroundInputsDialog />
     </section>
 </template>
 
 <script setup lang="ts">
-    import {computed, ref, markRaw, watch, onUnmounted} from "vue"
+    import {computed, ref, markRaw, watch, onMounted, onUnmounted} from "vue"
     import {useI18n} from "vue-i18n"
-    import Play from "vue-material-design-icons/Play.vue"
     import HistoryIcon from "vue-material-design-icons/History.vue"
     import Backspace from "vue-material-design-icons/Backspace.vue"
     import CloseIcon from "vue-material-design-icons/Close.vue"
@@ -115,24 +105,24 @@
     import EmptyVisualPlayground from "../../assets/empty_visuals/playground.png"
     import {useExecutionsStore} from "../../stores/executions"
     import Kill from "../executions/overview/components/actions/Kill.vue"
-    import FlowRun from "./FlowRun.vue"
-    import FlowRunActions from "./FlowRunActions.vue"
+    import PlaygroundNextRun from "./playground/PlaygroundNextRun.vue"
+    import PlaygroundInputsDialog from "./playground/PlaygroundInputsDialog.vue"
+    import {runSummary} from "../../stores/playgroundReuse"
+    import {State} from "@kestra-io/design-system"
 
     const {t} = useI18n()
 
-    const playgroundFlowRunRef = ref()
-
     const tabs = computed(() => ([
+        {
+            name: "gantt",
+            title: t("gantt"),
+            component: markRaw(Gantt),
+        },
         {
             name: "logs",
             title: t("logs"),
             component: markRaw(Logs),
             props: {playground: true},
-        },
-        {
-            name: "gantt",
-            title: t("gantt"),
-            component: markRaw(Gantt),
         },
         {
             name: "outputs",
@@ -156,19 +146,40 @@
     const playgroundStore = usePlaygroundStore()
     const executionsStore = useExecutionsStore()
 
+    const activeTab = ref(tabs.value[0])
+
     watch(() => playgroundStore.latestExecution?.id, (newValue, oldValue) => {
         if (newValue && newValue !== oldValue) {
+            activeTab.value = tabs.value[0]
             executionsStore.followExecution(playgroundStore.latestExecution, t)
         }
     })
 
-    const activeTab = ref(tabs.value[0])
+    onMounted(() => {
+        playgroundStore.panelOpen = true
+    })
 
     onUnmounted(() => {
+        playgroundStore.panelOpen = false
         executionsStore.closeSSE()
     })
 
     const historyVisible = ref(false)
+
+    const summary = computed(() => {
+        const latest = playgroundStore.latestExecution
+        if (!latest) return undefined
+        const {state, taskId, ran, reused} = runSummary(latest, executionsStore.reusedTaskRunIdsOf(latest.id))
+        if (taskId && state === State.BREAKPOINT) return t("playground.reuse.summary_stopped", {task: taskId, ran, reused})
+        if (taskId && State.isFailed(state)) return t("playground.reuse.summary_failed", {task: taskId, ran, reused})
+        return t("playground.reuse.summary_other", {state, ran, reused})
+    })
+
+    function runEveryTask() {
+        const blocked = playgroundStore.reuseBlocked
+        if (!blocked) return
+        playgroundStore.runUntilTask(blocked.taskId, blocked.runDownstreamTasks, undefined, {reuse: false})
+    }
 </script>
 
 <style scoped>
@@ -195,14 +206,17 @@
     .playground-header {
         display: flex;
         align-items: center;
-        justify-content: flex-end;
+        gap: var(--ks-spacing-2);
         border-bottom: 1px solid var(--ks-border-default);
-        padding: 8px;
+        padding: var(--ks-spacing-2) var(--ks-spacing-3);
         position: sticky;
         background-color: var(--ks-bg-surface);
         top: 0;
         z-index: var(--ks-z-sticky);
-        gap: 1rem;
+    }
+
+    .reuse-blocked {
+        margin: var(--ks-spacing-2) var(--ks-spacing-3);
     }
 
     .content{
@@ -218,26 +232,12 @@
     }
 
 .extra-options{
+        margin-left: auto;
         display: flex;
         gap: 8px;
         align-items: center;
         .tab-icon{
             color: var(--ks-text-inactive);
-        }
-    }
-
-    .toggle-history{
-        position: absolute;
-        top: 56px;
-        right: 12px;
-        background-color: var(--ks-bg-surface);
-        border: none;
-        padding: 8px;
-        border-radius: 50%;
-        display: flex;
-        z-index: calc(var(--ks-z-sticky) - 1);
-        &:hover {
-            background-color: var(--ks-bg-hover-elevated);
         }
     }
 
@@ -333,8 +333,5 @@
                 color: var(--ks-text-primary);
             }
         }
-    }
-    .flow-run-container {
-        width: 100%;
     }
 </style>

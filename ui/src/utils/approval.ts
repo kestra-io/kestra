@@ -2,14 +2,13 @@ import type {Execution, InputMetaData, ReviewDecision} from "../stores/execution
 import * as FlowUtils from "./flowUtils"
 import * as ExecutionUtils from "./executionUtils"
 
-export const APPROVAL_TYPE = "io.kestra.plugin.core.flow.Approval"
-
 export interface ApprovalTask {
     id: string;
     type: string;
     inputs?: InputMetaData[];
     decisions?: {approve?: string; deny?: string};
     commentRequired?: string;
+    approval?: boolean;
 }
 
 export interface ApprovalTaskRun {
@@ -18,7 +17,7 @@ export interface ApprovalTaskRun {
 }
 
 function isApprovalTask(task: FlowUtils.FlowTask | undefined): task is FlowUtils.FlowTask & ApprovalTask {
-    return task?.type === APPROVAL_TYPE && task.id !== undefined
+    return task?.approval === true && task.id !== undefined
 }
 
 export function findApprovalTask(flow: unknown, taskId: string): ApprovalTask | undefined {

@@ -57,6 +57,7 @@
                             v-for="option in modeOptions"
                             :key="option.value"
                             data-test="copilot-mode-option"
+                            :data-mode="option.value"
                             :class="{'copilot-mode-item--active': option.value === mode}"
                             @click="emit('update:mode', option.value)"
                         >

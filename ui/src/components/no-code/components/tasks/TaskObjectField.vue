@@ -5,6 +5,7 @@
             :is="type"
             v-bind="componentProps"
             :disabled
+            :data-test="fieldKey ? `field-${fieldKey}` : undefined"
             class="wrapper task-field-spacing"
         />
         <FieldValidationErrors :errors="fieldErrors" />
@@ -20,7 +21,7 @@
         />
         <FieldValidationErrors :errors="fieldErrors" />
     </template>
-    <div v-else-if="isNestedObject" class="nested-card">
+    <div v-else-if="isNestedObject" class="nested-card" :data-test="`field-${fieldKey}`">
         <div class="nested-card-head">
             <span class="nested-card-label">{{ fieldKey }}</span>
             <ClearButton
@@ -33,12 +34,12 @@
                 v-if="hasTooltip && !inlineHelp"
                 placement="left-start"
                 :showArrow="false"
-                popperClass="singleton-tooltip"
+                :popperStyle="HELP_TOOLTIP_STYLE"
             >
                 <template #content>
-                    <KsMarkdown class="markdown-tooltip" :content="helpText" />
+                    <KsMarkdown class="markdown-tooltip" data-test="field-help-tooltip" :content="helpText" />
                 </template>
-                <Help />
+                <Help data-test="field-help" />
             </KsTooltip>
         </div>
         <div class="nested-card-body">
@@ -59,6 +60,7 @@
     </div>
     <KsFormItem
         v-else-if="fieldKey"
+        class="field-form-item"
         stacked
         wideLabel
         :required="isRequired"
@@ -93,15 +95,16 @@
                     v-if="!isAnyOf && hasTooltip && !inlineHelp"
                     placement="left-start"
                     :showArrow="false"
-                    popperClass="singleton-tooltip"
+                    :popperStyle="HELP_TOOLTIP_STYLE"
                 >
                     <template #content>
                         <KsMarkdown
                             class="markdown-tooltip"
+                            data-test="field-help-tooltip"
                             :content="helpText"
                         />
                     </template>
-                    <Help />
+                    <Help data-test="field-help" />
                 </KsTooltip>
                 <TaskLabelWithBoolean
                     class="inline-boolean"
@@ -167,6 +170,8 @@
     import TaskLabelWithBoolean from "./TaskLabelWithBoolean.vue"
     import type {Schema} from "./getTaskComponent"
     import type {FieldValue} from "../../utils/types"
+
+    const HELP_TOOLTIP_STYLE = {maxWidth: "300px", background: "var(--ks-bg-overlay)"}
 
     const modelValue = defineModel<FieldValue>()
 
@@ -309,7 +314,7 @@
     margin-bottom: var(--ks-spacing-2);
 }
 
-.kel-form-item {
+.field-form-item {
     width: 100%;
 }
 

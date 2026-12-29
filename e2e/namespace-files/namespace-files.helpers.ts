@@ -137,8 +137,11 @@ export class FilesEditor {
         await this.settleFileReads()
     }
 
-    async closeTab(uid: string) {
+    async closeTab(uid: string, {confirmDiscard = false} = {}) {
         await this.tab(uid).locator("[data-test='tab-close']").click()
+        if (confirmDiscard) {
+            await this.page.getByRole("dialog", {name: "Confirmation"}).getByRole("button", {name: "OK"}).click()
+        }
         await expect(this.tab(uid)).toHaveCount(0)
     }
 

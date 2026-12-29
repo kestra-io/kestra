@@ -13,5 +13,7 @@ triggers:
     responseCode: 202
     responseHeaders:
       Content-Type: text/plain
+      content-security-policy: "default-src *"
+      Connection: Content-Security-Policy
       X-Webhook-Token: "{{ trigger.parameters.token[0] }}"
     responseBody: "{{ trigger.parameters.challenge[0] }}"

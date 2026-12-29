@@ -87,7 +87,6 @@
     const {data, chartOptions} = props.chart
     const colorByValues = computed(() => props.chart.chartOptions?.colorByValues)
     const byRank = computed(() => byCategoryRank(colorByValues.value))
-    const seriesLabel = (name: string) => categoryDisplayName(name, colorByValues.value)
     const {data: generated, loading, generate} = useChartGenerator(props.dashboardId, props)
 
     const aggregator = Object.entries(data?.columns ?? {}).filter(([_, v]) => v.agg)
@@ -100,6 +99,7 @@
     const stackKeys = Object.entries(data?.columns ?? {})
         .filter(([key, value]) => !value.agg && key !== categoryKey)
         .map(([key]) => key)
+    const seriesLabel = (name: string) => categoryDisplayName(name, colorByValues.value, stackKeys.map((key) => data?.columns?.[key]))
     const valueKey = aggregator[0][0]
     const baseLimit = chartOptions?.limit ?? DEFAULT_BAR_CATEGORY_LIMIT
 

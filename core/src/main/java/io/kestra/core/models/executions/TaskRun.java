@@ -28,7 +28,7 @@ import lombok.*;
 @AllArgsConstructor
 @Getter
 @Builder(toBuilder = true)
-@JsonIgnoreProperties({"assets", "assetEmits"})
+@JsonIgnoreProperties({ "assets", "assetEmits" })
 public class TaskRun implements TenantInterface {
     @NotNull
     @Hidden

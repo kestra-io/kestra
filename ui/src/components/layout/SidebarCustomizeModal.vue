@@ -26,6 +26,8 @@
                             scale: isDragging && dragItemId === item.id ? 0.98 : 1,
                         }"
                         :transition="ITEM_TRANSITION"
+                        data-test="sidebar-customize-item"
+                        :data-value="item.id"
                         class="sidebar-customize__item"
                         draggable="true"
                         @dragstart="onDragStart(section, item, $event)"

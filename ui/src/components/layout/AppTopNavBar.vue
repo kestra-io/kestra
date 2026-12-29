@@ -21,7 +21,7 @@
         @dock-toggle="togglePanel"
     >
         <template #title>
-            <span id="topnav-title-slot">
+            <span id="topnav-title-slot" data-test="top-nav-title">
                 <template v-if="!store.hasTitleSlot">{{ store.title }}</template>
             </span>
         </template>

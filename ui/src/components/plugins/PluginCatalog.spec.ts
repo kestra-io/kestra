@@ -8,7 +8,6 @@ import {createPinia, setActivePinia} from "pinia"
 import KestraDesignSystem from "@kestra-io/design-system"
 import PluginCatalog from "./PluginCatalog.vue"
 import {usePluginsEnrichmentStore} from "../../stores/pluginsEnrichment"
-import "../../utils/global"
 
 const navigation = vi.hoisted(() => ({delayMs: 0, replaces: 0}))
 

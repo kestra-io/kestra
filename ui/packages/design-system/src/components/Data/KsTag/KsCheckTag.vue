@@ -3,7 +3,7 @@
         v-bind="({...filteredProps(), ...$attrs} as CheckTagProps)"
         :class="[
             `kel-check-tag--${size}`,
-            {'kel-check-tag--pill': pill},
+            {'kel-check-tag--pill': pill, 'kel-check-tag--truncate': truncate},
         ]"
         @change="emit('change', $event)"
     >
@@ -11,7 +11,8 @@
             <span v-if="$slots.icon" class="kel-check-tag__icon">
                 <slot name="icon" />
             </span>
-            <slot />
+            <span v-if="truncate" class="kel-check-tag__label"><slot /></span>
+            <slot v-else />
         </template>
     </ElCheckTag>
 </template>
@@ -30,9 +31,12 @@
         disabled?: boolean
         size?: "large" | "default" | "small"
         pill?: boolean
+        /** Clips a long label with an ellipsis instead of letting the tag outgrow its container. */
+        truncate?: boolean
     } & /* @vue-ignore */ NativeAttributes<HTMLAttributes>>(), {
         size: "small",
         pill: false,
+        truncate: false,
     })
 
     const emit = defineEmits<{
@@ -44,7 +48,7 @@
         icon?(): unknown
     }>()
 
-    const filteredProps = useFilteredProps(props, ["size", "pill"])
+    const filteredProps = useFilteredProps(props, ["size", "pill", "truncate"])
 </script>
 
 <style lang="scss">
@@ -83,6 +87,22 @@
         justify-content: center;
         flex-shrink: 0;
         vertical-align: middle;
+    }
+
+    .kel-check-tag--truncate {
+        min-width: 0;
+        max-width: 100%;
+        white-space: nowrap;
+    }
+
+    /* The label is clipped rather than the tag: an ellipsis does not render on the items of a flex tag such as a pill. */
+    .kel-check-tag__label {
+        display: inline-block;
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        vertical-align: bottom;
     }
 
     .kel-check-tag.is-disabled {

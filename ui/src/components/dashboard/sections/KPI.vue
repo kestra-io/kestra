@@ -1,25 +1,21 @@
 <template>
-    <KsSkeleton v-if="loading && !data" animated :rows="1" />
-
-    <section v-else-if="data" class="kpi">
-        <span class="title">{{ getChartTitle(props.chart) }}</span>
-
-        <p class="value">
-            {{ getPropertyValue(data, "value") }}<span v-if="percentageShown" class="percent">%</span>
-        </p>
-
-        <KsProgress
-            v-if="percentageShown && progressValue > 0"
-            class="progress"
-            :percentage="progressValue"
-            :strokeWidth="6"
-            :radius="60"
-            :color="progressColor"
-            :showText="false"
-        />
-
-        <span v-if="description" class="description">{{ description }}</span>
-    </section>
+    <KPIFrame v-if="loading || data" :chart>
+        <template v-if="data" #value>
+            <p class="value">
+                {{ getPropertyValue(data, "value") }}<span v-if="percentageShown" class="percent">%</span>
+            </p>
+        </template>
+        <template v-if="data && percentageShown && progressValue > 0" #progress>
+            <KsProgress
+                class="progress"
+                :percentage="progressValue"
+                :strokeWidth="6"
+                :radius="60"
+                :color="progressColor"
+                :showText="false"
+            />
+        </template>
+    </KPIFrame>
 
     <KsNoData v-else />
 </template>
@@ -28,10 +24,11 @@
     import {computed, watch} from "vue"
     import {useRoute} from "vue-router"
 
-    import {KsProgress, KsSkeleton} from "@kestra-io/design-system"
+    import KPIFrame from "./KPIFrame.vue"
+    import {KsProgress} from "@kestra-io/design-system"
     import {QueryFilter} from "@kestra-io/kestra-sdk"
 
-    import {Chart, getChartTitle, getPropertyValue, useChartGenerator} from "../composables/useDashboards"
+    import {Chart, getPropertyValue, useChartGenerator} from "../composables/useDashboards"
     import {getConsistentHEXColor} from "../composables/charts"
     import {useTheme} from "../../../composables/useTheme"
 
@@ -50,8 +47,6 @@
     const theme = useTheme()
 
     const {percentageShown, data, loading, generate} = useChartGenerator(props.dashboardId, props)
-
-    const description = computed(() => props.chart.chartOptions?.description)
 
     const progressValue = computed(() => {
         const value = Number(getPropertyValue(data.value, "value"))
@@ -73,41 +68,20 @@
 </script>
 
 <style scoped>
-    .kpi {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        height: 100%;
-        text-align: left;
+    .value {
+        margin: 0;
+        font-size: var(--ks-font-size-2xl);
+        font-weight: var(--ks-font-weight-semibold);
+    }
 
-        .title {
-            padding-bottom: var(--ks-spacing-2);
-            font-size: var(--ks-font-size-xs);
-            font-weight: var(--ks-font-weight-regular);
-        }
+    .percent {
+        font-size: var(--ks-font-size-md);
+        font-weight: var(--ks-font-weight-bold);
+        color: var(--ks-text-muted);
+    }
 
-        .value {
-            margin: 0;
-            font-size: var(--ks-font-size-2xl);
-            font-weight: var(--ks-font-weight-semibold);
-        }
-
-        .percent {
-            font-size: var(--ks-font-size-md);
-            font-weight: var(--ks-font-weight-bold);
-            color: var(--ks-text-muted);
-        }
-
-        .progress {
-            width: 100%;
-            margin-top: var(--ks-spacing-3);
-            --ks-progress-track-color: var(--ks-bg-base);
-        }
-
-        .description {
-            font-size: var(--ks-font-size-xs);
-            font-weight: var(--ks-font-weight-regular);
-            color: var(--ks-text-secondary);
-        }
+    .progress {
+        width: 100%;
+        --ks-progress-track-color: var(--ks-bg-base);
     }
 </style>

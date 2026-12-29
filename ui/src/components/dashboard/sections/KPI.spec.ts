@@ -38,8 +38,6 @@ vi.mock("../composables/useDashboards", async (importOriginal) => ({
 import KPI from "./KPI.vue"
 import type {Chart} from "../composables/useDashboards"
 
-const KsSkeletonStub = defineComponent({name: "KsSkeleton", template: "<div class=\"ks-skeleton-stub\" />"})
-
 const KsProgressStub = defineComponent({
     name: "KsProgress",
     props: {percentage: {type: Number, default: undefined}},
@@ -52,7 +50,7 @@ const mountKpi = (chartOptions: Chart["chartOptions"] = {}) =>
             dashboardId: "d1",
             chart: {id: "executions", type: "io.kestra.plugin.core.dashboard.chart.KPI", chartOptions},
         },
-        global: {stubs: {KsSkeleton: KsSkeletonStub, KsProgress: KsProgressStub}},
+        global: {stubs: {KsProgress: KsProgressStub}},
     })
 
 const mountWithData = (value: unknown, percentage = false, chartOptions: Chart["chartOptions"] = {}) => {
@@ -73,12 +71,14 @@ describe("dashboard KPI section", () => {
         route.fullPath = "/dashboards"
     })
 
-    it("renders a skeleton while loading with no data yet", () => {
+    it("keeps the title, description and progress space while loading", () => {
         state.loading = true
-        const wrapper = mountKpi()
+        const wrapper = mountKpi({displayName: "Success", description: "Last hour", numberType: "PERCENTAGE"})
 
-        expect(wrapper.find(".ks-skeleton-stub").exists()).toBe(true)
-        expect(wrapper.find("section.kpi").exists()).toBe(false)
+        expect(wrapper.get(".title").text()).toBe("Success")
+        expect(wrapper.get(".description").text()).toBe("Last hour")
+        expect(wrapper.find(".progress-space").exists()).toBe(true)
+        expect(wrapper.find(".value").exists()).toBe(false)
     })
 
     it("renders the title and the value once the data arrives", () => {

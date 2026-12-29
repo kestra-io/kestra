@@ -9,7 +9,7 @@
             @click="toggle(item.label)"
         >
             <span :style="swatchStyle(item.color)" />
-            {{ item.displayName ?? categoryLabel(item.label) }} ({{ formatCount(item.count) }})
+            {{ item.displayName ?? item.label }} ({{ formatCount(item.count) }})
         </span>
 
         <KsTooltip v-if="hidden.length" placement="top">
@@ -23,7 +23,7 @@
                         @click="toggle(item.label)"
                     >
                         <span :style="swatchStyle(item.color)" />
-                        <span style="flex:1;">{{ item.displayName ?? categoryLabel(item.label) }}</span>
+                        <span style="flex:1;">{{ item.displayName ?? item.label }}</span>
                         <span>{{ formatCount(item.count) }}</span>
                     </span>
                 </div>
@@ -39,7 +39,7 @@
             @click="toggle(durationLabel)"
         >
             <span class="line" />
-            {{ categoryLabel(durationLabel) }}
+            {{ durationLabel }}
         </span>
     </div>
 </template>
@@ -47,7 +47,7 @@
 <script setup lang="ts">
     import {computed, ref} from "vue"
     import type {EChartsType} from "echarts/core"
-    import {categoryLabel, KsTooltip} from "@kestra-io/design-system"
+    import {KsTooltip} from "@kestra-io/design-system"
 
     interface ChartLegendItem {
         label: string;

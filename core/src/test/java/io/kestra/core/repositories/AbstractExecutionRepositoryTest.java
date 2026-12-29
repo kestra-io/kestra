@@ -976,6 +976,35 @@ public abstract class AbstractExecutionRepositoryTest {
     }
 
     @Test
+    protected void dashboard_fetchData_parentId() throws IOException {
+        var tenantId = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        Execution parent = executionRepository.save(builder(tenantId, State.Type.SUCCESS, null).build());
+        Execution child = executionRepository.save(builder(tenantId, State.Type.SUCCESS, null).parentId(parent.getId()).build());
+        executionRepository.save(builder(tenantId, State.Type.SUCCESS, null).parentId(IdUtils.create()).build());
+
+        var now = ZonedDateTime.now();
+        var dataFilter = Executions.builder()
+            .type(Executions.class.getName())
+            .columns(
+                Map.of(
+                    "count", ColumnDescriptor.<Executions.Fields> builder().field(Executions.Fields.ID).agg(AggregationType.COUNT).build(),
+                    "id", ColumnDescriptor.<Executions.Fields> builder().field(Executions.Fields.ID).build(),
+                    "date", ColumnDescriptor.<Executions.Fields> builder().field(Executions.Fields.START_DATE).build()
+                )
+            )
+            .build();
+        dataFilter.updateWhereWithGlobalFilters(
+            List.of(QueryFilter.builder().field(Field.PARENT_ID).operation(Op.EQUALS).value(parent.getId()).build()),
+            null,
+            null
+        );
+
+        ArrayListTotal<Map<String, Object>> data = executionRepository.fetchData(tenantId, dataFilter, now.minusHours(1), now, null);
+
+        assertThat(data).singleElement().hasFieldOrPropertyWithValue("id", child.getId());
+    }
+
+    @Test
     protected void dashboard_fetchData_durationAggregationInSeconds() throws IOException {
         var tenantId = TestsUtils.randomTenant(this.getClass().getSimpleName());
         var executionCreateDate = Instant.now().minus(Duration.ofMinutes(5));
@@ -1004,6 +1033,41 @@ public abstract class AbstractExecutionRepositoryTest {
         assertThat(data).first().extracting("total").hasToString("2");
         // the DURATION column is exposed in seconds, keeping both minutes and sub-seconds: 0.5s + 65.5s = 66.0s
         assertThat(((Number) data.getFirst().get("duration")).doubleValue()).isCloseTo(66.0d, within(0.001d));
+    }
+
+    @Test
+    protected void dashboard_fetchData_durationMinMaxSumAvgKeepSubSecondPrecision() throws IOException {
+        var tenantId = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        var executionCreateDate = Instant.now().minus(Duration.ofMinutes(5));
+
+        executionRepository.save(executionWithDuration(tenantId, executionCreateDate, Duration.ofMillis(774)));
+        executionRepository.save(executionWithDuration(tenantId, executionCreateDate, Duration.ofMillis(56)));
+        executionRepository.save(executionWithDuration(tenantId, executionCreateDate, Duration.ofMillis(2081)));
+
+        var now = ZonedDateTime.now();
+        ArrayListTotal<Map<String, Object>> data = executionRepository.fetchData(
+            tenantId, Executions.builder()
+                .type(Executions.class.getName())
+                .columns(
+                    Map.of(
+                        "state", ColumnDescriptor.<Executions.Fields> builder().field(Executions.Fields.STATE).build(),
+                        "min", ColumnDescriptor.<Executions.Fields> builder().field(Executions.Fields.DURATION).agg(AggregationType.MIN).build(),
+                        "max", ColumnDescriptor.<Executions.Fields> builder().field(Executions.Fields.DURATION).agg(AggregationType.MAX).build(),
+                        "sum", ColumnDescriptor.<Executions.Fields> builder().field(Executions.Fields.DURATION).agg(AggregationType.SUM).build(),
+                        "avg", ColumnDescriptor.<Executions.Fields> builder().field(Executions.Fields.DURATION).agg(AggregationType.AVG).build()
+                    )
+                ).build(),
+            now.minusHours(1),
+            now,
+            null
+        );
+
+        assertThat(data.getTotal()).isEqualTo(1L);
+        // durations are exposed in seconds and aggregated without being floored to whole seconds first
+        assertThat(((Number) data.getFirst().get("min")).doubleValue()).isCloseTo(0.056d, within(0.001d));
+        assertThat(((Number) data.getFirst().get("max")).doubleValue()).isCloseTo(2.081d, within(0.001d));
+        assertThat(((Number) data.getFirst().get("sum")).doubleValue()).isCloseTo(2.911d, within(0.001d));
+        assertThat(((Number) data.getFirst().get("avg")).doubleValue()).isCloseTo(0.970d, within(0.001d));
     }
 
     @Test

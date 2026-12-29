@@ -13,6 +13,7 @@
             <NavBarActionsDropdown v-if="canManageDashboards">
                 <template v-if="isNonDefaultDashboard">
                     <NavBarAction
+                        data-test="dashboard-edit-item"
                         :icon="Pencil"
                         :label="$t('dashboards.edition.label')"
                         :to="{name: 'dashboards/update', params: {dashboard: props.dashboard?.id}}"
@@ -32,6 +33,7 @@
                     />
                 </template>
                 <NavBarAction
+                    data-test="dashboard-create-item"
                     :icon="Plus"
                     :label="$t('dashboards.creation.label')"
                     :to="{name: 'dashboards/create'}"
@@ -39,6 +41,7 @@
                 />
             </NavBarActionsDropdown>
             <NavBarAction
+                data-test="dashboard-create-flow"
                 v-if="isAllowedFlow"
                 type="primary"
                 :icon="Plus"

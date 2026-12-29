@@ -22,6 +22,7 @@ const makeCtx = (over: Partial<FilterContext> = {}): FilterContext => ({
     hasFilterKeys: computed(() => true),
     showSearchInput: computed(() => true),
     hasAppliedFilters: computed(() => false),
+    canClear: computed(() => false),
     hasDismissedDefaultVisibleKeys: computed(() => false),
     tableOptions: computed(() => ({})),
     savedFilters: computed(() => []),

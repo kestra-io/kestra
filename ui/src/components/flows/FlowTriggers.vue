@@ -312,8 +312,9 @@
                             data-test="flow-triggers-start-date"
                             v-model="backfill.start"
                             type="datetime"
+                            :timezone="dateUtils.currentTimezone()"
                             :placeholder="$t('start date')"
-                            :disabledDate="(time: Date): boolean => new Date() < time || !!(backfill.end && time > backfill.end)"
+                            :disabledDate="(time: Date): boolean => isBackfillDateDisabled(time, {end: backfill.end})"
                         />
                     </KsFormItem>
                 </div>
@@ -323,8 +324,9 @@
                             data-test="flow-triggers-end-date"
                             v-model="backfill.end"
                             type="datetime"
+                            :timezone="dateUtils.currentTimezone()"
                             :placeholder="$t('end date')"
-                            :disabledDate="(time: Date): boolean => new Date() < time || !!(backfill.start && backfill.start > time)"
+                            :disabledDate="(time: Date): boolean => isBackfillDateDisabled(time, {start: backfill.start})"
                         />
                     </KsFormItem>
                 </div>
@@ -404,6 +406,7 @@
     import {storageKeys} from "../../utils/constants"
     import {flattenInputs, hasMissingRequiredInputs} from "../../utils/inputs"
     import {normalizeInputValues} from "../../utils/submitTask"
+    import {isBackfillDateDisabled} from "../../utils/scheduleDate"
     import type {ExecutionLabelInput} from "../../utils/executionLabels"
 
     import {useFlowStore, type FlowRevision} from "../../stores/flow"
@@ -423,7 +426,7 @@
     import BreakableText from "../BreakableText"
     import {WEBHOOK_TRIGGER_TYPE} from "../../utils/webhook"
 
-    import {useTableColumns, type ColumnConfig} from "@kestra-io/design-system"
+    import {dateUtils, useTableColumns, type ColumnConfig} from "@kestra-io/design-system"
     import {useTriggerFilter} from "../filter/configurations/triggerFilter"
     import {FLOW_PARENT_ROUTE} from "./flowTabs"
 

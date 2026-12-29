@@ -2,6 +2,7 @@
     <div
         class="leaf-block-card"
         :class="{'leaf-block-card--selected': selected, 'leaf-block-card--drag-over': dragOver, 'leaf-block-card--drag-forbidden': dragForbidden, 'block-kbd-focused': focused, 'leaf-block-card--error': issues.length > 0}"
+        :data-focused="focused || undefined"
         role="button"
         :tabindex="focused ? 0 : -1"
         :aria-pressed="selected"
@@ -17,6 +18,7 @@
     >
         <DragVertical
             v-if="draggable"
+            data-test="block-card-grip"
             class="leaf-block-card-grip"
             :title="$t('block_editor.drag_reorder')"
             @mousedown.stop

@@ -52,7 +52,7 @@
     import {vKsLoading} from "../Feedback/KsLoading"
     import KsTooltip from "../Feedback/KsTooltip.vue"
     import KsTheme from "./ksTheme.ts"
-    import {categoryLabel, deepMerge, buildDisabledFeaturesOverride, ChartFeature, TooltipType, ChartRenderer} from "../../utils/chart"
+    import {deepMerge, buildDisabledFeaturesOverride, ChartFeature, TooltipType, ChartRenderer} from "../../utils/chart"
     import {escapeHtml} from "../../utils/lang"
 
     defineOptions({inheritAttrs: false})
@@ -87,7 +87,7 @@
             renderer?: ChartRenderer
             /** Upper bound for the canvas pixel ratio. Trades a little sharpness on high-DPI screens for a much smaller canvas; leave unset to render at full device resolution. */
             maxPixelRatio?: number
-            /** EXTERNAL only: text shown for a series, or a pie slice, in the tooltip; returning undefined keeps the default formatting of its name. */
+            /** EXTERNAL only: text shown for a series, or a pie slice, in the tooltip; returning undefined shows the name as it is. */
             seriesLabel?: (name: string) => string | undefined
         }>(),
         {
@@ -222,7 +222,7 @@
     }
 
     function displayName(name: string): string {
-        return escapeHtml(props.seriesLabel?.(name) ?? categoryLabel(name))
+        return escapeHtml(props.seriesLabel?.(name) ?? name)
     }
 
     function buildContentFromParams(params: unknown): string {

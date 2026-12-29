@@ -4,8 +4,6 @@ import {configureMonacoYaml} from "monaco-yaml"
 import * as monaco from "monaco-editor/editor/editor.api"
 import {languages} from "monaco-editor/editor/editor.api"
 import {yamlSchemas} from "override/utils/yamlSchemas"
-import {StandaloneServices} from "monaco-editor/editor/standalone/browser/standaloneServices"
-import {ILanguageFeaturesService} from "monaco-editor/editor/common/services/languageFeatures"
 import AbstractLanguageConfigurator from "./abstractLanguageConfigurator"
 import {YamlAutoCompletion} from "../../../services/autoCompletionProvider"
 import RegexProvider from "../../../utils/regex"
@@ -43,11 +41,9 @@ import {splitPluginTypeLabel} from "./pluginTypeCompletionLabel"
 import {registerIndentedBlockScalarTokenizer} from "./yamlBlockScalarTokenizer"
 import {registerPebbleDefinitionProvider} from "./pebbleDefinitionProvider"
 import {registerPebbleHoverProvider, registerPebbleHoverToggle} from "./pebbleHoverProvider"
-import type {IPosition, IDisposable, CancellationToken} from "monaco-editor/editor/editor.api"
+import type {IPosition, IDisposable, CancellationToken, Position} from "monaco-editor/editor/editor.api"
 import {storageKeys} from "../../../utils/constants"
 import IModel = monaco.editor.IModel;
-import ProviderResult = monaco.languages.ProviderResult;
-import CompletionList = monaco.languages.CompletionList;
 import CompletionItem = languages.CompletionItem;
 import CompletionContext = languages.CompletionContext;
 
@@ -68,8 +64,18 @@ export class YamlLanguageConfigurator extends AbstractLanguageConfigurator {
     async configureLanguage(pluginsStore: ReturnType<typeof usePluginsStore>) {
         const validateYAML = computed(() => useBlueprintsStore().validateYAML)
 
+        const yamlCompletionProviders: languages.CompletionItemProvider[] = []
         // Base YAML language setup shared across all YAML editors.
-        const monacoYaml = configureMonacoYaml(monaco, {
+        const monacoYaml = configureMonacoYaml({
+            ...monaco,
+            languages: {
+                ...monaco.languages,
+                registerCompletionItemProvider: (selector: languages.LanguageSelector, provider: languages.CompletionItemProvider) => {
+                    yamlCompletionProviders.push(provider)
+                    return monaco.languages.registerCompletionItemProvider(selector, provider)
+                },
+            },
+        }, {
             enableSchemaRequest: true,
             hover: localStorage.getItem(storageKeys.HOVER_TEXT_EDITOR) === "true",
             completion: true,
@@ -87,34 +93,18 @@ export class YamlLanguageConfigurator extends AbstractLanguageConfigurator {
             monacoYaml.update({validate: shouldValidate ?? true}),
         )
 
-        const yamlCompletion = (
-            StandaloneServices.get(ILanguageFeaturesService).completionProvider
-                // oxlint-disable-next-line no-underscore-dangle
-                ._entries as {
-                selector: string;
-                provider: {
-                    provideCompletionItems: (
-                        model: IModel,
-                        position: IPosition,
-                        context: CompletionContext,
-                        token: CancellationToken,
-                    ) => ProviderResult<CompletionList>;
-                };
-            }[]
-        ).find((completion) => completion.selector === "yaml")
-
-        if (yamlCompletion === undefined) {
+        const yamlCompletionProvider = yamlCompletionProviders.at(0)
+        if (yamlCompletionProvider === undefined) {
             return
         }
 
-        const initialCompletion =
-            yamlCompletion.provider.provideCompletionItems
+        const initialCompletion = yamlCompletionProvider.provideCompletionItems
 
         // Wrap Monaco YAML completion so we can tune ordering and matching behavior
         // for Kestra plugin type values without replacing the default provider.
-        yamlCompletion.provider.provideCompletionItems = async function (
+        yamlCompletionProvider.provideCompletionItems = async function (
             model: IModel,
-            position: IPosition,
+            position: Position,
             context: CompletionContext,
             token: CancellationToken,
         ) {

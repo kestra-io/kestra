@@ -1,6 +1,8 @@
 package io.kestra.webserver.controllers.api;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -19,13 +21,18 @@ import io.kestra.core.mcp.models.McpServer;
 import io.kestra.core.mcp.repositories.McpServerRepositoryInterface;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.executions.Execution;
+import io.kestra.core.models.flows.DependsOn;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.GenericFlow;
+import io.kestra.core.models.flows.Input;
 import io.kestra.core.models.flows.Type;
+import io.kestra.core.models.flows.input.FileInput;
 import io.kestra.core.models.flows.input.FormInput;
+import io.kestra.core.models.flows.input.SecretInput;
 import io.kestra.core.models.flows.input.StringInput;
 import io.kestra.core.models.property.Property;
+import io.kestra.core.models.tasks.common.EncryptedString;
 import io.kestra.core.repositories.ArrayListTotal;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.repositories.FlowRepositoryInterface;
@@ -333,6 +340,70 @@ class McpToolControllerRunnerTest {
             .isEqualTo(Map.of("environment", Map.of("region", "EU")));
     }
 
+    @Test
+    void shouldStoreSecretInputEncryptedWhenExecutionCreated() {
+        // Given
+        String serverId = saveServer(false, null);
+        SecretInput token = SecretInput.builder().id("token").type(Type.SECRET).build();
+        Flow flow = saveToolFlowWithInputs(serverId, List.of(token));
+
+        // When
+        String body = callTool(serverId, toolNameOf(flow), Map.of("token", "plain-text-token"));
+
+        // Then
+        assertThat(body).contains("\"isError\":false");
+        Map<String, Object> inputs = storedInputs(flow);
+        assertThat(inputs.get("token")).isNotEqualTo("plain-text-token");
+        assertThat(inputs.toString())
+            .contains(EncryptedString.TYPE)
+            .doesNotContain("plain-text-token");
+    }
+
+    @Test
+    void shouldNotExplainInvalidInputWhenCallerIsAnonymous() throws IOException {
+        // Given
+        String serverId = savePublicServer();
+        Flow flow = saveToolFlowWithInputs(serverId, List.of(FileInput.builder().id("document").type(Type.FILE).build()));
+        Path hostFile = Files.createTempFile("mcp-host-file", ".txt");
+
+        try {
+            // When
+            String existing = callTool(serverId, toolNameOf(flow), Map.of("document", hostFile.toString()));
+            String missing = callTool(serverId, toolNameOf(flow), Map.of("document", hostFile + "-missing"));
+
+            // Then
+            assertThat(existing).contains("\"isError\":true").doesNotContain("mcp-host-file");
+            assertThat(missing).isEqualTo(existing);
+        } finally {
+            Files.deleteIfExists(hostFile);
+        }
+    }
+
+    @Test
+    void shouldNotStoreDisabledInputWhenExecutionCreated() {
+        // Given an input that its dependsOn condition disables for the submitted mode
+        String serverId = saveServer(false, null);
+        StringInput mode = StringInput.builder()
+            .id("mode")
+            .type(Type.STRING)
+            .defaults(Property.ofValue("safe"))
+            .build();
+        StringInput restricted = StringInput.builder()
+            .id("restricted")
+            .type(Type.STRING)
+            .required(false)
+            .dependsOn(new DependsOn(List.of("mode"), "{{ inputs.mode == 'strict' }}"))
+            .build();
+        Flow flow = saveToolFlowWithInputs(serverId, List.of(mode, restricted));
+
+        // When
+        String body = callTool(serverId, toolNameOf(flow), Map.of("mode", "safe", "restricted", "submitted-anyway"));
+
+        // Then
+        assertThat(body).contains("\"isError\":false");
+        assertThat(storedInputs(flow)).isEqualTo(Map.of("mode", "safe"));
+    }
+
     // -------------------------------------------------------------------------
     // Draft revisions — never exposed nor executed through a flow tool
     // -------------------------------------------------------------------------
@@ -419,6 +490,36 @@ class McpToolControllerRunnerTest {
                 )
             )
             .build();
+    }
+
+    private Flow saveToolFlowWithInputs(String serverId, List<Input<?>> inputs) {
+        String flowId = IdUtils.create();
+        Flow flow = toolFlow(flowId, serverId, "tool-" + flowId.toLowerCase(), "A test MCP tool with inputs")
+            .toBuilder()
+            .inputs(inputs)
+            .build();
+        flowRepository.create(GenericFlow.of(flow));
+        return flow;
+    }
+
+    private static String toolNameOf(Flow flow) {
+        return ((McpToolTrigger) flow.getTriggers().getFirst()).getToolName();
+    }
+
+    private String callTool(String serverId, String toolName, Map<String, Object> arguments) {
+        McpSchema.JSONRPCRequest callRequest = new McpSchema.JSONRPCRequest(
+            McpSchema.JSONRPC_VERSION,
+            McpSchema.METHOD_TOOLS_CALL,
+            3,
+            new McpSchema.CallToolRequest(toolName, arguments, null)
+        );
+        return client.toBlocking().retrieve(mcpPost(serverId, callRequest, initialize(serverId)), String.class);
+    }
+
+    private Map<String, Object> storedInputs(Flow flow) {
+        ArrayListTotal<Execution> executions = executionRepository.findByFlowId(TenantService.MAIN_TENANT, TEST_NAMESPACE, flow.getId(), Pageable.unpaged());
+        assertThat(executions).hasSize(1);
+        return executions.getFirst().getInputs();
     }
 
     private String listTools(String serverId, String sessionId) {

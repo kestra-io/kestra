@@ -29,7 +29,7 @@
 </template>
 
 <script setup lang="ts">
-    import {ref, computed, type HTMLAttributes} from "vue"
+    import {ref, computed, nextTick, watch, type HTMLAttributes} from "vue"
     import {ElDrawer, type DrawerProps} from "element-plus"
     import ArrowExpand from "vue-material-design-icons/ArrowExpand.vue"
     import ArrowCollapse from "vue-material-design-icons/ArrowCollapse.vue"
@@ -60,6 +60,17 @@
     }>()
 
     const FULLSCREEN_THRESHOLD = 0.95
+
+    // Element Plus draws the close button and passes it no attributes, so it gets its data-test here.
+    function nameCloseButton() {
+        void nextTick(() => {
+            document.querySelectorAll(".kel-drawer__close-btn:not([data-test])").forEach(button => button.setAttribute("data-test", "ks-drawer-close"))
+        })
+    }
+
+    watch(model, (open) => {
+        if (open) nameCloseButton()
+    }, {immediate: true, flush: "post"})
 
     const fullScreenToggle = ref(props.isFullScreen)
     const drawerWidth = ref<number | null>(null)

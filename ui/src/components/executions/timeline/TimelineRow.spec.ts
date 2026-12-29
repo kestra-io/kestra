@@ -7,7 +7,7 @@ import type {TimelineExecution} from "../../../utils/executionsTimeline"
 
 const stubs = {
     KsIconButton: defineComponent({name: "KsIconButton", template: "<button type=\"button\"><slot /></button>"}),
-    TimelineBar: defineComponent({name: "TimelineBar", props: ["leftPercent", "widthPercent"], template: "<div />"}),
+    TimelineBar: defineComponent({name: "TimelineBar", props: ["leftPercent", "widthPercent", "execution", "bucket"], template: "<div />"}),
 }
 
 const executions: TimelineExecution[] = [
@@ -120,6 +120,37 @@ describe("TimelineRow", () => {
         })
 
         expect(wrapper.findAll(".timeline-lane")).toHaveLength(3)
+    })
+
+    it("should place concurrent runs started at the exact same moment on separate lanes when their bars are readable", () => {
+        const threeMinutesMs = 3 * 60 * 1000
+        const eightMinutesMs = 8 * 60 * 1000
+        const concurrent: TimelineExecution[] = Array.from({length: 6}, (_, i) => ({
+            id: `exec-${i}`,
+            namespace: "company.team",
+            flowId: "flow",
+            state: "SUCCESS",
+            startMs: 60_000,
+            endMs: 60_000 + threeMinutesMs,
+        }))
+
+        const wrapper = i18nMount(TimelineRow, {
+            props: {
+                label: "flow",
+                executions: concurrent,
+                rangeStartMs: 0,
+                rangeEndMs: eightMinutesMs,
+                availableWidthPx: 600,
+                packLanes: true,
+                dimmedStates: new Set<string>(),
+            },
+            global: {stubs},
+        })
+
+        expect(wrapper.findAll(".timeline-lane")).toHaveLength(6)
+        const bars = wrapper.findAllComponents({name: "TimelineBar"})
+        expect(bars).toHaveLength(6)
+        expect(bars.every(bar => bar.props("execution") !== undefined && bar.props("bucket") === undefined)).toBe(true)
     })
 
     it("should keep a run that outlasts the window inside the lane instead of overflowing it", () => {

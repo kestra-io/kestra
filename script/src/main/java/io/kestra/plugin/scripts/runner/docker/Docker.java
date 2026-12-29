@@ -452,16 +452,13 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
         if (taskCommands.getContainerImage() == null && this.image == null) {
             throw new IllegalArgumentException("This task runner needs the `containerImage` property to be set");
         }
-        if (this.image == null) {
-            this.image = taskCommands.getContainerImage();
-        }
 
         Logger logger = runContext.logger();
         AbstractLogConsumer defaultLogConsumer = taskCommands.getLogConsumer();
 
         Map<String, Object> additionalVars = this.additionalVars(runContext, taskCommands);
 
-        String image = runContext.render(this.image, additionalVars);
+        String image = this.image != null ? runContext.render(this.image, additionalVars) : taskCommands.getContainerImage();
 
         String resolvedHost = DockerService.findHost(runContext, this.host);
         Map<String, String> labels = ScriptService.labels(runContext, LABEL_PREFIX);
@@ -537,7 +534,7 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
                     checkKilled("Execution was killed during image pull.");
 
                     // create container
-                    CreateContainerCmd container = configure(taskCommands, dockerClient, runContext, additionalVars, validatedTmpfs);
+                    CreateContainerCmd container = configure(taskCommands, dockerClient, runContext, image, additionalVars, validatedTmpfs);
                     String mountSource = FileHandlingStrategy.MOUNT.equals(strategy) && taskCommands.getWorkingDirectory() != null
                         ? windowsToUnixPath(taskCommands.getWorkingDirectory().toString())
                         : null;
@@ -1038,12 +1035,11 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
         return DockerService.client(dockerClientConfig);
     }
 
-    private CreateContainerCmd configure(TaskCommands taskCommands, DockerClient dockerClient, RunContext runContext, Map<String, Object> additionalVars,
+    private CreateContainerCmd configure(TaskCommands taskCommands, DockerClient dockerClient, RunContext runContext, String image, Map<String, Object> additionalVars,
         Map<String, String> validatedTmpfs) throws IllegalVariableEvaluationException, IOException {
         boolean volumesEnabled = runContext.<Boolean> pluginConfiguration(VOLUME_ENABLED_CONFIG).orElse(false);
 
         Path workingDirectory = taskCommands.getWorkingDirectory();
-        String image = runContext.render(this.image, additionalVars);
 
         CreateContainerCmd container = dockerClient.createContainerCmd(image)
             .withLabels(ScriptService.labels(runContext, LABEL_PREFIX));

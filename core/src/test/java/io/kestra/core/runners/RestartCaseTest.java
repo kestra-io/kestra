@@ -1,8 +1,8 @@
 package io.kestra.core.runners;
 
 import java.time.Duration;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import io.kestra.core.models.executions.Execution;
@@ -16,6 +16,8 @@ import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.FlowService;
+import io.kestra.core.services.TaskOutputService;
+import io.kestra.plugin.core.flow.PausableTask;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -44,6 +46,9 @@ public class RestartCaseTest {
 
     @Inject
     private FlowMetaStoreInterface flowMetaStore;
+
+    @Inject
+    private TaskOutputService taskOutputService;
 
     public void restartFailedThenSuccess() throws Exception {
         Flow flow = flowRepository.findById(MAIN_TENANT, "io.kestra.tests", "restart_last_failed").orElseThrow();
@@ -496,6 +501,8 @@ public class RestartCaseTest {
         Execution firstExecution = runnerUtils.runOne(MAIN_TENANT, flow.getNamespace(), flow.getId(), Duration.ofSeconds(60));
         assertThat(firstExecution.getState().getCurrent()).isEqualTo(Type.FAILED);
 
+        String firstLoopTaskRunId = firstExecution.findTaskRunsByTaskId("loop_test").getFirst().getId();
+
         // restarting case
         Execution restartedExecution = executionService.restart(firstExecution, flow, null);
         assertThat(restartedExecution).isNotNull();
@@ -505,14 +512,9 @@ public class RestartCaseTest {
         Execution finalRestartedExecution = runnerUtils.restartExecution(execution -> execution.getState().isFailed(), restartedExecution);
         assertThat(finalRestartedExecution.getState().getCurrent()).isEqualTo(Type.FAILED);
 
-        Optional<TaskRun> parentTaskRun1 = finalRestartedExecution.findTaskRunsByTaskId("loop_test").stream().findFirst();
-        assertThat(parentTaskRun1.isPresent());
-
-        State.History lastState1 = parentTaskRun1.get().getState().getHistories().getLast();
-        State.History lastRestarted1 = parentTaskRun1.get().getState().getHistories().reversed().stream()
-            .filter(history -> history.getState() == Type.RESTARTED).findFirst().get();
-        assertThat(lastRestarted1).isNotNull();
-        assertThat(lastRestarted1.getDate().plus(3, ChronoUnit.SECONDS)).isBefore(lastState1.getDate());
+        TaskRun loopTaskRun1 = finalRestartedExecution.findTaskRunsByTaskId("loop_test").getFirst();
+        assertThat(loopTaskRun1.getId()).isNotEqualTo(firstLoopTaskRunId);
+        assertThat(loopTaskRun1.getState().getDuration().orElseThrow()).isGreaterThan(Duration.ofSeconds(3));
 
         // replaying case
         Execution replayedExecution = executionService.replay(firstExecution, flow, firstExecution.findTaskRunByTaskIdAndValue("loop_test", List.of()).getId(), null, Optional.empty());
@@ -524,14 +526,63 @@ public class RestartCaseTest {
         );
         assertThat(finalReplayedExecution.getState().getCurrent()).isEqualTo(Type.FAILED);
 
-        Optional<TaskRun> parentTaskRun2 = finalReplayedExecution.findTaskRunsByTaskId("loop_test").stream().findFirst();
-        assertThat(parentTaskRun2.isPresent());
-
-        State.History lastState2 = parentTaskRun2.get().getState().getHistories().getLast();
-        State.History lastRestarted2 = parentTaskRun2.get().getState().getHistories().reversed().stream()
-            .filter(history -> history.getState() == Type.RESTARTED).findFirst().get();
-        assertThat(lastRestarted2).isNotNull();
-        assertThat(lastRestarted2.getDate().plus(3, ChronoUnit.SECONDS)).isBefore(lastState2.getDate());
+        TaskRun loopTaskRun2 = finalReplayedExecution.findTaskRunsByTaskId("loop_test").getFirst();
+        assertThat(loopTaskRun2.getId()).isNotEqualTo(firstLoopTaskRunId);
+        assertThat(loopTaskRun2.getState().getDuration().orElseThrow()).isGreaterThan(Duration.ofSeconds(3));
     }
 
+    public void restartLoopUntilThatReachedMaxIterations() throws Exception {
+        Flow flow = flowRepository.findById(MAIN_TENANT, "io.kestra.tests", "restart-loop-until-max-iterations").orElseThrow();
+        Execution failed = runnerUtils.runOne(MAIN_TENANT, flow.getNamespace(), flow.getId());
+        assertThat(failed.getState().getCurrent()).isEqualTo(Type.FAILED);
+
+        Execution restarted = runnerUtils.restartExecution(execution -> execution.getState().isTerminated(), executionService.restart(failed, flow, null));
+
+        assertThat(restarted.findTaskRunsByTaskId("loop")).singleElement()
+            .satisfies(loop -> assertThat(loop.getState().getCurrent()).isNotEqualTo(Type.FAILED));
+        assertThat(restarted.findTaskRunsByTaskId("body")).hasSize(1);
+    }
+
+    public void restartExpiredPause() throws Exception {
+        Flow flow = flowRepository.findById(MAIN_TENANT, "io.kestra.tests", "restart-pause-expired").orElseThrow();
+        Execution failed = runnerUtils.runOne(MAIN_TENANT, flow.getNamespace(), flow.getId());
+        assertThat(failed.getState().getCurrent()).isEqualTo(Type.FAILED);
+
+        Execution paused = runnerUtils.restartExecution(execution -> execution.getState().isPaused(), executionService.restart(failed, flow, null));
+
+        assertThat(paused.findTaskRunsByTaskId("pause")).singleElement()
+            .satisfies(pause -> assertThat(pause.getState().getCurrent()).isEqualTo(Type.PAUSED));
+        assertThat(paused.findTaskRunsByTaskId("on_pause")).hasSize(1);
+    }
+
+    public void restartDeniedApproval() throws Exception {
+        Flow flow = flowRepository.findById(MAIN_TENANT, "io.kestra.tests", "restart-approval").orElseThrow();
+        Execution waiting = runnerUtils.runOneUntilPaused(MAIN_TENANT, flow.getNamespace(), flow.getId());
+        Execution denied = runnerUtils.emitAndAwaitExecution(
+            execution -> execution.getId().equals(waiting.getId()) && execution.getState().isTerminated(),
+            review(waiting, flow, PausableTask.Decision.Type.DENIED)
+        );
+        assertThat(denied.getState().getCurrent()).isEqualTo(Type.FAILED);
+
+        Execution waitingAgain = runnerUtils.restartExecution(
+            execution -> execution.getId().equals(waiting.getId()) && execution.getState().isPaused(),
+            executionService.restart(denied, flow, null)
+        );
+
+        assertThat(waitingAgain.findTaskRunsByTaskId("on_wait")).hasSize(1);
+        assertThat(taskOutputService.getOutputs(waitingAgain.findTaskRunsByTaskId("approval").getFirst()).get("decision")).isNull();
+
+        Execution approved = runnerUtils.emitAndAwaitExecution(
+            execution -> execution.getId().equals(waiting.getId()) && execution.getState().isTerminated(),
+            review(waitingAgain, flow, PausableTask.Decision.Type.APPROVED)
+        );
+        assertThat(approved.getState().getCurrent()).isEqualTo(Type.SUCCESS);
+        assertThat(approved.findTaskRunsByTaskId("after")).hasSize(1);
+    }
+
+    private Execution review(Execution execution, Flow flow, PausableTask.Decision.Type decision) throws Exception {
+        return executionService.decide(
+            execution, flow, execution.findTaskRunsByTaskId("approval").getFirst().getId(), new PausableTask.Decision(decision, null), Map.of()
+        );
+    }
 }

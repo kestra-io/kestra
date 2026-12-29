@@ -34,6 +34,7 @@
             <div class="state-pills" data-test="recipe-state-pills">
                 <KsCheckTag
                     data-test="execution-panel-check-tag"
+                    :data-value="stateName"
                     v-for="stateName in watchableStates"
                     :key="stateName"
                     :checked="states.includes(stateName)"

@@ -87,7 +87,7 @@ public class ChartDataService {
             ))
             .where(executions.getWhere())
             .build();
-        countData.updateWhereWithGlobalFilters(query.globalFilters(), query.startDate(), query.endDate());
+        countData.updateWhereWithDateRange(query.startDate(), query.endDate());
         countData.setQueryTimeout(queryTimeout);
 
         return this.<Executions.Fields>queryBuilder(countData.repositoryClass())

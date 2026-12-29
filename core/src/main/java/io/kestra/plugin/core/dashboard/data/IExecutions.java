@@ -24,7 +24,8 @@ public interface IExecutions extends IData<IExecutions.Fields> {
         return Optional.of(QueryFilter.Resource.EXECUTION);
     }
 
-    default List<AbstractFilter<Fields>> whereWithGlobalFilters(List<QueryFilter> filters, ZonedDateTime startDate, ZonedDateTime endDate, List<AbstractFilter<Fields>> where) {
+    @Override
+    default List<AbstractFilter<Fields>> whereWithDateRange(ZonedDateTime startDate, ZonedDateTime endDate, List<AbstractFilter<Fields>> where) {
         List<AbstractFilter<Fields>> updatedWhere = where != null ? new ArrayList<>(where) : new ArrayList<>();
 
         if (startDate != null || endDate != null) {

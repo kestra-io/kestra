@@ -2241,7 +2241,7 @@ public abstract class AbstractExecutionRepositoryTest {
                 )
             )
             .build();
-        dataFilter.updateWhereWithGlobalFilters(List.of(), now.minusHours(1), now);
+        dataFilter.updateWhereWithDateRange(now.minusHours(1), now);
 
         ArrayListTotal<Map<String, Object>> data = executionRepository.fetchData(dataFilter, new ChartQuery(tenantId, List.of(testCase.queryFilter()), now.minusHours(1), now, null));
 
@@ -2265,7 +2265,7 @@ public abstract class AbstractExecutionRepositoryTest {
             .type(ExecutionsKPI.class.getName())
             .columns(ColumnDescriptor.<ExecutionsKPI.Fields> builder().field(ExecutionsKPI.Fields.ID).agg(AggregationType.COUNT).build())
             .build();
-        dataFilter.updateWhereWithGlobalFilters(List.of(), now.minusHours(1), now);
+        dataFilter.updateWhereWithDateRange(now.minusHours(1), now);
 
         Double value = executionRepository.fetchValue(dataFilter, new ChartQuery(tenantId, List.of(testCase.queryFilter()), now.minusHours(1), now, null), false);
 
@@ -2299,7 +2299,7 @@ public abstract class AbstractExecutionRepositoryTest {
                 )
             )
             .build();
-        chart.updateWhereWithGlobalFilters(List.of(), startDate, endDate);
+        chart.updateWhereWithDateRange(startDate, endDate);
 
         long tableTotal = executionRepository.find(Pageable.from(1, 1), tenantId, filters).getTotal();
         long chartTotal = executionRepository.fetchData(chart, new ChartQuery(tenantId, filters, startDate, endDate, null)).stream()

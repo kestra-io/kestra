@@ -17,7 +17,8 @@ public interface ILogs extends IData<ILogs.Fields> {
         return Optional.of(QueryFilter.Resource.LOG);
     }
 
-    default List<AbstractFilter<ILogs.Fields>> whereWithGlobalFilters(List<QueryFilter> filters, ZonedDateTime startDate, ZonedDateTime endDate, List<AbstractFilter<ILogs.Fields>> where) {
+    @Override
+    default List<AbstractFilter<ILogs.Fields>> whereWithDateRange(ZonedDateTime startDate, ZonedDateTime endDate, List<AbstractFilter<ILogs.Fields>> where) {
         List<AbstractFilter<ILogs.Fields>> updatedWhere = where != null ? new ArrayList<>(where) : new ArrayList<>();
 
         if (startDate != null || endDate != null) {

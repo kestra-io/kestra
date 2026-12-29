@@ -13,10 +13,12 @@ import io.kestra.core.models.dashboards.filters.AbstractFilter;
 import io.kestra.core.utils.ListUtils;
 
 public interface IData<F extends Enum<F>> {
-    /** Applied through the start and end dates rather than through {@link #whereWithGlobalFilters}. */
+    /** Applied through the start and end dates rather than as dashboard filters. */
     Set<QueryFilter.Field> TIME_FILTER_FIELDS = Set.of(QueryFilter.Field.START_DATE, QueryFilter.Field.END_DATE, QueryFilter.Field.TIME_RANGE);
 
-    List<AbstractFilter<F>> whereWithGlobalFilters(List<QueryFilter> queryFilterList, ZonedDateTime startDate, ZonedDateTime endDate, List<AbstractFilter<F>> where);
+    default List<AbstractFilter<F>> whereWithDateRange(ZonedDateTime startDate, ZonedDateTime endDate, List<AbstractFilter<F>> where) {
+        return where;
+    }
 
     /**
      * Fields filtered by a duration — an ISO-8601 duration such as {@code PT1S}, or a number of seconds — rather than

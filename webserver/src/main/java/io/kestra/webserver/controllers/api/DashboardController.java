@@ -272,7 +272,7 @@ public class DashboardController {
 
         if (chart instanceof DataChart dataChart) {
             DataFilter<?, ?> dataChartDatas = dataChart.getData();
-            dataChartDatas.updateWhereWithGlobalFilters(filters, startDate, endDate);
+            dataChartDatas.updateWhereWithDateRange(startDate, endDate);
             dataChartDatas.setQueryTimeout(fetchChartDataQuery.queryTimeout());
 
             // StartDate & EndDate are only set in the globalFilter for JDBC
@@ -280,7 +280,7 @@ public class DashboardController {
             return ChartData.of(this.chartDataService.generate(dataChart, new ChartQuery(tenantId, filters, startDate, endDate, pageable)), dataChartDatas.ignoredGlobalFilterFields(filters));
         } else if (chart instanceof DataChartKPI dataChartKPI) {
             DataFilterKPI<?, ?> dataChartDatas = dataChartKPI.getData();
-            dataChartDatas.updateWhereWithGlobalFilters(filters, startDate, endDate);
+            dataChartDatas.updateWhereWithDateRange(startDate, endDate);
             dataChartDatas.setQueryTimeout(fetchChartDataQuery.queryTimeout());
 
             return ChartData.of(new ArrayListTotal<>(this.chartDataService.generateKPI(dataChartKPI, new ChartQuery(tenantId, filters, startDate, endDate, null)), 1), dataChartDatas.ignoredGlobalFilterFields(filters));

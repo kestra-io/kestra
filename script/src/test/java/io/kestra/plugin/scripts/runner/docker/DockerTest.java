@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.mockito.Mockito;
 
+import com.github.dockerjava.api.exception.BadRequestException;
 import com.github.dockerjava.api.exception.DockerException;
 import com.github.dockerjava.api.model.Container;
 
@@ -88,6 +89,31 @@ class DockerTest extends AbstractTaskRunnerTest {
         assertThat(result).isNotNull();
         assertThat(result.getExitCode()).isZero();
         Assertions.assertThat(result.getLogConsumer().getStdOutCount()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldUseTheContainerImageAsReceived() throws Exception {
+        var runContext = runContext(this.runContextFactory);
+        var docker = Docker.builder().build();
+        var taskCommands = new CommandsWrapper(runContext)
+            .withContainerImage("rockylinux:{{ '9.3-minimal' }}")
+            .withCommands(Property.ofValue(List.of("/bin/sh", "-c", "echo Hello World!")));
+
+        assertThatThrownBy(() -> docker.run(runContext, taskCommands, Collections.emptyList()))
+            .isInstanceOf(BadRequestException.class)
+            .hasMessageContaining("invalid reference format");
+    }
+
+    @Test
+    void shouldRenderTheImageOfTheRunner() throws Exception {
+        var runContext = runContext(this.runContextFactory);
+        var docker = Docker.builder().image("rockylinux:{{ '9.3-minimal' }}").build();
+        var taskCommands = new CommandsWrapper(runContext)
+            .withCommands(Property.ofValue(List.of("/bin/sh", "-c", "echo Hello World!")));
+
+        var result = docker.run(runContext, taskCommands, Collections.emptyList());
+
+        assertThat(result.getExitCode()).isZero();
     }
 
     @Test

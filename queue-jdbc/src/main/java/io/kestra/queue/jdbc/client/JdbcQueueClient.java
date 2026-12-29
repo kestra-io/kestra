@@ -120,7 +120,7 @@ public class JdbcQueueClient {
             });
 
             if (changeNotifier != null) {
-                dslContextWrapper.runAfterTransaction(() -> changeNotifier.notifyChange(queue));
+                dslContextWrapper.runAfterTransaction(() -> changeNotifier.notifyChange(queue, normalizeRoutingKey(routingKey)));
             }
         } catch (DataException e) { // The exception is from the data itself, not the database/network/driver so instead of fail fast, we throw a recoverable QueueException
             // Postgres refuses JSONB payloads with unsupported Unicode escape sequences such as '\0000'
@@ -155,6 +155,9 @@ public class JdbcQueueClient {
     public record PublishedMessage(String queue, String routingKey, String key, String value) {
     }
 
+    private record Target(String queue, @Nullable String routingKey) {
+    }
+
     public void publish(List<PublishedMessage> messages) throws QueueException {
         try {
             dslContextWrapper.joinTransactionIfPresent(configuration ->
@@ -178,13 +181,11 @@ public class JdbcQueueClient {
             });
 
             if (changeNotifier != null) {
-                // One notification per distinct queue in the batch, regardless of routing key: the
-                // signal is a per-channel wake-up, not per-partition (see QueueChangeNotifier).
-                List<String> queues = messages.stream()
-                    .map(PublishedMessage::queue)
+                List<Target> targets = messages.stream()
+                    .map(message -> new Target(message.queue(), normalizeRoutingKey(message.routingKey())))
                     .distinct()
                     .toList();
-                dslContextWrapper.runAfterTransaction(() -> queues.forEach(changeNotifier::notifyChange));
+                dslContextWrapper.runAfterTransaction(() -> targets.forEach(target -> changeNotifier.notifyChange(target.queue(), target.routingKey())));
             }
         } catch (DataException e) { // The exception is from the data itself, not the database/network/driver so instead of fail fast, we throw a recoverable QueueException
             // Postgres refuses JSONB payloads with unsupported Unicode escape sequences such as '\0000'

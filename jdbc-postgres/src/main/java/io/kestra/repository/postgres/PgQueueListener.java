@@ -108,7 +108,7 @@ public class PgQueueListener implements AutoCloseable {
             PGNotification[] notifications = pgConnection.getNotifications(NOTIFICATION_POLL_TIMEOUT_MS);
             if (notifications != null) {
                 for (PGNotification notification : notifications) {
-                    registry.signal(notification.getName());
+                    registry.signal(notification.getName(), notification.getParameter());
                 }
             }
         }
@@ -134,7 +134,7 @@ public class PgQueueListener implements AutoCloseable {
                     statement.execute("LISTEN \"" + channel + "\"");
                 }
                 // a message published between the subscription and this LISTEN was never notified to us
-                registry.signal(channel);
+                registry.signalChannel(channel);
             }
         }
     }

@@ -1,6 +1,7 @@
 package io.kestra.repository.postgres;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -29,9 +30,9 @@ class PgQueueSignalRegistryTest {
     void shouldWakeWaiterOnSignal() throws Exception {
         PgQueueSignalRegistry registry = new PgQueueSignalRegistry(() -> null);
         String channel = PgQueueChannels.channelFor("worker_job_event");
-        QueueWaker waker = registry.waker("worker_job_event");
+        QueueWaker waker = registry.waker("worker_job_event", null);
 
-        scheduler.schedule(() -> registry.signal(channel), 50, TimeUnit.MILLISECONDS);
+        scheduler.schedule(() -> registry.signal(channel, PgQueueChannels.NO_ROUTING_KEY), 50, TimeUnit.MILLISECONDS);
 
         long elapsedMs = timeAwait(waker, Duration.ofSeconds(2));
 
@@ -42,10 +43,10 @@ class PgQueueSignalRegistryTest {
     void shouldWakeEveryWaiterOnChannel() throws Exception {
         PgQueueSignalRegistry registry = new PgQueueSignalRegistry(() -> null);
         String channel = PgQueueChannels.channelFor("execution");
-        QueueWaker wakerA = registry.waker("execution");
-        QueueWaker wakerB = registry.waker("execution");
+        QueueWaker wakerA = registry.waker("execution", null);
+        QueueWaker wakerB = registry.waker("execution", null);
 
-        scheduler.schedule(() -> registry.signal(channel), 50, TimeUnit.MILLISECONDS);
+        scheduler.schedule(() -> registry.signal(channel, PgQueueChannels.NO_ROUTING_KEY), 50, TimeUnit.MILLISECONDS);
 
         long elapsedA = timeAwait(wakerA, Duration.ofSeconds(2));
         long elapsedB = timeAwait(wakerB, Duration.ofSeconds(2));
@@ -57,9 +58,9 @@ class PgQueueSignalRegistryTest {
     @Test
     void shouldNotWakeWaiterOnADifferentChannel() throws Exception {
         PgQueueSignalRegistry registry = new PgQueueSignalRegistry(() -> null);
-        QueueWaker waker = registry.waker("execution");
+        QueueWaker waker = registry.waker("execution", null);
 
-        scheduler.schedule(() -> registry.signal(PgQueueChannels.channelFor("worker_job_event")), 20, TimeUnit.MILLISECONDS);
+        scheduler.schedule(() -> registry.signal(PgQueueChannels.channelFor("worker_job_event"), PgQueueChannels.NO_ROUTING_KEY), 20, TimeUnit.MILLISECONDS);
 
         // The waiter is only registered on the "execution" channel: a signal for a different
         // channel must not wake it, so await() should run out its full timeout instead of returning early.
@@ -69,14 +70,28 @@ class PgQueueSignalRegistryTest {
     }
 
     @Test
+    void shouldOnlyWakeTheWaitersOfThePublishedRoutingKey() throws Exception {
+        PgQueueSignalRegistry registry = new PgQueueSignalRegistry(() -> null);
+        QueueWaker routed = registry.waker("execution", List.of("a", "b"));
+        QueueWaker otherKey = registry.waker("execution", List.of("c"));
+        QueueWaker unrouted = registry.waker("execution", null);
+
+        registry.signal(PgQueueChannels.channelFor("execution"), "b");
+
+        assertThat(routed.await(Duration.ofSeconds(2))).isTrue();
+        assertThat(otherKey.await(Duration.ofMillis(100))).isFalse();
+        assertThat(unrouted.await(Duration.ofMillis(100))).isFalse();
+    }
+
+    @Test
     void shouldCoalesceMultipleSignalsIntoASinglePermit() {
         PgQueueSignalRegistry registry = new PgQueueSignalRegistry(() -> null);
         String channel = PgQueueChannels.channelFor("execution");
-        QueueWaker waker = registry.waker("execution");
+        QueueWaker waker = registry.waker("execution", null);
 
         // Two signals fire before anyone waits: the waiter should only ever need to catch up once.
-        registry.signal(channel);
-        registry.signal(channel);
+        registry.signal(channel, PgQueueChannels.NO_ROUTING_KEY);
+        registry.signal(channel, PgQueueChannels.NO_ROUTING_KEY);
 
         long firstAwaitMs = timeAwaitUnchecked(waker, Duration.ofMillis(300));
         long secondAwaitMs = timeAwaitUnchecked(waker, Duration.ofMillis(300));
@@ -90,8 +105,8 @@ class PgQueueSignalRegistryTest {
     @Test
     void signalAllShouldWakeEveryWaiterAcrossEveryChannel() throws Exception {
         PgQueueSignalRegistry registry = new PgQueueSignalRegistry(() -> null);
-        QueueWaker wakerExecution = registry.waker("execution");
-        QueueWaker wakerWorkerJob = registry.waker("worker_job_event");
+        QueueWaker wakerExecution = registry.waker("execution", null);
+        QueueWaker wakerWorkerJob = registry.waker("worker_job_event", null);
 
         scheduler.schedule(registry::signalAll, 50, TimeUnit.MILLISECONDS);
 
@@ -106,8 +121,8 @@ class PgQueueSignalRegistryTest {
     void channelsShouldReflectEveryChannelWithAtLeastOneWaiter() {
         PgQueueSignalRegistry registry = new PgQueueSignalRegistry(() -> null);
 
-        registry.waker("execution");
-        registry.waker("worker_job_event");
+        registry.waker("execution", null);
+        registry.waker("worker_job_event", null);
 
         assertThat(registry.channels()).containsExactlyInAnyOrder("kestra_queue_execution", "kestra_queue_worker_job_event");
     }

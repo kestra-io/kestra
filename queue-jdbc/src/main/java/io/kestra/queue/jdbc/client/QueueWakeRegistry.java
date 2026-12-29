@@ -1,6 +1,10 @@
 package io.kestra.queue.jdbc.client;
 
+import java.util.List;
+
 import io.kestra.queue.poller.QueueWaker;
+
+import jakarta.annotation.Nullable;
 
 /**
  * Supplies a {@link QueueWaker} that a JDBC subscriber's poll loop waits on between two polls,
@@ -11,8 +15,9 @@ import io.kestra.queue.poller.QueueWaker;
 public interface QueueWakeRegistry {
     /**
      * @param queueName the queue this subscriber polls
-     * @return a waker woken early when a message is published to {@code queueName}, still bounded
+     * @param routingKeys the routing keys this subscriber consumes, {@code null} or empty for the messages without one
+     * @return a waker woken early when such a message is published to {@code queueName}, still bounded
      *         by the caller's own backoff as a fallback
      */
-    QueueWaker waker(String queueName);
+    QueueWaker waker(String queueName, @Nullable List<String> routingKeys);
 }

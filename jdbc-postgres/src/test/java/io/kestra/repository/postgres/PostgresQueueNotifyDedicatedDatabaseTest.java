@@ -36,14 +36,14 @@ class PostgresQueueNotifyDedicatedDatabaseTest {
                 .singletons(provider)
                 .start()
         ) {
-            QueueWaker waker = context.getBean(PgQueueSignalRegistry.class).waker("dedicated");
+            QueueWaker waker = context.getBean(PgQueueSignalRegistry.class).waker("dedicated", null);
             // the listener wakes everyone when it connects and when it starts listening to a channel
             assertThat(waker.await(Duration.ofSeconds(10))).isTrue();
             while (waker.await(Duration.ofSeconds(1))) {
             }
 
             // When
-            context.getBean(PostgresQueueChangeNotifier.class).notifyChange("dedicated");
+            context.getBean(PostgresQueueChangeNotifier.class).notifyChange("dedicated", null);
 
             // Then
             assertThat(waker.await(Duration.ofSeconds(5))).isTrue();

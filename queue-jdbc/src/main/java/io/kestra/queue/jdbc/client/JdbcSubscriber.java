@@ -64,9 +64,15 @@ public abstract class JdbcSubscriber<T extends Event> extends AbstractPollingSub
 
     protected abstract void init();
 
+    /** The routing keys this subscriber consumes, {@code null} for the messages without one. */
+    @Nullable
+    protected List<String> routingKeys() {
+        return null;
+    }
+
     @Override
     protected QueueWaker waker() {
-        return wakeRegistry != null ? wakeRegistry.waker(queueName) : super.waker();
+        return wakeRegistry != null ? wakeRegistry.waker(queueName, routingKeys()) : super.waker();
     }
 
     @Override

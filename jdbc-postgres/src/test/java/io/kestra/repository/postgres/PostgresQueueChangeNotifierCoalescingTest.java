@@ -3,6 +3,8 @@ package io.kestra.repository.postgres;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
@@ -41,6 +43,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PostgresQueueChangeNotifierCoalescingTest {
     @Inject
     private DispatchQueueInterface<AbstractDispatchQueueTest.TestDispatch> dispatchQueue;
+
+    @Inject
+    private PostgresQueueChangeNotifier changeNotifier;
 
     @Inject
     private JdbcTestUtils jdbcTestUtils;
@@ -90,5 +95,23 @@ class PostgresQueueChangeNotifierCoalescingTest {
             .as("a %d-message burst within one coalescing window should not produce one NOTIFY per message", publishCount)
             .isPositive()
             .isLessThan(publishCount);
+    }
+
+    @Test
+    void shouldNotifyEachRoutingKeyPublishedDuringTheCoalescingWindow() throws Exception {
+        String queueName = ((GenericQueueInterface<?>) dispatchQueue).queueName();
+        List.of("a", "b", "c").forEach(routingKey -> changeNotifier.notifyChange(queueName, routingKey));
+        changeNotifier.notifyChange(queueName, null);
+
+        List<String> received = new ArrayList<>();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        while (System.nanoTime() < deadline) {
+            PGNotification[] notifications = ((PGConnection) listenConnection).getNotifications(200);
+            for (int i = 0; notifications != null && i < notifications.length; i++) {
+                received.add(notifications[i].getParameter());
+            }
+        }
+
+        assertThat(received).contains("a", "b", "c", PgQueueChannels.NO_ROUTING_KEY);
     }
 }

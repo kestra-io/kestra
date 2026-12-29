@@ -1,5 +1,6 @@
 package io.kestra.repository.postgres;
 
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -10,18 +11,16 @@ import io.kestra.queue.jdbc.client.QueueWakeRegistry;
 import io.kestra.queue.poller.QueueWaker;
 
 import io.micronaut.context.BeanProvider;
+import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 /**
- * Registers a {@link QueueWaker} per Postgres subscriber and wakes every waiter registered on a
- * channel when {@link PgQueueListener} receives a {@code NOTIFY} for it.
+ * Registers a {@link QueueWaker} per Postgres subscriber and wakes the ones consuming the published
+ * routing key when {@link PgQueueListener} receives a {@code NOTIFY} for their channel.
  * <p>
- * For the common case (one subscriber per queue type, living for the process lifetime), the
- * registry's size is bounded by the number of active subscriptions, not by traffic — waiters are
- * never removed. VNode dispatch subscribers that get re-created on a vnode rebalance are the one
- * exception: their old waiter is abandoned rather than removed. This is a bounded, low-severity
- * limitation (a tiny Semaphore per rebalance) that does not affect correctness — see below.
+ * Waiters are never removed: a subscriber closed on a vnode rebalance or a worker queue change leaves its
+ * waiter behind, which costs a little memory and no correctness.
  * <p>
  * Waking is a pure latency optimization: correctness never depends on it. A subscriber whose
  * notification was missed (channel not yet listened to, listener reconnecting) still gets its
@@ -39,9 +38,9 @@ public class PgQueueSignalRegistry implements QueueWakeRegistry {
     }
 
     @Override
-    public QueueWaker waker(String queueName) {
+    public QueueWaker waker(String queueName, @Nullable List<String> routingKeys) {
         String channel = PgQueueChannels.channelFor(queueName);
-        Waiter waiter = new Waiter();
+        Waiter waiter = new Waiter(routingKeys == null || routingKeys.isEmpty() ? Set.of(PgQueueChannels.NO_ROUTING_KEY) : Set.copyOf(routingKeys));
 
         waitersByChannel.computeIfAbsent(channel, ignored -> new CopyOnWriteArrayList<>()).add(waiter);
         listener.get();
@@ -50,18 +49,26 @@ public class PgQueueSignalRegistry implements QueueWakeRegistry {
     }
 
     /**
-     * Wakes every waiter registered on {@code channel}. Notifications no longer carry a
-     * routing-key filter (see {@link PostgresQueueChangeNotifier}): every subscriber on the queue
-     * still filters its own poll query for the rows it owns, so waking them all is correct — just
-     * potentially one extra no-op poll for a subscriber whose partition wasn't the one that changed.
+     * Wakes the waiters registered on {@code channel} that consume {@code routingKey}.
      */
-    void signal(String channel) {
-        CopyOnWriteArrayList<Waiter> waiters = waitersByChannel.get(channel);
-        if (waiters == null) {
-            return;
+    void signal(String channel, String routingKey) {
+        for (Waiter waiter : waiters(channel)) {
+            if (waiter.routingKeys.contains(routingKey)) {
+                waiter.release();
+            }
         }
+    }
 
-        waiters.forEach(Waiter::release);
+    /**
+     * Wakes every waiter registered on {@code channel}, whatever its routing keys.
+     */
+    void signalChannel(String channel) {
+        waiters(channel).forEach(Waiter::release);
+    }
+
+    private List<Waiter> waiters(String channel) {
+        List<Waiter> waiters = waitersByChannel.get(channel);
+        return waiters == null ? List.of() : waiters;
     }
 
     /**
@@ -83,6 +90,11 @@ public class PgQueueSignalRegistry implements QueueWakeRegistry {
 
     private static final class Waiter {
         private final Semaphore semaphore = new Semaphore(0);
+        private final Set<String> routingKeys;
+
+        private Waiter(Set<String> routingKeys) {
+            this.routingKeys = routingKeys;
+        }
 
         private void release() {
             // Coalescing: don't stack permits beyond 1, a subscriber only needs "something changed".

@@ -1,5 +1,7 @@
 package io.kestra.queue.jdbc.client;
 
+import jakarta.annotation.Nullable;
+
 /**
  * Notifies a realtime wake-up mechanism (if the underlying JDBC backend supports one) that a
  * message was published, so subscribers waiting on a {@link io.kestra.queue.poller.QueueWaker}
@@ -19,6 +21,7 @@ public interface QueueChangeNotifier {
      * transaction was rolled back, in which case it only polls for nothing.
      *
      * @param queueName the published queue name
+     * @param routingKey the routing key of the message, {@code null} or empty when it has none
      */
-    void notifyChange(String queueName);
+    void notifyChange(String queueName, @Nullable String routingKey);
 }

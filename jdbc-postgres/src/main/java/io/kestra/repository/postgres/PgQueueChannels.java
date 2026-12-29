@@ -7,6 +7,9 @@ package io.kestra.repository.postgres;
  * delivery server-side — a process only receives notifications for queues it actually consumes.
  */
 final class PgQueueChannels {
+    /** The payload of a notification is the routing key of the published message, this one when it has none. */
+    static final String NO_ROUTING_KEY = "";
+
     private static final String PREFIX = "kestra_queue_";
 
     private PgQueueChannels() {

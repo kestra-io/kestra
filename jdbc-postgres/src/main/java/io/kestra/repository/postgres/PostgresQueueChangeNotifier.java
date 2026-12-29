@@ -4,11 +4,14 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.time.Duration;
+import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.kestra.core.utils.ExecutorsUtils;
 import io.kestra.core.utils.ThreadMainFactoryBuilder;
@@ -16,6 +19,7 @@ import io.kestra.jdbc.QueueJdbcDataSourceProvider;
 import io.kestra.jdbc.runner.JdbcQueueConfiguration;
 import io.kestra.queue.jdbc.client.QueueChangeNotifier;
 
+import jakarta.annotation.Nullable;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import jakarta.inject.Inject;
@@ -31,7 +35,7 @@ import lombok.extern.slf4j.Slf4j;
  * path removes the bottleneck entirely.
  * <p>
  * Emission is also coalesced per channel: a burst of publishes to the same queue collapses into at
- * most one {@code NOTIFY} per {@link PostgresQueueNotifyConfiguration#coalesceInterval()} (leading
+ * most one emission, carrying each distinct routing key once, per {@link PostgresQueueNotifyConfiguration#coalesceInterval()} (leading
  * edge immediate, then rate-limited), so a busy queue can't wake its subscriber on every single
  * message — the fix for the second half of the same regression, where the wake-up storm amplified
  * poll-query traffic against the {@code queues} table.
@@ -66,10 +70,10 @@ public class PostgresQueueChangeNotifier implements QueueChangeNotifier, AutoClo
     private final long minEmitIntervalMs;
 
     /**
-     * Channels with an emit already scheduled (immediate or delayed) but not yet sent: guards
-     * against scheduling more than one pending emit per channel within a coalescing window.
+     * Routing keys waiting for the emit already scheduled for their channel, immediate or delayed. The sets are only
+     * modified inside {@code compute}, so an emit that removed one owns it.
      */
-    private final Set<String> pendingChannels = ConcurrentHashMap.newKeySet();
+    private final Map<String, Set<String>> pendingRoutingKeys = new ConcurrentHashMap<>();
 
     /**
      * Last time (in {@link System#nanoTime()} units) a NOTIFY was actually sent for a channel, used
@@ -100,13 +104,21 @@ public class PostgresQueueChangeNotifier implements QueueChangeNotifier, AutoClo
     }
 
     @Override
-    public void notifyChange(String queueName) {
+    public void notifyChange(String queueName, @Nullable String routingKey) {
         if (!configuration.enabled()) {
             return;
         }
 
         String channel = PgQueueChannels.channelFor(queueName);
-        if (!pendingChannels.add(channel)) {
+        AtomicBoolean first = new AtomicBoolean();
+        pendingRoutingKeys.compute(channel, (ignored, pending) ->
+        {
+            first.set(pending == null);
+            Set<String> routingKeys = pending == null ? new HashSet<>() : pending;
+            routingKeys.add(routingKey == null ? PgQueueChannels.NO_ROUTING_KEY : routingKey);
+            return routingKeys;
+        });
+        if (!first.get()) {
             // An emit for this channel is already scheduled within the current coalescing window.
             return;
         }
@@ -122,14 +134,14 @@ public class PostgresQueueChangeNotifier implements QueueChangeNotifier, AutoClo
             // latency optimization: never let a scheduling failure surface as a publish failure to
             // the caller, and don't leave the channel stuck "pending" since emit() will never run to
             // clear it.
-            pendingChannels.remove(channel);
+            pendingRoutingKeys.remove(channel);
             log.debug("Unable to schedule a Postgres NOTIFY for [{}], subscribers fall back to the poll", channel, e);
         }
     }
 
     private void emit(String channel) {
-        pendingChannels.remove(channel);
         lastEmitNanos.put(channel, System.nanoTime());
+        Set<String> routingKeys = pendingRoutingKeys.remove(channel);
 
         Connection c = connection;
         if (c == null) {
@@ -137,8 +149,9 @@ public class PostgresQueueChangeNotifier implements QueueChangeNotifier, AutoClo
             return;
         }
 
-        try (PreparedStatement statement = c.prepareStatement("SELECT pg_notify(?, '')")) {
+        try (PreparedStatement statement = c.prepareStatement("SELECT pg_notify(?, routing_key) FROM unnest(?) AS routing_key")) {
             statement.setString(1, channel);
+            statement.setArray(2, c.createArrayOf("text", routingKeys.toArray()));
             statement.execute();
         } catch (SQLException e) {
             log.warn("Failed to emit Postgres NOTIFY on [{}], reconnecting", channel, e);

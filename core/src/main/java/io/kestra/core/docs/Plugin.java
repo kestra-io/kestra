@@ -34,6 +34,7 @@ public class Plugin {
     private List<PluginElementMetadata> secrets;
     private List<PluginElementMetadata> taskRunners;
     private List<PluginElementMetadata> assets;
+    private List<PluginElementMetadata> assetExporters;
     private List<PluginElementMetadata> apps;
     private List<PluginElementMetadata> appBlocks;
     private List<PluginElementMetadata> charts;
@@ -105,6 +106,7 @@ public class Plugin {
         plugin.secrets = filterAndGetTypeWithMetadata(registeredPlugin.getSecrets(), packagePredicate, aliasesByClass);
         plugin.taskRunners = filterAndGetTypeWithMetadata(registeredPlugin.getTaskRunners(), packagePredicate, aliasesByClass);
         plugin.assets = filterAndGetTypeWithMetadata(registeredPlugin.getAssets(), packagePredicate, aliasesByClass);
+        plugin.assetExporters = filterAndGetTypeWithMetadata(registeredPlugin.getAssetExporters(), packagePredicate, aliasesByClass);
         plugin.apps = filterAndGetTypeWithMetadata(registeredPlugin.getApps(), packagePredicate, aliasesByClass);
         plugin.appBlocks = filterAndGetTypeWithMetadata(registeredPlugin.getAppBlocks(), packagePredicate, aliasesByClass);
         plugin.charts = filterAndGetTypeWithMetadata(registeredPlugin.getCharts(), packagePredicate, aliasesByClass);

@@ -38,7 +38,6 @@ public class LoopUntilCaseTest {
     }
 
     public void maxDurationWithRunningChild(String tenantId) throws TimeoutException, QueueException {
-        // the cancelled child reports back from the worker after the loop ended, so wait for every task run to terminate
         Execution execution = runnerUtils.runOneUntil(
             tenantId, "io.kestra.tests", "loopuntil-max-duration-running-child", null, null, Duration.ofSeconds(30),
             e -> e.getState().isTerminated() && e.getTaskRunList().stream().allMatch(taskRun -> taskRun.getState().isTerminated())
@@ -47,12 +46,10 @@ public class LoopUntilCaseTest {
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
         assertThat(execution.findTaskRunsByTaskId("loop").getFirst().getState().getCurrent()).isEqualTo(State.Type.FAILED);
         assertThat(execution.findTaskRunsByTaskId("slow_child").getFirst().getState().getCurrent()).isEqualTo(State.Type.CANCELLED);
-        // the child sleeps for 1 minute, the loop must end at its 3 seconds maxDuration instead
         assertThat(execution.getState().getDurationOrComputeIt()).isLessThan(Duration.ofSeconds(30));
     }
 
     public void maxDurationWithRunningChildContinue(String tenantId) throws TimeoutException, QueueException {
-        // the cancelled child reports back from the worker after the loop ended, so wait for every task run to terminate
         Execution execution = runnerUtils.runOneUntil(
             tenantId, "io.kestra.tests", "loopuntil-max-duration-running-child-continue", null, null, Duration.ofSeconds(30),
             e -> e.getState().isTerminated() && e.getTaskRunList().stream().allMatch(taskRun -> taskRun.getState().isTerminated())
@@ -71,7 +68,6 @@ public class LoopUntilCaseTest {
             e -> e.getState().isTerminated() && e.getTaskRunList().stream().allMatch(taskRun -> taskRun.getState().isTerminated())
         );
 
-        // the child waits 1 minute for its retry: it is cancelled at the loop's maxDuration and its retry never runs
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
         assertThat(execution.findTaskRunsByTaskId("loop").getFirst().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
         assertThat(execution.findTaskRunsByTaskId("retrying_child").getFirst().getState().getCurrent()).isEqualTo(State.Type.CANCELLED);

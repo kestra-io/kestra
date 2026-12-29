@@ -34,7 +34,6 @@ public class ExecutionDelay implements HasUID {
     @Override
     @JsonIgnore
     public String uid() {
-        // a LoopUntil max duration deadline lives next to the delay of its next iteration, so it needs its own key
         if (delayType == DelayType.LOOP_UNTIL_MAX_DURATION) {
             return String.join("_", executionId, taskRunId, "maxDuration");
         }

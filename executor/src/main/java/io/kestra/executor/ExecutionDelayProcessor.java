@@ -169,7 +169,6 @@ public class ExecutionDelayProcessor {
                         && execution.getState().getCurrent() != State.Type.KILLING
                         && !execution.getState().isTerminated()
                 ) {
-                    // a task run interrupted while it waited for its retry (e.g. by a LoopUntil reaching its maxDuration) must not run again
                     Optional<ExecutionWithTaskRun> retryingTaskRun = executionService.findExecutionWithTaskRun(execution, executionDelay.getTaskRunId());
                     if (retryingTaskRun.isEmpty() || !retryingTaskRun.get().taskRun().getState().isRetrying()) {
                         log.debug(
@@ -214,7 +213,6 @@ public class ExecutionDelayProcessor {
                     Execution newExecution = executionService.retryWaitFor(executor.getExecution(), executionDelay.getTaskRunId());
                     executor = executor.withExecution(newExecution, "continueLoop");
                 }
-                // Handle a LoopUntil that reached its maxDuration with a child still running — skip if the execution is being killed or is over
                 else if (
                     executionDelay.getDelayType().equals(ExecutionDelay.DelayType.LOOP_UNTIL_MAX_DURATION)
                         && execution.getState().getCurrent() != State.Type.KILLING

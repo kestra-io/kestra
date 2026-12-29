@@ -761,8 +761,7 @@ public class ExecutorService {
                                 } else {
                                     executor.withExecution(executor.getExecution().withTaskRun(taskRun), "handleWaitFor");
                                 }
-                            } else {
-                                // a child that never terminates must not keep the loop past its maxDuration
+                            } else if (executor.getExecution().findChildren(taskRun).isEmpty()) {
                                 RunContext runContext = runContextFactory.of(executor.getFlow(), task, executor.getExecution(), taskRun);
                                 Optional<Instant> maxDurationDate = waitFor.maxDurationDate(runContext, taskRun);
                                 if (maxDurationDate.isPresent()) {
@@ -1228,7 +1227,6 @@ public class ExecutorService {
         if (!resolvedFlowables.isEmpty()) {
             this.addWorkerTaskResults(executor, resolvedFlowables);
 
-            // the execution was moved to RETRYING by a retry that will now never run: put it back to RUNNING so it can end
             Execution execution = executor.getExecution();
             if (execution.getState().isRetrying() && ListUtils.emptyOnNull(execution.getTaskRunList()).stream().noneMatch(taskRun -> taskRun.getState().isRetrying())) {
                 executor.withExecution(execution.withState(State.Type.RUNNING), "interruptRetryingTaskRuns");

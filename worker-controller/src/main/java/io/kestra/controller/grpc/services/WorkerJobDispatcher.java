@@ -33,6 +33,7 @@ import io.kestra.controller.grpc.WorkerJobResponse;
 import io.kestra.controller.messages.MessageFormats;
 import io.kestra.controller.messages.RequestOrResponseHeaderFactory;
 import io.kestra.core.exceptions.DeserializationException;
+import io.kestra.core.exceptions.KestraRuntimeException;
 import io.kestra.core.executor.WorkerJobRunningStateStore;
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.models.executions.ExecutionKilled;
@@ -53,6 +54,7 @@ import io.kestra.core.scheduler.events.TriggerReceived;
 import io.kestra.core.scheduler.queue.TriggerEventQueue;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.server.ClusterEvent;
+import io.kestra.core.services.TaskOutputReader;
 import io.kestra.core.utils.Either;
 import io.kestra.core.worker.MetadataChangePayload;
 import io.kestra.core.worker.QueueSubscription;
@@ -62,6 +64,7 @@ import io.kestra.core.worker.WorkerQueues;
 import io.micronaut.core.annotation.Nullable;
 import jakarta.annotation.PreDestroy;
 import jakarta.inject.Inject;
+import jakarta.inject.Provider;
 import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 
@@ -169,6 +172,8 @@ public class WorkerJobDispatcher {
      */
     private final RunContextLoggerFactory runContextLoggerFactory;
 
+    private final Provider<TaskOutputReader> taskOutputReader;
+
     @Inject
     public WorkerJobDispatcher(
         KeyedDispatchQueueInterface<WorkerJobEvent> workerJobEventQueue,
@@ -181,7 +186,8 @@ public class WorkerJobDispatcher {
         MetadataChangeListener metadataChangeListener,
         WorkerQueueResolver workerQueueResolver,
         List<WorkerLifecycleListener> lifecycleListeners,
-        RunContextLoggerFactory runContextLoggerFactory) {
+        RunContextLoggerFactory runContextLoggerFactory,
+        Provider<TaskOutputReader> taskOutputReader) {
         this.workerJobEventQueue = workerJobEventQueue;
         this.workerJobRunningStateStore = workerJobRunningStateStore;
         this.workerTaskResultQueue = workerTaskResultQueue;
@@ -191,6 +197,7 @@ public class WorkerJobDispatcher {
         this.workerQueueResolver = workerQueueResolver;
         this.lifecycleListeners = List.copyOf(lifecycleListeners);
         this.runContextLoggerFactory = runContextLoggerFactory;
+        this.taskOutputReader = taskOutputReader;
 
         // Construct broadcast subscribers and gauges with cleanup on partial failure.
         // @PreDestroy is not invoked when bean construction fails, so any subscriber that has
@@ -982,12 +989,26 @@ public class WorkerJobDispatcher {
 
         // The permit and bucket slot were already atomically reserved in findAndReserveWorker.
 
+        WorkerJob sentJob;
+        try {
+            sentJob = context.isLoadsTaskOutputs() ? job : withLoadedOutputs(job);
+        } catch (KestraRuntimeException e) {
+            // the stored outputs cannot be read, so redelivering the job would fail again
+            log.error("Failed to load the task outputs of job {}; failing the job instead of dispatching", jobId, e);
+            failUndispatchedJob(context, job, dispatchWorkerQueueId, bucket, "Cannot dispatch this task: its previous task outputs cannot be read.");
+            return;
+        } catch (Exception e) {
+            log.warn("Failed to load the task outputs of job {} for worker {}; re-queuing for redelivery: {}", jobId, context.getWorkerId(), e.getMessage());
+            handlePersistFailure(context, job, originalEvent, dispatchWorkerQueueId, bucket);
+            return;
+        }
+
         WorkerJobResponse response = WorkerJobResponse.newBuilder()
             .setHeader(RequestOrResponseHeaderFactory.create(context.getWorkerId()))
             .addJobs(
                 WorkerJobPayload.newBuilder()
                     .setJobId(jobId)
-                    .setJobData(MessageFormats.JSON.toByteString(job))
+                    .setJobData(MessageFormats.JSON.toByteString(sentJob))
                     .build()
             )
             .build();
@@ -1031,6 +1052,18 @@ public class WorkerJobDispatcher {
             log.error("Failed to send job {} to worker {}: {}", jobId, context.getWorkerId(), e.getMessage());
             handleDispatchFailure(context, job, originalEvent, dispatchWorkerQueueId, bucket);
         }
+    }
+
+    /**
+     * Loads the outputs into a job for a worker that predates the {@code TaskOutputService}, which would otherwise see none.
+     */
+    private WorkerJob withLoadedOutputs(WorkerJob job) {
+        if (!(job instanceof WorkerTask workerTask) || workerTask.getData() == null || workerTask.getData().taskOutputs() == null) {
+            return job;
+        }
+        return workerTask.withData(
+            workerTask.getData().withLoadedOutputs(reference -> taskOutputReader.get().computeOutputs(reference.toExecution()))
+        );
     }
 
     /**
@@ -1111,6 +1144,11 @@ public class WorkerJobDispatcher {
             job.uid(), payloadSize, context.getWorkerId(), workerLimit
         );
 
+        String jobKind = job instanceof WorkerTask ? "task" : "trigger";
+        failUndispatchedJob(context, job, dispatchWorkerQueueId, bucket, oversizedPayloadMessage(jobKind, context.getWorkerId(), payloadSize, workerLimit));
+    }
+
+    private void failUndispatchedJob(WorkerStreamContext<WorkerJobResponse> context, WorkerJob job, String dispatchWorkerQueueId, String bucket, String message) {
         metricRegistry.counter(
             MetricRegistry.METRIC_CONTROLLER_JOB_DISPATCH_FAILED_TOTAL,
             MetricRegistry.METRIC_CONTROLLER_JOB_DISPATCH_FAILED_TOTAL_DESCRIPTION,
@@ -1126,19 +1164,19 @@ public class WorkerJobDispatcher {
             emitJobLog(
                 runContextLoggerFactory.create(workerTask),
                 LogEntry.of(workerTask.getTaskRun(), workerTask.getExecutionKind()),
-                oversizedPayloadMessage("task", context.getWorkerId(), payloadSize, workerLimit)
+                message
             );
 
             try {
                 workerTaskResultQueue.emit(new WorkerTaskResult(workerTask.getTaskRun().fail()));
             } catch (QueueException e) {
-                log.error("Failed to emit FAILED result for oversized job {}: {}", job.uid(), e.getMessage(), e);
+                log.error("Failed to emit FAILED result for undispatched job {}: {}", job.uid(), e.getMessage(), e);
             }
         } else if (job instanceof WorkerTrigger workerTrigger) {
             emitJobLog(
                 runContextLoggerFactory.create(workerTrigger.triggerId(), workerTrigger.getTrigger()),
                 LogEntry.of(workerTrigger.triggerId(), workerTrigger.getTrigger()),
-                oversizedPayloadMessage("trigger", context.getWorkerId(), payloadSize, workerLimit)
+                message
             );
 
             triggerEventQueue.send(new TriggerEvaluated(workerTrigger.triggerId(), null));

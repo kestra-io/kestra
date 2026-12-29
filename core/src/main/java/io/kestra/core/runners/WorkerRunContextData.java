@@ -44,13 +44,14 @@ public sealed interface WorkerRunContextData permits WorkerTaskData, WorkerTrigg
      * @return a mutable copy of the variables with the specified keys removed
      */
     static Map<String, Object> filterVariables(RunContext runContext, Set<String> keysToRemove) {
-        Map<String, Object> variables = runContext instanceof DefaultRunContext defaultRunContext
-            ? defaultRunContext.rawVariables()
-            : runContext.getVariables();
-        Map<String, Object> filtered = new HashMap<>(variables);
+        Map<String, Object> filtered = new HashMap<>(rawVariables(runContext));
         filtered.keySet().removeAll(keysToRemove);
-        // the worker needs all the outputs and has no repository to load them from
+        // outputs that the worker cannot load by itself
         filtered.computeIfPresent("outputs", (key, outputs) -> outputs instanceof LazyLoadingOutputMap lazyOutputs ? lazyOutputs.loadAll() : outputs);
         return filtered;
+    }
+
+    static Map<String, Object> rawVariables(RunContext runContext) {
+        return runContext instanceof DefaultRunContext defaultRunContext ? defaultRunContext.rawVariables() : runContext.getVariables();
     }
 }

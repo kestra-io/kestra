@@ -1,5 +1,6 @@
 package io.kestra.core.runners;
 
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +11,7 @@ import com.google.common.collect.Lists;
 
 import io.kestra.core.assets.AssetEmitContext;
 import io.kestra.core.contexts.configuration.KestraConfiguration;
+import io.kestra.core.exceptions.OutputLoadingException;
 import io.kestra.core.models.conditions.ConditionContext;
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.tasks.Task;
@@ -17,7 +19,9 @@ import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.models.triggers.TriggerContext;
 import io.kestra.core.models.triggers.TriggerId;
 import io.kestra.core.plugins.PluginConfigurations;
+import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.services.NamespaceService;
+import io.kestra.core.services.TaskOutputReader;
 import io.kestra.core.storages.InternalStorage;
 import io.kestra.core.storages.NamespaceFactory;
 import io.kestra.core.storages.StorageContext;
@@ -27,6 +31,7 @@ import io.kestra.core.utils.IdUtils;
 
 import io.micronaut.context.ApplicationContext;
 import jakarta.inject.Inject;
+import jakarta.inject.Provider;
 import jakarta.inject.Singleton;
 
 /**
@@ -58,6 +63,10 @@ public class RunContextInitializer {
 
     @Inject
     protected RunContextCache runContextCache;
+
+    // resolved on demand, as some contexts have neither a repository nor a controller to read the outputs from
+    @Inject
+    protected Provider<TaskOutputReader> taskOutputReader;
 
     @Inject
     protected KestraConfiguration kestraConfiguration;
@@ -114,6 +123,9 @@ public class RunContextInitializer {
         Map<String, Object> variables = new HashMap<>(data.variables());
         variables.put("task", RunVariables.of(task));
         variables.put("taskrun", RunVariables.of(taskRun));
+        if (data.taskOutputs() != null) {
+            variables.put(WorkerTaskData.OUTPUTS_VARIABLE, lazyOutputs(data.taskOutputs()));
+        }
         enrichVariablesWithWorkerState(variables);
 
         final RunContextLogger runContextLogger = contextLoggerFactory.create(workerTask);
@@ -129,6 +141,24 @@ public class RunContextInitializer {
         runContext.setAssetEmitContext(AssetEmitContext.of(workerTask, variables));
 
         return runContext;
+    }
+
+    private Map<String, Object> lazyOutputs(TaskOutputsReference reference) {
+        Map<String, Object> outputs = taskOutputReader.get().lazyOutputs(reference.toExecution());
+        return outputs instanceof LazyLoadingOutputMap lazyOutputs ? lazyOutputs.transform(RunContextInitializer::asReceivedFromTheWire) : outputs;
+    }
+
+    /**
+     * Gives the outputs the types they have when they are sent with the task, where a date is a string for example,
+     * so an expression renders the same way however the outputs reached the worker.
+     */
+    private static Map<String, Object> asReceivedFromTheWire(Map<String, Object> outputs) {
+        try {
+            byte[] json = JacksonMapper.ofJson().writeValueAsBytes(new WorkerTaskData(outputs, null));
+            return JacksonMapper.ofJson().readValue(json, WorkerTaskData.class).variables();
+        } catch (IOException e) {
+            throw new OutputLoadingException("Unable to convert the task outputs.", e);
+        }
     }
 
     /**

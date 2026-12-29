@@ -153,6 +153,7 @@ public class GrpcWorkerControllerService extends WorkerControllerServiceGrpc.Wor
                     );
                     context.setMaxInboundMessageSize(connInfo.getMaxInboundMessageSize());
                     context.setStreamGeneration(connInfo.getStreamGeneration());
+                    context.setLoadsTaskOutputs(connInfo.getLoadsTaskOutputs());
                     contextRef.set(context);
 
                     // Register with dispatcher

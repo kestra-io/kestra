@@ -31,6 +31,7 @@ public class WorkerTask extends WorkerJob {
     private Task task;
 
     @NotNull
+    @With
     private WorkerTaskData data;
 
     @Nullable

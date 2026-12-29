@@ -51,6 +51,9 @@ public class WorkerStreamContext<T> {
     /** Generation the worker gave this stream; 0 = not advertised. */
     private volatile long streamGeneration;
 
+    /** Whether the worker can load task outputs by itself; false = not advertised. */
+    private volatile boolean loadsTaskOutputs;
+
     /**
      * Number of jobs the worker has capacity to receive.
      * Decremented when a job is sent, incremented when worker sends permits.
@@ -324,6 +327,10 @@ public class WorkerStreamContext<T> {
 
     public void setStreamGeneration(long streamGeneration) {
         this.streamGeneration = streamGeneration;
+    }
+
+    public void setLoadsTaskOutputs(boolean loadsTaskOutputs) {
+        this.loadsTaskOutputs = loadsTaskOutputs;
     }
 
     /**

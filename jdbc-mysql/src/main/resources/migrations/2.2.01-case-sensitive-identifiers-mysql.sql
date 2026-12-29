@@ -8,12 +8,16 @@
 -- `triggers.execution_id` is converted too: every column of the FULLTEXT index must share one collation.
 -- Each table is rebuilt with a single ALTER (ALGORITHM=COPY, as for any STORED generated column
 -- change), guarded so the migration is idempotent.
+--
+-- Replaces 2.1.05-case-sensitive-identifiers, which set `flows.id` back to VARCHAR(100) and failed on any id
+-- already widened to 150: `flows.id` keeps its current length here.
 
 SET @col = (SELECT COLLATION_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'flows' AND column_name = 'namespace');
-SET @sql = IF(@col IS NOT NULL AND @col <> 'utf8mb4_bin', 'ALTER TABLE flows
+SET @len = (SELECT CHARACTER_MAXIMUM_LENGTH FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'flows' AND column_name = 'id');
+SET @sql = IF(@col IS NOT NULL AND @col <> 'utf8mb4_bin', CONCAT('ALTER TABLE flows
     MODIFY COLUMN `key` VARCHAR(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
-    MODIFY COLUMN `id` VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin GENERATED ALWAYS AS (value ->> ''$.id'') STORED NOT NULL,
-    MODIFY COLUMN `namespace` VARCHAR(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin GENERATED ALWAYS AS (value ->> ''$.namespace'') STORED NOT NULL', 'SELECT 1');
+    MODIFY COLUMN `id` VARCHAR(', @len, ') CHARACTER SET utf8mb4 COLLATE utf8mb4_bin GENERATED ALWAYS AS (value ->> ''$.id'') STORED NOT NULL,
+    MODIFY COLUMN `namespace` VARCHAR(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin GENERATED ALWAYS AS (value ->> ''$.namespace'') STORED NOT NULL'), 'SELECT 1');
 PREPARE stmt FROM @sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;

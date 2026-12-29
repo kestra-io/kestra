@@ -2,8 +2,8 @@ import {createRouter, createWebHistory} from "vue-router"
 import type {App} from "vue"
 import type {NavigationGuardReturn, RouteLocationNormalized, RouteLocationNormalizedLoaded, RouteRecordRaw, Router} from "vue-router"
 import {configure} from "vue-gtag"
-import {loadLocaleMessages, setI18nLanguage, setupI18n} from "../translations/i18n"
-import VueVirtualScroller from "vue-virtual-scroller"
+import type {I18nOptions} from "vue-i18n"
+import {loadLocaleMessages, setI18nLanguage, setupI18n, type TranslationProvider} from "../translations/i18n"
 import {createPinia} from "pinia"
 
 import Toast from "./toast"
@@ -15,6 +15,9 @@ import createEventsRouter from "./eventsRouter"
 import "./global"
 import {documentationGuard, updateDocId} from "./documentationGuard"
 import {entityNotFoundGuard} from "./routeEntityGuard"
+import {restoreUrlGuard} from "../composables/useRestoreUrl"
+import {createPosthogVueErrorHandler} from "./posthog"
+import {useMiscStore} from "override/stores/misc"
 
 
 import RouterMd from "../components/utils/RouterMd.vue"
@@ -27,7 +30,7 @@ export default async (
     routes: RouteRecordRaw[],
     _stores: unknown,
     translations: Record<string, unknown>,
-    additionalTranslations: Record<string, unknown> = {},
+    additionalTranslations: TranslationProvider = {},
     guards: {
         beforeEach?: RouterGuard,
         beforeResolve?: RouterGuard,
@@ -43,6 +46,7 @@ export default async (
 
     const piniaStore = createPinia()
     app.use(piniaStore)
+    app.config.errorHandler ??= createPosthogVueErrorHandler(() => useMiscStore().configs)
 
     router.beforeEach(documentationGuard)
     router.afterEach(updateDocId)
@@ -50,6 +54,8 @@ export default async (
     if(guards.beforeEach){
         router.beforeEach(guards.beforeEach.bind(null, router))
     }
+
+    router.beforeEach(restoreUrlGuard)
 
     if(guards.beforeResolve){
         router.beforeResolve(guards.beforeResolve.bind(null, router))
@@ -64,7 +70,7 @@ export default async (
     }
 
     router.afterEach((to) => {
-        window.dispatchEvent(new CustomEvent("KestraRouterAfterEach", to as unknown as CustomEventInit))
+        window.dispatchEvent(new CustomEvent("KestraRouterAfterEach", {detail: to}))
     })
 
     // Registered before the router installs: app.use(router) starts the first navigation, and both
@@ -88,21 +94,20 @@ export default async (
     // l18n
     const locale = Utils.getLang()
 
-    // FIXME: any - setupI18n options type doesn't expose all options
     const i18n = setupI18n({
         locale: "en",
         messages: translations,
         allowComposition: true,
         legacy: false,
         warnHtmlMessage: false,
-    } as any) // FIXME: any
+    } as Parameters<typeof setupI18n>[0] & I18nOptions)
 
     // Merge design-system locales before first render, so parent computeds
     // that call t() on design-system keys don't cache the raw key.
     await registerDesignSystemI18n(i18n)
 
     if(locale !== "en"){
-        await loadLocaleMessages(i18n, locale, additionalTranslations as any) // FIXME: additional translations provider lacks its module type
+        await loadLocaleMessages(i18n, locale, additionalTranslations)
         await setI18nLanguage(i18n, locale)
     }
     setDesignSystemLocale(locale)
@@ -113,7 +118,6 @@ export default async (
     // others plugins
     app.use(Toast)
     app.provide("Toast", Toast)
-    app.use(VueVirtualScroller)
 
     // filters
     app.config.globalProperties.$filters = filters

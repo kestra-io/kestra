@@ -1,8 +1,9 @@
 <template>
     <span v-if="required" class="required-mark">*</span>
     <label v-if="label" class="label" :for="uid">{{ label }}</label>
-    <div class="wrapper" :class="[props.margin, props.class]">
+    <div class="wrapper" :class="[{'no-margin': props.noMargin}, props.class]">
         <KsInput
+            data-test="input-text-input"
             ref="elInputRef"
             :modelValue="(input as string | number | undefined)"
             @update:model-value="input = $event"
@@ -44,7 +45,7 @@
         required: {type: Boolean, default: false},
         disabled: {type: Boolean, default: false},
         readonly: {type: Boolean, default: false},
-        margin: {type: String, default: ""},
+        noMargin: {type: Boolean, default: false},
         class: {type: String, default: undefined},
         haveError: {type: Boolean, default: false},
         inputStyle: {type: Object, default: () => ({})},
@@ -72,13 +73,13 @@
 }
 
 .wrapper {
+    --ks-input-icon-color: var(--ks-text-inactive);
+    width: var(--input-text-width, auto);
     margin-top: var(--ks-spacing-1);
     margin-bottom: var(--ks-spacing-2);
 }
 
-:deep(.kel-input__icon) {
-    .lock-icon {
-        color: var(--ks-text-inactive);
-    }
+.no-margin {
+    margin: 0;
 }
 </style>

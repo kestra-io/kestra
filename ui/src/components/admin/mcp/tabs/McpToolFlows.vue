@@ -9,6 +9,7 @@
                 #button
             >
                 <KsButton
+                    data-test="mcp-tool-flows-create-tool-flow"
                     type="primary"
                     :icon="Plus"
                     @click="createToolFlow"
@@ -19,10 +20,12 @@
         </Empty>
 
         <KsDataTable
+            data-test="mcp-tool-flows-table"
             v-else
             fitHeight
             :data="filteredTools"
             :total="filteredTools.length"
+            :pageSizeOptions="[filteredTools.length || 1]"
             :loading="loading"
             :rowKey="rowKey"
             :noDataText="$t('mcp.tools.no_tools')"
@@ -91,6 +94,7 @@
                     </template>
                     <template v-else-if="col.prop === 'flow'">
                         <KsEntityLink
+                            data-test="mcp-tool-flows-entity-link"
                             v-if="(scope.row as McpTool).flowId"
                             entity="flow"
                             :value="(scope.row as McpTool).flowId"
@@ -99,6 +103,7 @@
                     </template>
                     <template v-else-if="col.prop === 'namespace'">
                         <KsEntityLink
+                            data-test="mcp-tool-flows-namespace-link"
                             v-if="(scope.row as McpTool).namespace"
                             entity="namespace"
                             :value="(scope.row as McpTool).namespace"

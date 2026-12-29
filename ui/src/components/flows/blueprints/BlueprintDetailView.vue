@@ -3,7 +3,7 @@
         <div class="preview">
             <header>
                 <div class="bar">
-                    <KsButton :icon="ChevronLeft" link @click="emit('back')">
+                    <KsButton data-test="blueprint-detail-view-back" :icon="ChevronLeft" link @click="emit('back')">
                         {{ $t("common.back") }}
                     </KsButton>
                     <div class="actions">
@@ -29,6 +29,7 @@
             >
                 <KsSplitterPanel :size="flowGraph ? '50%' : '100%'" min="20%">
                     <KsEditor
+                        data-test="blueprint-detail-view-source-editor"
                         v-bind="editorBindings"
                         class="pane"
                         lang="yaml"
@@ -45,7 +46,6 @@
                 <KsSplitterPanel v-if="flowGraph" min="20%">
                     <LowCodeEditor
                         class="pane"
-                        viewType="blueprints"
                         isReadOnly
                         :flowId="parsedFlow.id"
                         :namespace="parsedFlow.namespace"

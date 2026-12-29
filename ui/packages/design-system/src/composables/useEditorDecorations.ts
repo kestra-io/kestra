@@ -1,14 +1,21 @@
 import {getCurrentScope, onScopeDispose, watch, type Ref} from "vue"
 import * as monaco from "monaco-editor/editor/editor.api"
-
-const PEBBLE_BLOCK_PATTERN = "\\{\\{([\\s\\S]*?)\\}\\}|\\{%([\\s\\S]*?)%\\}"
+import {pebbleTokens} from "@kestra-io/plumage"
+import type {KsEditorRunLines} from "../utils/editorTypes"
 
 type CodeEditor = monaco.editor.IStandaloneCodeEditor
+
+const RUN_LINES_CLASS: Record<KsEditorRunLines["status"], string> = {
+    running: "ks-editor-run-lines-running",
+    breakpoint: "ks-editor-run-lines-breakpoint",
+    paused: "ks-editor-run-lines-paused",
+}
 
 export interface EditorDecorationsContext {
     pebbleEnabled: Ref<boolean>
     highlightLine: Ref<number | undefined>
     initialHighlight: Ref<string | undefined>
+    runLines: Ref<KsEditorRunLines[] | undefined>
     codeEditor: () => CodeEditor | undefined
     modifiedEditor: () => CodeEditor | undefined
 }
@@ -20,19 +27,32 @@ export function useEditorDecorations(ctx: EditorDecorationsContext) {
         lines?: monaco.editor.IModelDeltaDecoration[]
     } = {}
 
+    let painted: {model: monaco.editor.ITextModel, version: number} | undefined
+
     function attach(editor: monaco.editor.IStandaloneCodeEditor | monaco.editor.IStandaloneDiffEditor) {
-        collection = editor.createDecorationsCollection()
+        collection = editor.createDecorationsCollection(runLinesDecorations())
+        painted = undefined
+    }
+
+    function runLinesDecorations(): monaco.editor.IModelDeltaDecoration[] {
+        return (ctx.runLines.value ?? []).map(({start, end, status}) => ({
+            range: new monaco.Range(start, 1, end, 1),
+            options: {isWholeLine: true, className: RUN_LINES_CLASS[status]},
+        }))
     }
 
     function apply() {
         collection?.clear()
+        collection?.append(runLinesDecorations())
         if (lists.lines) collection?.append(lists.lines)
         if (lists.pebble) collection?.append(lists.pebble)
     }
 
+    // Called on every cursor move, so an unchanged model version keeps the decorations it already has.
     function highlightPebble() {
         if (!ctx.pebbleEnabled.value) {
             lists.pebble = []
+            painted = undefined
             apply()
             return
         }
@@ -41,24 +61,14 @@ export function useEditorDecorations(ctx: EditorDecorationsContext) {
         const model = editor.getModel?.()
         const text = model?.getValue?.()
         if (!text || !model) return
+        const version = model.getVersionId?.()
+        if (painted && painted.model === model && painted.version === version) return
 
-        const regex = new RegExp(PEBBLE_BLOCK_PATTERN, "g")
-        const found: monaco.editor.IModelDeltaDecoration[] = []
-        let match
-        while ((match = regex.exec(text)) !== null) {
-            const startPos = model.getPositionAt(match.index)
-            const endPos = model.getPositionAt(match.index + match[0].length)
-            found.push({
-                range: {
-                    startLineNumber: startPos.lineNumber,
-                    startColumn: startPos.column,
-                    endLineNumber: endPos.lineNumber,
-                    endColumn: endPos.column,
-                },
-                options: {inlineClassName: "highlight-pebble"},
-            })
-        }
-        lists.pebble = found
+        lists.pebble = pebbleTokens(text).map(([start, end, role]) => ({
+            range: monaco.Range.fromPositions(model.getPositionAt(start), model.getPositionAt(end)),
+            options: {inlineClassName: `highlight-pebble-${role}`},
+        }))
+        painted = version === undefined ? undefined : {model, version}
         apply()
     }
 
@@ -106,6 +116,8 @@ export function useEditorDecorations(ctx: EditorDecorationsContext) {
     watch(ctx.highlightLine, (line) => {
         if (line) selectLine(line)
     })
+
+    watch(ctx.runLines, apply)
 
     if (getCurrentScope()) {
         onScopeDispose(() => {

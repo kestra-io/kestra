@@ -84,13 +84,33 @@ describe("execution filter configurations declare triggerId", () => {
     })
 })
 
-describe("execution filter configurations declare searchable outputs", () => {
+describe("execution filter configurations declare searchable values", () => {
     it.each([
         ["useExecutionFilter", useExecutionFilter],
         ["useFlowExecutionFilter", useFlowExecutionFilter],
     ])("%s", (_name, useComposable) => {
         const config = setup(() => useComposable())
-        const outputs = config.value.keys.find((k: {key: string}) => k.key === "outputs")
+        const outputs = config.value.keys.find((k: {key: string}) => k.key === "searchableData")
         expect(outputs).toMatchObject({valueType: "key-value", comparators: [Comparators.EQUALS, Comparators.NOT_EQUALS, Comparators.IN, Comparators.NOT_IN]})
+    })
+})
+
+describe("execution origin filter", () => {
+    beforeEach(() => setActivePinia(createPinia()))
+
+    it.each([
+        {name: "executions", useFilter: useExecutionFilter},
+        {name: "flow executions", useFilter: useFlowExecutionFilter},
+    ])("offers manual and triggered origins and hides scope from the pickers in $name", async ({useFilter}) => {
+        const {origin, scope, options} = setup(() => {
+            const keys = useFilter().value.keys
+            const originKey = keys.find(key => key.key === "origin")!
+            return {origin: originKey, scope: keys.find(key => key.key === "scope")!, options: originKey.valueProvider!()}
+        })
+
+        expect(origin.comparators).toEqual([Comparators.IN, Comparators.NOT_IN])
+        expect(origin.staticOptions).toBe(true)
+        expect((await options).map(option => option.value)).toEqual(["ui", "trigger"])
+        expect(scope.hidden).toBe(true)
     })
 })

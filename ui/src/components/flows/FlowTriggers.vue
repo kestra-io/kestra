@@ -26,17 +26,17 @@
             v-bind="$attrs"
             :data="triggersWithType"
             :total="triggersWithType.length"
+            :pageSizeOptions="[triggersWithType.length || 1]"
             :defaultSort="{prop: 'triggerId', order: 'ascending'}"
             :rowKey="(row: TriggerRow) => row.id"
-            :expandRowKeys="expandedRowKeys"
-            :rowClassName="(arg: {row: TriggerRow}) => arg.row.backfill ? 'force-expanded' : ''"
+            :forceExpandedRowKeys="expandedRowKeys"
             :selectable="canCheck"
             :selectionMapper="selectionMapper"
         >
             <template #bulk-actions>
-                <KsButton @click="bulkSetDisabled(false)">{{ $t("enable") }}</KsButton>
-                <KsButton @click="bulkSetDisabled(true)">{{ $t("disable") }}</KsButton>
-                <KsButton @click="bulkUnlock()">{{ $t("unlock") }}</KsButton>
+                <KsButton data-test="flow-triggers-bulk-set-disabled" @click="bulkSetDisabled(false)">{{ $t("enable") }}</KsButton>
+                <KsButton data-test="flow-triggers-disable" @click="bulkSetDisabled(true)">{{ $t("disable") }}</KsButton>
+                <KsButton data-test="flow-triggers-bulk-unlock" @click="bulkUnlock()">{{ $t("unlock") }}</KsButton>
             </template>
 
             <KsTableColumn type="expand">
@@ -48,18 +48,19 @@
                         @resume="unpauseBackfill(props.row as TriggerRow)"
                         @stop="deleteBackfill(props.row as TriggerRow)"
                     />
-                    <LogsWrapper
-                        class="trigger-logs"
-                        :filters="{
-                            'filters[namespace][EQUALS]': props.row.namespace ?? flowStore.flow?.namespace,
-                            'filters[flowId][EQUALS]': props.row.flowId ?? flowStore.flow?.id,
-                            'filters[triggerId][EQUALS]': props.row.id
-                        }"
-                        :logsStoreScope="`trigger-${props.row.namespace ?? flowStore.flow?.namespace}-${props.row.flowId ?? flowStore.flow?.id}-${props.row.id}`"
-                        :withCharts="false"
-                        :reloadLogs
-                        embed
-                    />
+                    <div class="trigger-logs">
+                        <LogsWrapper
+                            :filters="{
+                                'filters[namespace][EQUALS]': props.row.namespace ?? flowStore.flow?.namespace,
+                                'filters[flowId][EQUALS]': props.row.flowId ?? flowStore.flow?.id,
+                                'filters[triggerId][EQUALS]': props.row.id
+                            }"
+                            :logsStoreScope="`trigger-${props.row.namespace ?? flowStore.flow?.namespace}-${props.row.flowId ?? flowStore.flow?.id}-${props.row.id}`"
+                            :withCharts="false"
+                            :reloadLogs
+                            embed
+                        />
+                    </div>
                 </template>
             </KsTableColumn>
             <KsTableColumn
@@ -68,9 +69,12 @@
                 :minWidth="140"
             >
                 <template #default="scope">
-                    <code>
-                        {{ scope.row.id }}
-                    </code>
+                    <code class="identifier"><BreakableText :value="scope.row.id" /></code>
+                    <KsTooltip v-if="scope.row.blockedBy" :content="blockerMessage(scope.row.blockedBy, $t)" effect="light">
+                        <KsIcon data-test="trigger-blocked-icon" class="trigger-blocked-icon" color="var(--ks-text-warning)">
+                            <AlertCircle />
+                        </KsIcon>
+                    </KsTooltip>
                 </template>
             </KsTableColumn>
 
@@ -104,15 +108,25 @@
                         <KsDateAgo :inverted="true" :date="scope.row.lastTriggeredDate" />
                     </template>
                     <template v-else-if="col.prop === 'nextEvaluationDate'">
+                        <KsTooltip
+                            v-if="scope.row.blockedBy"
+                            :content="blockerMessage(scope.row.blockedBy, $t)"
+                            effect="light"
+                        >
+                            <KsTag data-test="trigger-blocked" type="warning" size="small" effect="light">
+                                {{ $t("trigger blocked") }}
+                            </KsTag>
+                        </KsTooltip>
                         <KsTag
-                            v-if="!scope.row.nextEvaluationDate"
+                            v-else-if="!scope.row.nextEvaluationDate && scope.row.kind !== 'UNSCHEDULED'"
+                            data-test="trigger-never-evaluated"
                             type="warning"
                             size="small"
                             effect="light"
                         >
                             {{ $t("datepicker.never") }}
                         </KsTag>
-                        <KsDateAgo v-else :inverted="true" :date="scope.row.nextEvaluationDate" />
+                        <KsDateAgo v-else-if="scope.row.nextEvaluationDate" :inverted="true" :date="scope.row.nextEvaluationDate" />
                     </template>
                     <template v-else-if="col.prop === 'evaluatedAt'">
                         <KsDateAgo :inverted="true" :date="scope.row.evaluatedAt" />
@@ -123,6 +137,7 @@
                     <template v-else-if="col.prop === 'executionId'">
                         <div class="execution-cell">
                             <router-link
+                                data-test="flow-triggers-executions-update-link"
                                 v-if="scope.row.executionId && scope.row.namespace && scope.row.flowId"
                                 :to="{name: 'executions/update', params: {tenant: route.params?.tenant, namespace: scope.row.namespace, flowId: scope.row.flowId, id: scope.row.executionId}}"
                             >
@@ -138,6 +153,7 @@
                             </KsIconButton>
                         </div>
                     </template>
+                    <span v-else-if="col.prop === 'type'" class="identifier"><BreakableText :value="scope.row.type" /></span>
                     <template v-else>
                         {{ scope.row[col.prop] }}
                     </template>
@@ -148,6 +164,7 @@
                 <template #default="scope">
                     <template v-if="isSchedule(scope.row.type) && !scope.row.backfill">
                         <KsButton
+                            data-test="flow-triggers-set-backfill-modal"
                             :icon="CalendarCollapseHorizontalOutline"
                             @click="setBackfillModal(scope.row as TriggerRow, true)"
                             :disabled="scope.row.disabled || scope.row.sourceDisabled"
@@ -174,17 +191,18 @@
                 <template #default="scope">
                     <KsTooltip
                         v-if="hasTrigger(scope.row as TriggerRow)"
-                        :content="$t('trigger disabled')"
-                        :disabled="!scope.row.sourceDisabled"
+                        :content="notToggleableReason(scope.row as TriggerRow)"
+                        :disabled="!notToggleableReason(scope.row as TriggerRow)"
                     >
                         <!-- update:modelValue (not change) keeps the switch prop-controlled: the knob only
                              moves when the row data changes, so cancelling the enable dialog leaves it intact. -->
                         <KsSwitch
+                            data-test="flow-triggers-switch-text-switch"
                             :modelValue="!(scope.row.disabled || scope.row.sourceDisabled)"
                             @update:modelValue="(value: string | number | boolean | undefined) => setDisabled(scope.row as TriggerRow, Boolean(value))"
                             inlinePrompt
                             class="switch-text"
-                            :disabled="scope.row.sourceDisabled"
+                            :disabled="!!notToggleableReason(scope.row as TriggerRow)"
                         />
                     </KsTooltip>
                 </template>
@@ -195,6 +213,7 @@
                     <div class="row-actions-cell">
                         <KsTooltip v-if="canSendTestEvent(scope.row as TriggerRow)" :content="$t('test_event.button')">
                             <KsButton
+                                data-test="flow-triggers-send-test-event"
                                 data-onboarding-target="trigger-test-event-button"
                                 link
                                 size="small"
@@ -203,8 +222,9 @@
                                 @click="sendTestEvent(scope.row as TriggerRow)"
                             />
                         </KsTooltip>
-                        <KsDropdown trigger="click" placement="bottom-end">
+                        <KsDropdown data-test="flow-triggers-details-dropdown" trigger="click" placement="bottom-end">
                             <KsButton
+                                data-test="flow-triggers-actions"
                                 :icon="DotsVertical"
                                 link
                                 size="small"
@@ -212,11 +232,12 @@
                             />
                             <template #dropdown>
                                 <KsDropdownMenu>
-                                    <KsDropdownItem @click="openDetails(scope.row as TriggerRow)">
+                                    <KsDropdownItem data-test="flow-triggers-open-details-item" @click="openDetails(scope.row as TriggerRow)">
                                         <TextSearch />
                                         {{ $t("details") }}
                                     </KsDropdownItem>
                                     <KsDropdownItem
+                                        data-test="flow-triggers-restart-item"
                                         v-if="userCan(action.RESTART)"
                                         :disabled="!scope.row.locked"
                                         @click="restart(scope.row as TriggerRow)"
@@ -225,6 +246,7 @@
                                         {{ $t("restart") }}
                                     </KsDropdownItem>
                                     <KsDropdownItem
+                                        data-test="flow-triggers-unlock-item"
                                         v-if="userCan(action.UNLOCK) && scope.row.kind !== 'REALTIME'"
                                         :disabled="!scope.row.locked"
                                         @click="unlock(scope.row as TriggerRow)"
@@ -242,6 +264,7 @@
 
         <div v-if="triggersWithType.length" class="add-trigger">
             <KsButton
+                data-test="flow-triggers-add-new-trigger"
                 @click="addNewTrigger"
                 :icon="Plus"
                 class="add-trigger-button"
@@ -256,6 +279,7 @@
         >
             <template #button>
                 <KsButton
+                    data-test="flow-triggers-no-code-creation-triggers"
                     type="primary"
                     @click="addNewTrigger"
                     :icon="Plus"
@@ -269,6 +293,7 @@
     <TestEventDialog v-model="isTestEventOpen" :target="testEventTarget" @sent="onTestEventSent" />
 
     <KsDialog
+        data-test="flow-triggers-is-backfill-open-dialog"
         v-model="isBackfillOpen"
         destroyOnClose
         :appendToBody="true"
@@ -282,22 +307,26 @@
         <KsForm :model="backfill" labelPosition="top">
             <div class="pickers">
                 <div class="small-picker">
-                    <KsFormItem :label="$t('start date')">
+                    <KsFormItem data-test="flow-triggers-start-date-field" :label="$t('start date')">
                         <KsDatePicker
+                            data-test="flow-triggers-start-date"
                             v-model="backfill.start"
                             type="datetime"
+                            :timezone="dateUtils.currentTimezone()"
                             :placeholder="$t('start date')"
-                            :disabledDate="(time: Date): boolean => new Date() < time || !!(backfill.end && time > backfill.end)"
+                            :disabledDate="(time: Date): boolean => isBackfillDateDisabled(time, {end: backfill.end})"
                         />
                     </KsFormItem>
                 </div>
                 <div class="small-picker">
-                    <KsFormItem :label="$t('end date')">
+                    <KsFormItem data-test="flow-triggers-end-date-field" :label="$t('end date')">
                         <KsDatePicker
+                            data-test="flow-triggers-end-date"
                             v-model="backfill.end"
                             type="datetime"
+                            :timezone="dateUtils.currentTimezone()"
                             :placeholder="$t('end date')"
-                            :disabledDate="(time: Date): boolean => new Date() < time || !!(backfill.start && backfill.start > time)"
+                            :disabledDate="(time: Date): boolean => isBackfillDateDisabled(time, {start: backfill.start})"
                         />
                     </KsFormItem>
                 </div>
@@ -313,6 +342,7 @@
         />
         <template #footer>
             <KsButton
+                data-test="flow-triggers-post-backfill"
                 type="primary"
                 @click="postBackfill()"
                 :disabled="checkBackfill"
@@ -324,11 +354,16 @@
 
     <TriggerEnableDialog
         v-model="isEnableDialogOpen"
-        :count="enableDialogTrigger ? undefined : selection.length"
+        :count="enableDialogTrigger ? undefined : toggleableSelectionCount"
         @confirm="onEnableDialogConfirm"
-    />
+    >
+        <p v-if="!enableDialogTrigger && notToggleableSelectionCount">
+            {{ $t("bulk not toggleable warning", {count: notToggleableSelectionCount}) }}
+        </p>
+    </TriggerEnableDialog>
 
     <KsDrawer
+        data-test="flow-triggers-details-drawer"
         v-if="isOpen"
         v-model="isOpen"
     >
@@ -352,10 +387,11 @@
     import Restart from "vue-material-design-icons/Restart.vue"
     import TextSearch from "vue-material-design-icons/TextSearch.vue"
     import FlashOutline from "vue-material-design-icons/FlashOutline.vue"
+    import AlertCircle from "vue-material-design-icons/AlertCircle.vue"
     import FormatListBulleted from "vue-material-design-icons/FormatListBulleted.vue"
     import CalendarCollapseHorizontalOutline from "vue-material-design-icons/CalendarCollapseHorizontalOutline.vue"
 
-    import {KsDataTable, KsDropdown, KsDropdownMenu, KsDropdownItem, KsFilter as KSFilter, KsIconButton, KsMarkdown, KsTag, KsTooltip, isDeepEqual} from "@kestra-io/design-system"
+    import {KsDataTable, KsDropdown, KsDropdownMenu, KsDropdownItem, KsFilter as KSFilter, KsIcon, KsIconButton, KsMarkdown, KsTag, KsTooltip, isDeepEqual} from "@kestra-io/design-system"
     import FlowRun from "./FlowRun.vue"
     import Vars from "../executions/Vars.vue"
     import BackfillBanner from "./BackfillBanner.vue"
@@ -368,9 +404,12 @@
 
     import {useToast} from "../../utils/toast"
     import {storageKeys} from "../../utils/constants"
-    import {hasMissingRequiredInputs} from "../../utils/inputs"
+    import {flattenInputs, hasMissingRequiredInputs} from "../../utils/inputs"
+    import {normalizeInputValues} from "../../utils/submitTask"
+    import {isBackfillDateDisabled} from "../../utils/scheduleDate"
+    import type {ExecutionLabelInput} from "../../utils/executionLabels"
 
-    import {useFlowStore} from "../../stores/flow"
+    import {useFlowStore, type FlowRevision} from "../../stores/flow"
     import {useAuthStore} from "override/stores/auth"
     import * as TriggersAPI from "@kestra-io/kestra-sdk/triggers"
     import type {
@@ -381,12 +420,13 @@
         TriggerControllerApiCreateBackfillRequest,
         TriggerControllerApiTriggerId,
     } from "@kestra-io/kestra-sdk"
-    import {searchTriggersForFlow} from "../../utils/triggers"
+    import {blockerMessage, searchTriggersForFlow} from "../../utils/triggers"
     import {useProductTourStore} from "../../stores/productTour"
     import TestEventDialog, {type TestEventTarget} from "./TestEventDialog.vue"
+    import BreakableText from "../BreakableText"
     import {WEBHOOK_TRIGGER_TYPE} from "../../utils/webhook"
 
-    import {useTableColumns, type ColumnConfig} from "@kestra-io/design-system"
+    import {dateUtils, useTableColumns, type ColumnConfig} from "@kestra-io/design-system"
     import {useTriggerFilter} from "../filter/configurations/triggerFilter"
     import {FLOW_PARENT_ROUTE} from "./flowTabs"
 
@@ -419,7 +459,7 @@
         start: Date | null;
         end: Date | null;
         inputs: Record<string, unknown> | null;
-        labels: Label[];
+        labels: ExecutionLabelInput[];
     }>({
         start: null,
         end: null,
@@ -451,13 +491,13 @@
             label: t("type"),
             prop: "type",
             default: true,
-            minWidth: 260,
+            minWidth: 150,
         },
         {
             label: t("execution id"),
             prop: "executionId",
             default: true,
-            minWidth: 140,
+            minWidth: 100,
         },
         {
             label: t("last trigger date"),
@@ -528,12 +568,29 @@
             }, {})
     })
 
+    const publishedRevision = ref<FlowRevision>()
+    const liveFlow = computed(() => flowStore.flow?.draft ? publishedRevision.value : flowStore.flow)
+    const draftKey = computed(() => {
+        const flow = flowStore.flow
+        return flow?.draft ? `${flow.namespace}/${flow.id}/${flow.revision}` : undefined
+    })
+
+    watch(draftKey, async key => {
+        publishedRevision.value = undefined
+        const flow = flowStore.flow
+        if (!key || !flow) return
+        const revisions = await flowStore.loadRevisions({namespace: flow.namespace, id: flow.id, store: false})
+        if (draftKey.value !== key) return
+        publishedRevision.value = revisions.findLast(revision => !revision.draft)
+        loadData()
+    }, {immediate: true})
+
     const triggerDefinition = computed(() =>
-        flowStore.flow?.triggers?.find(trigger => trigger.id === triggerId.value),
+        liveFlow.value?.triggers?.find(trigger => trigger.id === triggerId.value),
     )
 
     const triggersWithType = computed<TriggerRow[]>(() => {
-        const flowTriggers = flowStore.flow?.triggers
+        const flowTriggers = liveFlow.value?.triggers
         if (!flowTriggers) return []
 
         const rows = flowTriggers.map(trigger => ({
@@ -550,13 +607,15 @@
 
     type BackfillRequest = TriggerControllerApiCreateBackfillRequest["backfill"]
 
-    const cleanBackfill = computed<BackfillRequest>(() => {
-        const labels = backfill.value.labels.filter(label => label.key && label.value)
+    const cleanBackfill = computed<BackfillRequest | undefined>(() => {
+        const {start} = backfill.value
+        if (!start) return undefined
+        const labels = backfill.value.labels.filter((label): label is Label => Boolean(label.key && label.value))
         return {
-            start: backfill.value.start?.toISOString(),
+            start: start.toISOString(),
             end: backfill.value.end?.toISOString(),
             // the spec models the endpoint's Map<String, Object> inputs as a map of maps
-            inputs: (backfill.value.inputs ?? undefined) as BackfillRequest["inputs"],
+            inputs: normalizeInputValues(flattenInputs(flowStore.flow?.inputs), backfill.value.inputs ?? {}) as BackfillRequest["inputs"],
             labels: labels.length ? labels : undefined,
         }
     })
@@ -617,10 +676,11 @@
 
     const postBackfill = () => {
         const trigger = selectedTrigger.value
-        if (!trigger) return
+        const request = cleanBackfill.value
+        if (!trigger || !request) return
 
         const identity = triggerIdentity(trigger)
-        TriggersAPI.createBackfill({...identity, backfill: cleanBackfill.value})
+        TriggersAPI.createBackfill({...identity, backfill: request})
             .then(() => {
                 toast.saved(identity.triggerId)
                 setBackfillModal(null, false)
@@ -651,7 +711,7 @@
         const identity = triggerIdentity(trigger)
         TriggersAPI.deleteBackfill(identity)
             .then(() => {
-                toast.saved(identity.triggerId)
+                toast.success(t("delete backfill success", {id: identity.triggerId}))
                 loadDataAfterAction()
             })
     }
@@ -661,6 +721,14 @@
     const enableDialogTrigger = ref<TriggerRow | null>(null)
 
     const isScheduleTrigger = (row?: TriggerRow) => row?.kind === "SCHEDULE" || isSchedule(row?.type)
+
+    // A trigger the scheduler does not evaluate never reads the stored disabled flag, so the API refuses to
+    // toggle it: it can only be disabled in the flow source.
+    const notToggleableReason = (row: TriggerRow): string | undefined => {
+        if (row.sourceDisabled) return t("trigger disabled")
+        if (row.kind === "UNSCHEDULED") return t("trigger not toggleable")
+        return undefined
+    }
 
     const setDisabled = (trigger: TriggerRow, value: boolean) => {
         if (value && isScheduleTrigger(trigger)) {
@@ -688,6 +756,7 @@
                 () => TriggersAPI.disabledTriggersByIds({triggers: selection.value, disabled: false, recoverMissedSchedules}),
                 "bulk success disabled status.false",
                 t("enable"),
+                toggleableSelectionCount.value,
             )
         }
     }
@@ -755,10 +824,20 @@
         triggerId: row.triggerId ?? row.id,
     })
 
-    const runBulk = (promiseFactory: () => Promise<ApiAsyncOperationResponse>, successKey: string, actionLabel: string) => {
+    const runBulk = (promiseFactory: () => Promise<ApiAsyncOperationResponse>, successKey: string, actionLabel: string, expected?: number) => {
+        const target = expected ?? selection.value.length
         return promiseFactory()
             .then(response => {
-                toast.success(t(successKey, {count: response.totalItems}))
+                // totalItems is what the API actually submitted, which is short of the target whenever it
+                // skipped rows it cannot act on -- a bulk action that did nothing at all must not report success.
+                const submitted = response.totalItems ?? 0
+                if (submitted === 0) {
+                    toast.warning(t("bulk none applied"))
+                } else if (submitted < target) {
+                    toast.warning(t("bulk partially applied", {count: submitted, requested: target}))
+                } else {
+                    toast.success(t(successKey, {count: submitted}))
+                }
                 dataTable.value?.toggleAllUnselected()
                 loadDataAfterAction()
             })
@@ -777,18 +856,31 @@
         const confirmKey = disabled ? "bulk disabled status.true" : "bulk disabled status.false"
         const successKey = disabled ? "bulk success disabled status.true" : "bulk success disabled status.false"
         const actionLabel = disabled ? t("disable") : t("enable")
+        const message = notToggleableSelectionCount.value
+            ? t(confirmKey, {count: toggleableSelectionCount.value})
+                + "<br><br><strong>" + t("bulk not toggleable warning", {count: notToggleableSelectionCount.value}) + "</strong>"
+            : t(confirmKey, {count: toggleableSelectionCount.value})
         toast.confirm(
-            t(confirmKey, {count: selection.value.length}),
+            message,
             () => runBulk(
                 () => TriggersAPI.disabledTriggersByIds({triggers: selection.value, disabled}),
                 successKey,
                 actionLabel,
+                toggleableSelectionCount.value,
             ),
         )
     }
 
     const findRowBySelection = (sel: TriggerControllerApiTriggerId) =>
         triggersWithType.value.find(row => (row.triggerId ?? row.id) === sel.triggerId)
+
+    // The API skips the triggers the scheduler does not evaluate on a bulk enable/disable, so counting the
+    // whole selection would announce a change to rows that will not be touched.
+    const notToggleableSelectionCount = computed<number>(() =>
+        selection.value.filter(sel => findRowBySelection(sel)?.kind === "UNSCHEDULED").length,
+    )
+
+    const toggleableSelectionCount = computed<number>(() => selection.value.length - notToggleableSelectionCount.value)
 
     const bulkUnlock = () => {
         toast.confirm(
@@ -836,6 +928,11 @@
 </script>
 
 <style scoped>
+    .trigger-blocked-icon {
+        margin-left: var(--ks-spacing-1);
+        vertical-align: middle;
+    }
+
 /* The parent flow tab strips horizontal padding when a data table is present */
 /* (full-width-table behaviour); restore the standard gutter for this tab. */
 .triggers-tab {
@@ -847,6 +944,11 @@
     align-items: center;
     justify-content: flex-end;
     gap: var(--ks-spacing-1);
+}
+
+.identifier {
+    overflow-wrap: normal;
+    word-break: normal;
 }
 
 .execution-cell {
@@ -868,18 +970,7 @@
     text-transform: uppercase;
 }
 
-:deep(tr.force-expanded .kel-table__expand-icon) {
-    visibility: hidden;
-    pointer-events: none;
-}
-
-:deep(.markdown) {
-    p {
-        margin-bottom: auto;
-    }
-}
-
-:deep(.trigger-logs) {
+.trigger-logs {
     margin: var(--ks-spacing-4);
 }
 

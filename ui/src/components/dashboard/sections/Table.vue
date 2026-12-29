@@ -1,6 +1,6 @@
 <template>
     <div class="table-root">
-        <TableQuickFilter :chart="props.chart" @change="onQuickFilterChange" />
+        <TableQuickFilter :chart="props.chart" :showUpcoming :counts="tabCounts" @change="onQuickFilterChange" />
 
         <Motion
             as="div"
@@ -10,65 +10,70 @@
             :animate="{opacity: 1, y: 0}"
             :transition="{duration: 0.15, ease: 'easeOut'}"
         >
-            <section v-if="data?.results?.length" id="table">
+            <section id="table">
                 <KsDataTable
+                    ref="dataTable"
+                    v-model:currentPage="currentPage"
+                    v-model:pageSize="pageSize"
+                    data-test="sections-table"
                     :id="containerID"
-                    :data="data.results"
-                    :total="isPaginationEnabled(props.chart) ? data.total : 0"
-                    :currentPage="pageNumber"
-                    :pageSize="pageSize"
+                    :data="data?.results ?? []"
+                    :rowKey
+                    :total="isPaginationEnabled(activeChart) ? data?.total ?? 0 : 0"
+                    :loadData
                     :height="240"
                     tableLayout="fixed"
                     noPaginationGutter
                     noFirstColumnGutter
-                    @page-changed="handlePageChange"
                 >
                     <KsTableColumn
-                        v-for="[key, value] in Object.entries(props.chart.data?.columns ?? {})"
+                        v-for="[key, value] in Object.entries(activeChart.data?.columns ?? {})"
                         :key
                         :label="value.displayName || key"
+                        :align="value.columnAlignment?.toLowerCase()"
                         :width="value.field === 'STATE' ? 140 : undefined"
                         :minWidth="ENTITY_LINK_FIELDS.includes(value.field ?? '') ? 140 : undefined"
                     >
                         <template #default="scope">
-                            <template v-if="resolvedComponent(value.field) === undefined">
+                            <template v-if="resolvedComponent(value) === undefined">
                                 {{ scope.row[key] }}
                             </template>
                             <component
                                 v-else
-                                :is="resolvedComponent(value.field)"
+                                :is="resolvedComponent(value)"
                                 v-bind="resolvedProps(value.field, key, scope.row)"
                             />
                         </template>
                     </KsTableColumn>
+                    <template #empty>
+                        <KsNoData :title="EMPTY_TEXT" class="empty" />
+                    </template>
                 </KsDataTable>
             </section>
-
-            <KsNoData v-else :title="EMPTY_TEXT" class="empty" />
         </Motion>
     </div>
 </template>
 
 <script setup lang="ts">
-    import {computed, ref, watch} from "vue"
-    import {useRoute} from "vue-router"
+    import {computed, ref, useTemplateRef, watch, type Ref} from "vue"
 
-    import {useStorage} from "@vueuse/core"
     import {Motion} from "motion-v"
-    import {KsExecutionStatus} from "@kestra-io/design-system"
+    import {KsExecutionStatus, type KsDataTableInstance} from "@kestra-io/design-system"
 
     import type {Chart, ChartResults, Column} from "../types.ts"
     import {isPaginationEnabled, useChartGenerator} from "../composables/useDashboards"
     import TableQuickFilter from "./TableQuickFilter.vue"
-    import {stateFilterForTab} from "./quickFilters"
+    import {UPCOMING_TAB, countsByTab, hasQuickFilters, stateFilterForTab, upcomingChartFor, type TabKey} from "./quickFilters"
     import Date from "./table/columns/Date.vue"
     import Duration from "./table/columns/Duration.vue"
     import Link from "./table/columns/Link.vue"
     import Namespace from "./table/columns/Namespace.vue"
     import {useStateFilter} from "../../filter/composables/useStateFilter"
     import {QueryFilter} from "@kestra-io/kestra-sdk"
+    import {useI18n} from "vue-i18n"
 
     const {navigateToStateFilter} = useStateFilter()
+    const {t} = useI18n({useScope: "global"})
 
     const props = withDefaults(defineProps<{
         dashboardId?: string;
@@ -81,18 +86,35 @@
         showDefault: false,
     })
 
-    const route = useRoute()
-
     const containerID = `${props.chart.id}__${Math.random()}`
 
     // Identifier columns get a larger share of the flexible width so namespace and flow ids stay readable; dates truncate recoverably behind their tooltip.
     const ENTITY_LINK_FIELDS = ["NAMESPACE", "FLOW_ID"]
 
-    const hasIdColumn = computed(() =>
-        Object.values(props.chart.data?.columns ?? {}).some((c: Column) => c?.field === "ID"),
-    )
+    const activeTab = ref<TabKey>("all")
 
-    const resolvedComponent = (field: string | undefined) => {
+    // Only a bundled definition renders through the preview endpoint, the one path that can serve a chart the dashboard never declared.
+    const showUpcoming = computed(() => props.showDefault && hasQuickFilters(props.chart))
+
+    const upcomingChart = computed(() => upcomingChartFor(props.chart, {
+        namespace: t("namespace"),
+        flow: t("flow"),
+        trigger: t("trigger"),
+        nextExecution: t("next_execution"),
+    }))
+
+    const activeChart = computed(() => activeTab.value === UPCOMING_TAB.key ? upcomingChart.value : props.chart)
+
+    const ENTITY_FIELDS = ["ID", "FLOW_ID", "NAMESPACE"]
+
+    // A data source without an ID column (triggers, for one) would key every row on the same
+    // undefined, which the table reports as duplicate keys and then mis-patches on a tab change.
+    const rowKey = (row: Record<string, unknown>) =>
+        String(row.id ?? Object.values(row).join("|"))
+
+    const resolvedComponent = ({field, agg}: Column) => {
+        if (agg && ENTITY_FIELDS.includes(field ?? "")) return undefined
+
         switch (field) {
         case "ID":
         case "FLOW_ID":
@@ -110,13 +132,13 @@
     }
 
     const resolvedProps = (field: string | undefined, key: string, row: Record<string, unknown>) => {
-        const baseProps = {field: key, row, columns: props.chart.data?.columns ?? {}}
+        const baseProps = {field: key, row, columns: activeChart.value.data?.columns ?? {}}
 
         switch (field) {
         case "ID":
-            return {...baseProps, execution: true}
+            return baseProps
         case "FLOW_ID":
-            return {...baseProps, flow: true, colored: !hasIdColumn.value}
+            return {...baseProps, flow: true}
         case "NAMESPACE":
             return {field: row[key] as string | undefined}
         case "STATE":
@@ -136,62 +158,103 @@
         }
     }
 
+    const dataTable = useTemplateRef<KsDataTableInstance>("dataTable")
     const data = ref<ChartResults>()
-    const activeTab = ref("all")
-    const stateFilter = ref<QueryFilter | null>(stateFilterForTab(props.chart, "all"))
-    const pageNumber = ref(1)
-    const pageSize = useStorage(
-        `dashboard-page-size:${props.dashboardId ?? "default"}:${props.chart.id}`,
-        25,
-        sessionStorage,
-        {writeDefaults: false},
-    )
+    const stateFilter: Ref<QueryFilter | null> = ref(stateFilterForTab(props.chart, "all"))
+    const currentPage = ref(1)
 
-    const {EMPTY_TEXT, generate} = useChartGenerator(props.dashboardId, props, false)
+    const pageSizeKey = computed(() => `dashboard-page-size:${props.dashboardId ?? "default"}:${activeChart.value.id}`)
+    const pageSize = ref(readStoredPageSize())
 
-    const getData = async () => {
-        const pagination = isPaginationEnabled(props.chart)
-            ? {pageNumber: pageNumber.value, pageSize: pageSize.value}
-            : undefined
-        const append = stateFilter.value ? [stateFilter.value] : undefined
-        data.value = await generate(pagination, undefined, append)
+    function readStoredPageSize() {
+        const stored = Number(sessionStorage.getItem(pageSizeKey.value))
+        return stored > 0 ? stored : 25
     }
 
-    const onQuickFilterChange = (filter: QueryFilter | null, tab: string) => {
+    watch(pageSize, (size) => sessionStorage.setItem(pageSizeKey.value, String(size)))
+
+    // generate() reads these at call time, so plain getters keep the request on the tab's chart.
+    const chartSource = {
+        get chart() {
+            return activeChart.value
+        },
+        get filters() {
+            return props.filters
+        },
+        get showDefault() {
+            return props.showDefault
+        },
+    }
+
+    const {EMPTY_TEXT, generate, requestFilters} = useChartGenerator(props.dashboardId, chartSource, false)
+
+    // The counts always describe the executions chart, whichever tab is showing.
+    const {generateStateCounts} = useChartGenerator(props.dashboardId, props, false)
+
+    const tabCounts = ref<Partial<Record<TabKey, number>>>({})
+
+    const getTabCounts = async () => {
+        if (!hasQuickFilters(props.chart)) return
+
+        try {
+            const result = await generateStateCounts()
+            tabCounts.value = result ? countsByTab(result.counts) : {}
+        } catch {
+            tabCounts.value = {}
+        }
+    }
+
+    // A fast All -> Upcoming -> All sequence can still resolve out of order behind the load queue,
+    // so a response is only kept when the tab that asked for it is still the active one.
+    let pendingRequest = 0
+    let countsOutdated = true
+
+    const loadData = async ({page, size}: {page: number; size: number}) => {
+        const requestId = ++pendingRequest
+        const pagination = isPaginationEnabled(activeChart.value) ? {pageNumber: page, pageSize: size} : undefined
+        const append = stateFilter.value ? [stateFilter.value] : undefined
+        const results = await generate(pagination, undefined, append)
+        if (requestId !== pendingRequest) return
+        data.value = results
+
+        if (countsOutdated) {
+            countsOutdated = false
+            getTabCounts()
+        }
+    }
+
+    // The table remounts under the Motion key, and loads the new tab's first page on mount.
+    const onQuickFilterChange = (filter: QueryFilter | null, tab: TabKey) => {
         stateFilter.value = filter
         activeTab.value = tab
-        pageNumber.value = 1
-        getData()
-    }
-
-    const handlePageChange = (options: { page?: number; size?: number | string }) => {
-        if (pageNumber.value === options.page && pageSize.value === options.size) return
-
-        pageNumber.value = options.page ?? 1
-        const sizeNumber = typeof options.size === "string" ? parseInt(options.size, 10) : options.size
-        if (sizeNumber && isNaN(sizeNumber)) {
-            pageSize.value = 25
-            return
-        }
-        pageSize.value = sizeNumber ?? 25
-
-        return getData()
+        currentPage.value = 1
+        pageSize.value = readStoredPageSize()
     }
 
     function refresh() {
-        return getData()
+        countsOutdated = true
+        return dataTable.value?.reload()
     }
 
     function exportParameters() {
         return {
-            ...(isPaginationEnabled(props.chart) ? {pageNumber: pageNumber.value, pageSize: pageSize.value} : {}),
+            ...(isPaginationEnabled(activeChart.value) ? {pageNumber: currentPage.value, pageSize: pageSize.value} : {}),
             filters: stateFilter.value ? [stateFilter.value] : [],
         }
     }
 
-    defineExpose({refresh, exportParameters})
+    function exportChart() {
+        return activeChart.value
+    }
 
-    watch(() => route.fullPath, () => refresh(), {immediate: true})
+    defineExpose({refresh, exportParameters, exportChart})
+
+    const requestFiltersKey = computed(() => JSON.stringify(requestFilters.value))
+
+    watch(requestFiltersKey, () => {
+        countsOutdated = true
+        dataTable.value?.resetAndReload()
+    })
 </script>
 
 <style scoped>
@@ -210,15 +273,10 @@
         min-height: 200px;
     }
 
-    :deep(.ks-data-table-content) {
-        border-top: 1px solid var(--ks-border-default);
-        border-bottom: 1px solid var(--ks-border-default);
-        padding: var(--ks-spacing-2) 0;
-    }
-
-    :deep(.kel-pagination) {
-        margin-bottom: 0 !important;
-        flex-wrap: wrap;
-        row-gap: var(--ks-spacing-2);
+    #table {
+        --ks-data-table-pagination-margin-bottom: 0;
+        --ks-data-table-pagination-wrap: wrap;
+        --ks-data-table-content-border: 1px solid var(--ks-border-default);
+        --ks-data-table-content-padding-block: var(--ks-spacing-2);
     }
 </style>

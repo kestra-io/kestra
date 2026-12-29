@@ -1,15 +1,17 @@
 package io.kestra.webserver.services;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.Objects;
 import java.util.concurrent.TimeoutException;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 
 import io.kestra.core.async.AsyncOperationProcessedEvent;
 import io.kestra.core.async.AsyncOperationsConfiguration;
+import io.kestra.core.events.CrudEvent;
 import io.kestra.core.exceptions.ConflictException;
 import io.kestra.core.exceptions.NotFoundException;
 import io.kestra.core.exceptions.ValidationErrorException;
@@ -17,6 +19,7 @@ import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.executions.ExecutionKilled;
 import io.kestra.core.models.executions.ExecutionKilledTrigger;
 import io.kestra.core.models.flows.Flow;
+import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.models.triggers.TriggerId;
 import io.kestra.core.notification.NotificationService;
 import io.kestra.core.notification.model.AsyncOperationType;
@@ -39,6 +42,7 @@ import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.ListUtils;
 import io.kestra.webserver.models.api.ApiAsyncOperationResponse;
 
+import io.micronaut.context.event.ApplicationEventPublisher;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.http.exceptions.HttpStatusException;
 import jakarta.annotation.Nullable;
@@ -52,6 +56,11 @@ import jakarta.inject.Singleton;
  * {@link AsyncOperationProcessedEvent}) and return the refreshed {@link TriggerState}.
  * Bulk methods emit all events under a single {@code operationId} and return an
  * {@link ApiAsyncOperationResponse} so callers can correlate progress.
+ * <p>
+ * Every change is published as a {@link CrudEvent} of {@link TriggerState}. A single action publishes the state
+ * read before and after the scheduler processed it. A bulk action returns before the scheduler processes it, so
+ * it publishes, for each trigger it submits, the state read at submission and the state the change is meant to
+ * lead to.
  */
 @Singleton
 public class TriggerStateService {
@@ -63,6 +72,8 @@ public class TriggerStateService {
     private final AsyncOperationWaiter asyncOperationWaiter;
     private final Duration asyncWaitTimeout;
     private final NotificationService notificationService;
+    private final ApplicationEventPublisher<CrudEvent<TriggerState>> eventPublisher;
+    private final Clock clock = Clock.systemUTC();
 
     @Inject
     public TriggerStateService(final TriggerRepositoryInterface triggerRepository,
@@ -71,7 +82,8 @@ public class TriggerStateService {
         final BroadcastQueueInterface<ExecutionKilled> executionKilledQueue,
         final AsyncOperationWaiter asyncOperationWaiter,
         final AsyncOperationsConfiguration asyncOperationsConfiguration,
-        final NotificationService notificationService) {
+        final NotificationService notificationService,
+        final ApplicationEventPublisher<CrudEvent<TriggerState>> eventPublisher) {
         this.triggerRepository = triggerRepository;
         this.flowRepository = flowRepository;
         this.triggerEventQueue = triggerEventQueue;
@@ -79,6 +91,7 @@ public class TriggerStateService {
         this.asyncOperationWaiter = asyncOperationWaiter;
         this.asyncWaitTimeout = asyncOperationsConfiguration.waitTimeout();
         this.notificationService = notificationService;
+        this.eventPublisher = eventPublisher;
     }
 
     /**
@@ -107,7 +120,7 @@ public class TriggerStateService {
             operationId -> triggerEventQueue.send(new ResetTrigger(trigger).withOperationId(operationId)),
             "Unlock"
         );
-        return refresh(trigger, "unlock");
+        return publishChange(state, refresh(trigger, "unlock"));
     }
 
     /**
@@ -118,13 +131,14 @@ public class TriggerStateService {
      * @return an async-operation response with the count of unlock events emitted.
      */
     public ApiAsyncOperationResponse unlockAllByIds(@Nullable String userId, String tenantId, List<TriggerId> triggers) {
-        List<TriggerId> lockedIds = triggers.stream()
-            .filter(id -> triggerRepository.findByIdWithoutAcl(id).map(TriggerStateService::isUnlockable).orElse(false))
+        List<TriggerState> locked = triggers.stream()
+            .flatMap(id -> triggerRepository.findByIdWithoutAcl(id).stream())
+            .filter(TriggerStateService::isUnlockable)
             .filter(this::isFlowBackedTrigger)
             .toList();
         return submitBatch(
-            userId, tenantId, lockedIds, (id, operationId) -> triggerEventQueue.send(new ResetTrigger(id).withOperationId(operationId)),
-            CoreAsyncOperationType.TRIGGER_UNLOCK
+            userId, tenantId, locked, (id, operationId) -> triggerEventQueue.send(new ResetTrigger(id).withOperationId(operationId)),
+            CoreAsyncOperationType.TRIGGER_UNLOCK, state -> state.reset(clock)
         );
     }
 
@@ -137,16 +151,15 @@ public class TriggerStateService {
      * @return an async-operation response with the count of unlock events emitted.
      */
     public ApiAsyncOperationResponse unlockAllMatching(@Nullable String userId, String tenant, List<QueryFilter> filters) {
-        List<TriggerId> lockedIds = triggerRepository.find(tenant, filters)
+        List<TriggerState> locked = triggerRepository.find(tenant, filters)
             .filter(TriggerStateService::isUnlockable)
-            .map(TriggerId::of)
             .filter(this::isFlowBackedTrigger)
             .collectList()
             .blockOptional()
             .orElse(List.of());
         return submitBatch(
-            userId, tenant, lockedIds, (id, operationId) -> triggerEventQueue.send(new ResetTrigger(id).withOperationId(operationId)),
-            CoreAsyncOperationType.TRIGGER_UNLOCK
+            userId, tenant, locked, (id, operationId) -> triggerEventQueue.send(new ResetTrigger(id).withOperationId(operationId)),
+            CoreAsyncOperationType.TRIGGER_UNLOCK, state -> state.reset(clock)
         );
     }
 
@@ -158,10 +171,10 @@ public class TriggerStateService {
      * @return the refreshed trigger state.
      * @throws NotFoundException if the trigger, its flow, or the trigger definition within that flow does not exist.
      * @throws QueueException if the execution-killed event cannot be emitted.
-     * @throws ConflictException if the reset failed.
+     * @throws ConflictException if the scheduler does not manage the trigger, or if the reset failed.
      */
     public TriggerState resetTrigger(final TriggerId triggerId) throws NotFoundException, QueueException, ConflictException {
-        getTriggerState(triggerId);
+        TriggerState before = getTriggerState(triggerId);
         // Fail fast if the trigger is orphaned otherwise the reset would race the scheduler's orphan-GC.
         validateToggleable(triggerId);
 
@@ -181,7 +194,7 @@ public class TriggerStateService {
             operationId -> triggerEventQueue.send(new ResetTrigger(triggerId).withOperationId(operationId)),
             "Restart"
         );
-        return refresh(triggerId, "restart");
+        return publishChange(before, refresh(triggerId, "restart"));
     }
 
     /**
@@ -194,13 +207,14 @@ public class TriggerStateService {
      */
     public TriggerState createBackfill(TriggerId triggerId, CreateBackfillTrigger.Backfill backfill) throws NotFoundException, ConflictException {
         validateBackfillWindow(backfill);
-        validateBackfillable(triggerId, getTriggerState(triggerId));
+        TriggerState before = getTriggerState(triggerId);
+        validateBackfillable(triggerId, before);
         awaitBlockingAction(
             triggerId.uid(),
             operationId -> triggerEventQueue.send(new CreateBackfillTrigger(triggerId, backfill).withOperationId(operationId)),
             "Create backfill"
         );
-        return refresh(triggerId, "create backfill");
+        return publishChange(before, refresh(triggerId, "create backfill"));
     }
 
     /**
@@ -210,13 +224,13 @@ public class TriggerStateService {
      * @throws ConflictException if the backfill cannot be updated.
      */
     public TriggerState setBackfillPaused(TriggerId triggerId, boolean paused) throws NotFoundException, ConflictException {
-        getTriggerState(triggerId);
+        TriggerState before = getTriggerState(triggerId);
         awaitBlockingAction(
             triggerId.uid(),
             operationId -> triggerEventQueue.send(new SetPauseBackfillTrigger(triggerId, paused).withOperationId(operationId)),
             paused ? "Pause backfill" : "Unpause backfill"
         );
-        return refresh(triggerId, paused ? "pause backfill" : "unpause backfill");
+        return publishChange(before, refresh(triggerId, paused ? "pause backfill" : "unpause backfill"));
     }
 
     /**
@@ -225,7 +239,7 @@ public class TriggerStateService {
     public ApiAsyncOperationResponse pauseAllBackfillsByIds(@Nullable String userId, String tenantId, List<TriggerId> triggers) {
         return submitExistingBatch(
             userId, tenantId, triggers, (id, operationId) -> triggerEventQueue.send(new SetPauseBackfillTrigger(id, true).withOperationId(operationId)),
-            CoreAsyncOperationType.BACKFILL_PAUSE
+            CoreAsyncOperationType.BACKFILL_PAUSE, state -> withBackfillPaused(state, true)
         );
     }
 
@@ -235,7 +249,7 @@ public class TriggerStateService {
     public ApiAsyncOperationResponse pauseAllBackfillsMatching(@Nullable String userId, String tenant, List<QueryFilter> filters) {
         return submitMatching(
             userId, tenant, filters, (id, operationId) -> triggerEventQueue.send(new SetPauseBackfillTrigger(id, true).withOperationId(operationId)),
-            CoreAsyncOperationType.BACKFILL_PAUSE
+            CoreAsyncOperationType.BACKFILL_PAUSE, state -> withBackfillPaused(state, true)
         );
     }
 
@@ -245,7 +259,7 @@ public class TriggerStateService {
     public ApiAsyncOperationResponse resumeAllBackfillsByIds(@Nullable String userId, String tenantId, List<TriggerId> triggers) {
         return submitExistingBatch(
             userId, tenantId, triggers, (id, operationId) -> triggerEventQueue.send(new SetPauseBackfillTrigger(id, false).withOperationId(operationId)),
-            CoreAsyncOperationType.BACKFILL_RESUME
+            CoreAsyncOperationType.BACKFILL_RESUME, state -> withBackfillPaused(state, false)
         );
     }
 
@@ -255,7 +269,7 @@ public class TriggerStateService {
     public ApiAsyncOperationResponse resumeAllBackfillsMatching(@Nullable String userId, String tenant, List<QueryFilter> filters) {
         return submitMatching(
             userId, tenant, filters, (id, operationId) -> triggerEventQueue.send(new SetPauseBackfillTrigger(id, false).withOperationId(operationId)),
-            CoreAsyncOperationType.BACKFILL_RESUME
+            CoreAsyncOperationType.BACKFILL_RESUME, state -> withBackfillPaused(state, false)
         );
     }
 
@@ -266,13 +280,13 @@ public class TriggerStateService {
      * @throws ConflictException if the backfill cannot be deleted.
      */
     public TriggerState deleteBackfill(TriggerId triggerId) throws NotFoundException, ConflictException {
-        getTriggerState(triggerId);
+        TriggerState before = getTriggerState(triggerId);
         awaitBlockingAction(
             triggerId.uid(),
             operationId -> triggerEventQueue.send(new DeleteBackfillTrigger(triggerId).withOperationId(operationId)),
             "Delete backfill"
         );
-        return refresh(triggerId, "delete backfill");
+        return publishChange(before, refresh(triggerId, "delete backfill"));
     }
 
     /**
@@ -281,7 +295,7 @@ public class TriggerStateService {
     public ApiAsyncOperationResponse deleteAllBackfillsByIds(@Nullable String userId, String tenantId, List<TriggerId> triggers) {
         return submitExistingBatch(
             userId, tenantId, triggers, (id, operationId) -> triggerEventQueue.send(new DeleteBackfillTrigger(id).withOperationId(operationId)),
-            CoreAsyncOperationType.BACKFILL_DELETE
+            CoreAsyncOperationType.BACKFILL_DELETE, this::withoutBackfill
         );
     }
 
@@ -291,7 +305,7 @@ public class TriggerStateService {
     public ApiAsyncOperationResponse deleteAllBackfillsMatching(@Nullable String userId, String tenant, List<QueryFilter> filters) {
         return submitMatching(
             userId, tenant, filters, (id, operationId) -> triggerEventQueue.send(new DeleteBackfillTrigger(id).withOperationId(operationId)),
-            CoreAsyncOperationType.BACKFILL_DELETE
+            CoreAsyncOperationType.BACKFILL_DELETE, this::withoutBackfill
         );
     }
 
@@ -305,13 +319,14 @@ public class TriggerStateService {
      * @throws ConflictException if the flow still declares the trigger, or the delete failed.
      */
     public void deleteById(TriggerId trigger) throws NotFoundException, ConflictException {
-        getTriggerState(trigger);
+        TriggerState before = getTriggerState(trigger);
         rejectIfStillDeclared(trigger);
         awaitBlockingAction(
             trigger.uid(),
             operationId -> triggerEventQueue.send(new TriggerDeleted(trigger).withOperationId(operationId)),
             "Delete"
         );
+        eventPublisher.publishEvent(CrudEvent.delete(before));
     }
 
     /**
@@ -319,15 +334,15 @@ public class TriggerStateService {
      * triggers are silently skipped.
      */
     public ApiAsyncOperationResponse deleteAllByIds(@Nullable String userId, String tenant, List<TriggerId> triggers) {
-        List<TriggerId> orphans = triggers.stream()
-            .filter(id -> triggerRepository.findByIdWithoutAcl(id).isPresent())
-            .filter(id -> !isDeclaredInFlow(id))
+        List<TriggerState> orphans = triggers.stream()
+            .flatMap(id -> triggerRepository.findByIdWithoutAcl(id).stream())
+            .filter(state -> !isDeclaredInFlow(state))
             .toList();
         return submitBatch(
             userId, tenant,
             orphans,
             (id, operationId) -> triggerEventQueue.send(new TriggerDeleted(id).withOperationId(operationId)),
-            CoreAsyncOperationType.TRIGGER_DELETE
+            CoreAsyncOperationType.TRIGGER_DELETE, _ -> null
         );
     }
 
@@ -335,9 +350,8 @@ public class TriggerStateService {
      * Deletes all triggers matching the given filters.
      */
     public ApiAsyncOperationResponse deleteAllMatching(@Nullable String userId, String tenant, List<QueryFilter> filters) {
-        List<TriggerId> orphans = triggerRepository.find(tenant, filters)
-            .map(TriggerId::of)
-            .filter(id -> !isDeclaredInFlow(id))
+        List<TriggerState> orphans = triggerRepository.find(tenant, filters)
+            .filter(state -> !isDeclaredInFlow(state))
             .collectList()
             .blockOptional()
             .orElse(List.of());
@@ -345,7 +359,7 @@ public class TriggerStateService {
             userId, tenant,
             orphans,
             (id, operationId) -> triggerEventQueue.send(new TriggerDeleted(id).withOperationId(operationId)),
-            CoreAsyncOperationType.TRIGGER_DELETE
+            CoreAsyncOperationType.TRIGGER_DELETE, _ -> null
         );
     }
 
@@ -355,64 +369,52 @@ public class TriggerStateService {
      * @param recoverMissedSchedules when {@code true}, missed schedules are recovered on enable according to the
      *        trigger's own configuration; {@code null} or {@code false} means they are skipped.
      * @throws NotFoundException if the flow or trigger does not exist.
-     * @throws ConflictException if the change failed.
+     * @throws ConflictException if the scheduler does not manage the trigger, or if the change failed.
      */
     public TriggerState toggleTriggerById(TriggerId trigger, boolean disabled, @Nullable Boolean recoverMissedSchedules) throws NotFoundException, ConflictException {
         validateToggleable(trigger);
+        TriggerState before = triggerRepository.findByIdWithoutAcl(trigger).orElse(null);
         awaitBlockingAction(
             trigger.uid(),
             operationId -> triggerEventQueue.send(new SetDisableTrigger(trigger, disabled, recoverMissedSchedules).withOperationId(operationId)),
             "Set disabled"
         );
-        return refresh(trigger, "set-disabled");
+        return publishChange(before, refresh(trigger, "set-disabled"));
     }
 
     /**
-     * Enables or disables the given triggers. Missing triggers are silently skipped.
+     * Enables or disables the given triggers. Missing triggers, and triggers the scheduler does not manage, are
+     * silently skipped.
      */
     public ApiAsyncOperationResponse toggleAllByIds(@Nullable String userId, String tenantId, List<TriggerId> triggers, boolean disabled, @Nullable Boolean recoverMissedSchedules) {
-        List<TriggerId> toggleable = triggers.stream()
-            .filter(id ->
-            {
-                try {
-                    validateToggleable(id);
-                    return true;
-                } catch (NotFoundException e) {
-                    return false;
-                }
-            })
+        List<TriggerState> toggleable = triggers.stream()
+            .filter(this::isFlowBackedTrigger)
+            .flatMap(id -> triggerRepository.findByIdWithoutAcl(id).stream())
             .toList();
         return submitBatch(
             userId, tenantId,
             toggleable,
             (id, operationId) -> triggerEventQueue.send(new SetDisableTrigger(id, disabled, recoverMissedSchedules).withOperationId(operationId)),
-            disabled ? CoreAsyncOperationType.TRIGGER_DISABLE : CoreAsyncOperationType.TRIGGER_ENABLE
+            disabled ? CoreAsyncOperationType.TRIGGER_DISABLE : CoreAsyncOperationType.TRIGGER_ENABLE, state -> withDisabled(state, disabled)
         );
     }
 
     /**
-     * Enables or disables triggers matching the given filters.
+     * Enables or disables triggers matching the given filters. Triggers the scheduler does not manage are silently
+     * skipped.
      */
     public ApiAsyncOperationResponse toggleAllMatching(@Nullable String userId, String tenant, List<QueryFilter> filters, boolean disabled, @Nullable Boolean recoverMissedSchedules) {
-        String operationId = IdUtils.create();
-        List<String> toggledIds = triggerRepository.find(tenant, filters)
-            .map(trigger ->
-            {
-                TriggerId id = TriggerId.of(trigger);
-                try {
-                    validateToggleable(id);
-                    triggerEventQueue.send(new SetDisableTrigger(id, disabled, recoverMissedSchedules).withOperationId(operationId));
-                    return id.uid();
-                } catch (NotFoundException ignored) {
-                    return null;
-                }
-            })
-            .filter(Objects::nonNull)
+        List<TriggerState> toggleable = triggerRepository.find(tenant, filters)
+            .filter(this::isFlowBackedTrigger)
             .collectList()
             .blockOptional()
             .orElse(List.of());
-        notificationService.notifyAsyncOperation(userId, tenant, operationId, disabled ? CoreAsyncOperationType.TRIGGER_DISABLE : CoreAsyncOperationType.TRIGGER_ENABLE, toggledIds);
-        return new ApiAsyncOperationResponse(operationId, toggledIds.size());
+        return submitBatch(
+            userId, tenant,
+            toggleable,
+            (id, operationId) -> triggerEventQueue.send(new SetDisableTrigger(id, disabled, recoverMissedSchedules).withOperationId(operationId)),
+            disabled ? CoreAsyncOperationType.TRIGGER_DISABLE : CoreAsyncOperationType.TRIGGER_ENABLE, state -> withDisabled(state, disabled)
+        );
     }
 
     /**
@@ -441,7 +443,7 @@ public class TriggerStateService {
      * type was recorded carries none, and is left to the scheduler rather than rejected here.
      */
     private static void validateBackfillable(TriggerId triggerId, TriggerState state) {
-        if (TriggerType.POLLING.equals(state.getType()) || TriggerType.REALTIME.equals(state.getType())) {
+        if (state.getType() != null && TriggerType.SCHEDULE != state.getType()) {
             throw new ValidationErrorException(
                 List.of(
                     "Backfills are only supported on schedule triggers, but trigger %s is '%s'."
@@ -465,14 +467,20 @@ public class TriggerStateService {
             .orElseThrow(() -> new NoSuchElementException("Trigger disappeared after " + action + ": " + triggerId));
     }
 
-    private void validateToggleable(TriggerId triggerId) throws NotFoundException {
+    private void validateToggleable(TriggerId triggerId) throws NotFoundException, ConflictException {
         Flow flow = flowRepository.findById(triggerId.getTenantId(), triggerId.getNamespace(), triggerId.getFlowId())
             .orElseThrow(() -> new NotFoundException("Flow not found for trigger: %s".formatted(triggerId)));
 
-        ListUtils.emptyOnNull(flow.getTriggers()).stream()
+        AbstractTrigger trigger = ListUtils.emptyOnNull(flow.getTriggers()).stream()
             .filter(t -> t.getId().equals(triggerId.getTriggerId()))
             .findFirst()
             .orElseThrow(() -> new NotFoundException("Trigger not found: %s".formatted(triggerId)));
+
+        if (!TriggerType.isEvaluatedByScheduler(TriggerType.from(trigger))) {
+            throw new ConflictException(
+                "Trigger %s is not managed by the scheduler, change it in the flow source instead.".formatted(triggerId)
+            );
+        }
     }
 
     /**
@@ -482,7 +490,7 @@ public class TriggerStateService {
         try {
             validateToggleable(triggerId);
             return true;
-        } catch (NotFoundException e) {
+        } catch (NotFoundException | ConflictException e) {
             return false;
         }
     }
@@ -521,29 +529,61 @@ public class TriggerStateService {
     }
 
     private ApiAsyncOperationResponse submitExistingBatch(@Nullable String userId, String tenantId, List<TriggerId> triggers, BiConsumer<TriggerId, String> emit,
-        AsyncOperationType operationType) {
-        List<TriggerId> existing = triggers.stream()
-            .filter(id -> triggerRepository.findByIdWithoutAcl(id).isPresent())
+        AsyncOperationType operationType, UnaryOperator<TriggerState> intended) {
+        List<TriggerState> existing = triggers.stream()
+            .flatMap(id -> triggerRepository.findByIdWithoutAcl(id).stream())
             .toList();
-        return submitBatch(userId, tenantId, existing, emit, operationType);
+        return submitBatch(userId, tenantId, existing, emit, operationType, intended);
     }
 
-    private ApiAsyncOperationResponse submitBatch(@Nullable String userId, String tenantId, List<TriggerId> triggers, BiConsumer<TriggerId, String> emit, AsyncOperationType operationType) {
+    /**
+     * Submits one event per trigger under a single operation, and publishes each submitted change.
+     *
+     * @param triggers the state of each trigger, read before its event is sent so the published change does not race the scheduler.
+     * @param intended the state the change is meant to lead to, or {@code null} for a deletion.
+     */
+    private ApiAsyncOperationResponse submitBatch(@Nullable String userId, String tenantId, List<TriggerState> triggers, BiConsumer<TriggerId, String> emit,
+        AsyncOperationType operationType, UnaryOperator<TriggerState> intended) {
         String operationId = IdUtils.create();
         notificationService.notifyAsyncOperation(userId, tenantId, operationId, operationType, triggers.stream().map(TriggerId::uid).toList());
-        for (TriggerId id : triggers) {
-            emit.accept(id, operationId);
+        for (TriggerState before : triggers) {
+            emit.accept(TriggerId.of(before), operationId);
+            publishSubmitted(before, intended.apply(before));
         }
         return new ApiAsyncOperationResponse(operationId, triggers.size());
     }
 
-    private ApiAsyncOperationResponse submitMatching(@Nullable String userId, String tenant, List<QueryFilter> filters, BiConsumer<TriggerId, String> emit, AsyncOperationType operationType) {
-        List<TriggerId> ids = triggerRepository.find(tenant, filters)
-            .map(TriggerId::of)
+    private ApiAsyncOperationResponse submitMatching(@Nullable String userId, String tenant, List<QueryFilter> filters, BiConsumer<TriggerId, String> emit, AsyncOperationType operationType,
+        UnaryOperator<TriggerState> intended) {
+        List<TriggerState> states = triggerRepository.find(tenant, filters)
             .collectList()
             .blockOptional()
             .orElse(List.of());
-        return submitBatch(userId, tenant, ids, emit, operationType);
+        return submitBatch(userId, tenant, states, emit, operationType, intended);
+    }
+
+    private TriggerState withBackfillPaused(TriggerState state, boolean paused) {
+        return state.getBackfill() == null ? state : state.backfill(clock, state.getBackfill().toBuilder().paused(paused).build());
+    }
+
+    private TriggerState withoutBackfill(TriggerState state) {
+        return state.getBackfill() == null ? state : state.backfill(clock, null);
+    }
+
+    private TriggerState withDisabled(TriggerState state, boolean disabled) {
+        return state.isDisabled() == disabled ? state : state.disabled(clock, disabled);
+    }
+
+    private void publishSubmitted(TriggerState before, @Nullable TriggerState intended) {
+        // the same state means there is nothing to change, such as pausing a backfill that does not exist
+        if (intended != before) {
+            eventPublisher.publishEvent(CrudEvent.of(before, intended));
+        }
+    }
+
+    private TriggerState publishChange(@Nullable TriggerState before, TriggerState after) {
+        eventPublisher.publishEvent(CrudEvent.of(before, after));
+        return after;
     }
 
     /**

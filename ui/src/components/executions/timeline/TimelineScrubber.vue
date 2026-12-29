@@ -1,6 +1,7 @@
 <template>
     <div
         ref="trackRef"
+        data-test="timeline-scrubber"
         class="timeline-scrubber"
         :class="{dragging: draft !== null}"
         role="slider"

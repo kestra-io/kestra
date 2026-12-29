@@ -1,5 +1,5 @@
 <template>
-    <KsButton :icon="ChartLineVariant" @click="router.push({name: 'dashboards/create'})">
+    <KsButton data-test="selector-dashboards-create" :icon="ChartLineVariant" @click="router.push({name: 'dashboards/create'})">
         <KsText truncated>{{ $t("dashboards.default") }}</KsText>
         <LockOutline class="lock" />
     </KsButton>

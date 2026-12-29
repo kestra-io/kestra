@@ -40,6 +40,7 @@ export interface BlockEditorKeyBindingLike {
     id: string
     keys: string[]
     alt?: string[]
+    displayOnly?: boolean
 }
 
 export interface UseBlockEditorKeyboardOptions {
@@ -53,7 +54,7 @@ export function resolveBlockEditorBinding(
     event: KeyboardEvent,
     keymap: BlockEditorKeyBindingLike[],
 ): BlockEditorKeyBindingLike | undefined {
-    return keymap.find(binding => [...binding.keys, ...(binding.alt ?? [])].some(key => matchesKey(event, key)))
+    return keymap.find(binding => !binding.displayOnly && [...binding.keys, ...(binding.alt ?? [])].some(key => matchesKey(event, key)))
 }
 
 export function useBlockEditorKeyboard(options: UseBlockEditorKeyboardOptions) {

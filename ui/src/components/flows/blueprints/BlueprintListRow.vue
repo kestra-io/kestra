@@ -45,6 +45,7 @@
                 :autoClose="2000"
             >
                 <KsButton
+                    data-test="blueprint-list-row-copy"
                     link
                     :icon="ContentCopy"
                     :aria-label="$t('copy')"
@@ -139,7 +140,7 @@
         align-items: center;
         gap: var(--ks-spacing-2);
 
-        & :deep(.task-icon) {
+        & .task-icon {
             width: 1.5rem;
             height: 1.5rem;
         }

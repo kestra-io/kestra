@@ -12,6 +12,8 @@ public enum ExecutionCommandType {
     PAUSE,
     RESCHEDULE,
     RESTART,
+    RESTART_WORKING_DIRECTORY,
+    RESUBMIT_TASK_RUN,
     RESUME,
     RESUME_FROM_BREAKPOINT,
     UNQUEUE,

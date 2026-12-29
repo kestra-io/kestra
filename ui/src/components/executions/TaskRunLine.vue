@@ -1,13 +1,15 @@
 <template>
     <div
         v-if="!hideHeader"
+        data-test="task-run-line"
+        :data-task-run-id="currentTaskRun.id"
         class="taskrun-header"
         :style="{'--depth': depth}"
     >
         <div>
             <KsIcon
+                data-test="task-run-line-toggle-show-attempt"
                 v-if="!taskRunId && shouldDisplayChevron(currentTaskRun)"
-                type="default"
                 @click.stop="() => emit('toggleShowAttempt', (attemptUid(currentTaskRun.id, selectedAttemptNumberByTaskRunId[currentTaskRun.id])))"
             >
                 <ChevronDown
@@ -16,7 +18,7 @@
                 <ChevronRight v-else />
             </KsIcon>
         </div>
-        <div class="task-icon d-none d-md-inline-block">
+        <div class="task-icon">
             <TaskIcon
                 :cls="taskType(currentTaskRun)"
                 v-if="taskType(currentTaskRun)"
@@ -26,7 +28,7 @@
         </div>
 
         <div
-            class="task-id flex-grow-1"
+            class="task-id"
             :id="`attempt-${selectedAttemptNumberByTaskRunId[currentTaskRun.id]}-${currentTaskRun.id}`"
         >
             <KsTooltip>
@@ -42,7 +44,7 @@
                     {{ formatAttemptDuration(selectedAttempt(currentTaskRun).state.duration) }}
                 </template>
                 <span>
-                    <span class="me-1 fw-bold">{{ currentTaskRun.taskId }}</span>
+                    <span class="task-id-title">{{ currentTaskRun.taskId }}</span>
                     <small v-if="currentTaskRun.value">
                         {{ currentTaskRun.value }}
                     </small>
@@ -50,22 +52,29 @@
             </KsTooltip>
         </div>
 
-        <div class="task-duration d-none d-md-inline-block">
-            <small class="me-1">
+        <div class="task-duration">
+            <small>
                 <Duration :histories="currentTaskRun.state.histories" :attemptCount="currentTaskRun.attempts?.length" :subject="currentTaskRun.taskId" />
             </small>
         </div>
 
         <div v-if="executionsStore.isReusedTaskRun(followedExecution.id, currentTaskRun.id)">
-            <KsTooltip :content="$t('reused_task_run.tooltip', {date: formatAttemptDate(currentTaskRun.state.startDate)})">
-                <KsTag size="small" data-test="task-run-reused">
-                    {{ $t("reused_task_run.label") }}
+            <KsTooltip>
+                <template #content>
+                    <div v-if="reusedSource">
+                        {{ $t("playground.reuse.outputs_reused_from", reusedSource) }}
+                    </div>
+                    <div>{{ $t("reused_task_run.tooltip", {date: formatAttemptDate(currentTaskRun.state.startDate)}) }}</div>
+                </template>
+                <KsTag size="small" truncate data-test="task-run-reused">
+                    {{ reusedSource ? $t("playground.reuse.outputs_reused_from", {...reusedSource, id: reusedSource.id.slice(0, 8)}) : $t("reused_task_run.label") }}
                 </KsTag>
             </KsTooltip>
         </div>
 
         <div class="task-status">
             <KsExecutionStatus
+                data-test="task-run-line-navigate-to-state-filter"
                 size="small"
                 :status="currentTaskRun.state.current"
                 clickable
@@ -89,7 +98,8 @@
     </div>
     <div class="attempt-header" :class="{'attempt-header--flush': hideHeader}">
         <KsSelect
-            class="d-none d-md-inline-block attempt-select"
+            data-test="task-run-line-attempt-select"
+            class="attempt-select"
             :modelValue="selectedAttemptNumberByTaskRunId[currentTaskRun.id]"
             @change="emit('swapDisplayedAttempt', {taskRunId: currentTaskRun.id, attemptNumber: $event})"
             :disabled="!currentTaskRun.attempts || currentTaskRun.attempts?.length <= 1"
@@ -105,12 +115,12 @@
             />
         </KsSelect>
 
-        <div class="task-status">
+        <div v-if="hideHeader || attempts(currentTaskRun).length > 1" class="task-status">
             <KsExecutionStatus size="small" :status="selectedAttempt(currentTaskRun).state.current" />
         </div>
 
-        <div class="task-duration d-none d-md-inline-block">
-            <small class="me-1">
+        <div class="task-duration">
+            <small>
                 <Duration
                     :histories="selectedAttempt(currentTaskRun).state.histories"
                     :subject="`${currentTaskRun.taskId}, ${$t('attempt')} ${(selectedAttemptNumberByTaskRunId[currentTaskRun.id] ?? 0) + 1}`"
@@ -178,6 +188,8 @@
     }>()
 
     // computed
+    const reusedSource = computed(() => executionsStore.reusedTaskRunSourceOf(props.followedExecution?.id))
+
     const currentTaskRuns = computed(() =>
         props.followedExecution?.taskRunList?.filter((tr) => props.taskRunId ? tr.id === props.taskRunId : true) ?? [],
     )
@@ -266,12 +278,20 @@
             font-size: var(--ks-font-size-xs);
         }
 
-        .task-duration small {
-            white-space: nowrap;
-            color: var(--ks-text-secondary);
-            line-height: 1;
-        }
+        .task-duration {
+            display: none;
 
+            @media (min-width: 768px) {
+                display: inline-block;
+            }
+
+            small {
+                white-space: nowrap;
+                color: var(--ks-text-secondary);
+                line-height: 1;
+                margin-inline-end: var(--ks-spacing-1);
+            }
+        }
     }
 
     .taskrun-header {
@@ -279,13 +299,19 @@
         padding-left: calc(var(--ks-spacing-4) + var(--depth, 0) * var(--ks-spacing-5));
 
         .task-icon {
+            display: none;
             flex-shrink: 0;
             width: var(--ks-spacing-6);
             height: var(--ks-spacing-6);
             border-radius: var(--ks-radius-base);
+
+            @media (min-width: 768px) {
+                display: inline-block;
+            }
         }
 
         .task-id {
+            flex-grow: 1;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -293,6 +319,11 @@
             span span {
                 color: var(--ks-text-primary);
                 font-size: var(--ks-font-size-sm);
+            }
+
+            .task-id-title {
+                margin-inline-end: var(--ks-spacing-1);
+                font-weight: var(--ks-font-weight-bold);
             }
         }
     }
@@ -312,15 +343,18 @@
     }
 
     .attempt-header {
-        .kel-select {
+        .attempt-select {
+            display: none;
+
+            @media (min-width: 768px) {
+                display: inline-block;
+            }
+        }
+
+        .attempt-select {
+            --ks-select-height: 32px;
             width: 115px;
             height: 32px;
-
-            & :deep(.kel-select__wrapper) {
-                height: 32px;
-                min-height: 32px;
-            }
-
         }
 
         .attempt-number {

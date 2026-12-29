@@ -1,8 +1,10 @@
 <template>
-    <Handle type="source" :position="sourcePosition" />
+    <Handle type="source" :position="sourcePosition" :style="statusRowHandleStyle(sourcePosition, reservesStatusRow)" />
     <LaneHeader
         v-if="data.isFlowableLane"
         class="collapsed-lane"
+        :class="tracedPathClasses"
+        :style="laneStyle"
         layout="card"
         :taskNode="data.taskNode ?? null"
         :color="data.color"
@@ -25,13 +27,14 @@
     >
         <template #lead>
             <span
+                data-test="collapsed-cluster-node-circle-button"
                 v-if="expandable"
                 class="circle-button lane-expand"
                 :style="{backgroundColor: `var(--ks-topology-btn-${data.color})`}"
                 @click.stop="emit(EVENTS.EXPAND, {id})"
             >
                 <KsTooltip :content="$t('expand')">
-                    <UnfoldMoreHorizontal class="button-icon" alt="Expand lane" />
+                    <UnfoldMoreHorizontal class="button-icon" :title="$t('expand')" />
                 </KsTooltip>
             </span>
         </template>
@@ -42,38 +45,42 @@
             <slot name="loopScope" v-bind="loopScopeProps" />
         </template>
     </LaneHeader>
-    <div v-else class="collapsed-cluster-node">
+    <div v-else class="collapsed-cluster-node" :class="tracedPathClasses">
         <span
             class="cluster-badge"
             :style="badgeStyle"
         >{{ Utils.afterLastDot(id ?? "") }}</span>
         <div class="top-button-div">
             <span
+                data-test="collapsed-cluster-node-expand"
                 v-if="expandable"
                 class="circle-button"
                 :style="{backgroundColor: `var(--ks-topology-btn-${data.color})`}"
                 @click="emit(EVENTS.EXPAND, {id})"
             >
                 <KsTooltip :content="$t('expand')">
-                    <UnfoldMoreHorizontal class="button-icon" alt="Expand task" />
+                    <UnfoldMoreHorizontal class="button-icon" :title="$t('expand')" />
                 </KsTooltip>
             </span>
         </div>
     </div>
-    <Handle type="target" :position="targetPosition" />
+    <Handle type="target" :position="targetPosition" :style="statusRowHandleStyle(targetPosition, reservesStatusRow)" />
 </template>
 
 <script setup lang="ts">
-    import {computed} from "vue"
-    import {Handle, Position} from "@vue-flow/core"
+    import {computed, inject} from "vue"
+    import {Handle, Position} from "@xyflow/vue"
     import UnfoldMoreHorizontal from "vue-material-design-icons/UnfoldMoreHorizontal.vue"
     import {
         KsTooltip,
         type PluginIconData,
         type PluginIconMap,
     } from "@kestra-io/design-system"
-    import {EVENTS, CLUSTER_TAG_STATUS} from "../utils/constants"
+    import {EVENTS, CLUSTER_TAG_STATUS, NODE_SIZES} from "../utils/constants"
+    import {EXECUTION_INJECTION_KEY} from "../injectionKeys"
+    import {statusRowHandleStyle} from "../utils/nodeHandles"
     import * as Utils from "../utils/utils"
+    import {useTracedPathClasses} from "../composables/useTracedPathClasses"
     import LaneHeader, {type LaneTaskNode} from "./LaneHeader.vue"
 
     defineOptions({inheritAttrs: false})
@@ -97,6 +104,8 @@
         loadIcon?: (cls: string) => Promise<PluginIconData | undefined>;
     }>()
 
+    const tracedPathClasses = useTracedPathClasses(() => id)
+
     const emit = defineEmits([
         EVENTS.EXPAND,
         EVENTS.EDIT,
@@ -113,6 +122,13 @@
     ])
 
     const expandable = computed(() => data?.expandable || false)
+
+    const execution = inject(EXECUTION_INJECTION_KEY, undefined)
+    const reservesStatusRow = computed(() => Boolean(execution?.value) && Boolean(data.isFlowableLane))
+
+    const laneStyle = computed(() =>
+        reservesStatusRow.value ? {height: `calc(100% - ${NODE_SIZES.TASK_STATUS_ROW_HEIGHT}px)`} : undefined,
+    )
 
     const badgeStyle = computed(() => {
         const status = CLUSTER_TAG_STATUS[data.color] ?? "info"

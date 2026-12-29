@@ -5,6 +5,8 @@
             v-for="item in items"
             :key="item.titleKey"
             class="onboarding-resource-item"
+            data-test="onboarding-resource-list-item"
+            :data-value="item.titleKey"
             v-bind="item.href ? {href: item.href, target: '_blank', rel: 'noreferrer'} : {to: item.to}"
             @click="onItemClick(item, $event)"
         >
@@ -88,11 +90,7 @@
         width: 28px;
         height: 28px;
         flex-shrink: 0;
-
-        &:deep(svg) {
-            width: 22px;
-            height: 22px;
-        }
+        --ks-icon-glyph-size: 1.375rem;
 
         &.is-blueprints {
             color: var(--ks-status-info);

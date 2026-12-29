@@ -68,6 +68,15 @@ describe("KsPagination", () => {
             expect(wrapper.find(".kel-pagination__total").text()).toBe("Gesamt 100")
         })
 
+        test("uses the Turkish pack", () => {
+            setDesignSystemLocale("tr")
+            const wrapper = mount(KsPagination, {
+                props: {total: 100, currentPage: 1, pageSize: 10, layout},
+                global: globalConfig,
+            })
+            expect(wrapper.find(".kel-pagination__total").text()).toBe("Toplam 100")
+        })
+
         test("maps the app's pt_BR and zh_CN codes to their packs", () => {
             setDesignSystemLocale("zh_CN")
             const wrapper = mount(KsPagination, {
@@ -85,5 +94,14 @@ describe("KsPagination", () => {
             })
             expect(wrapper.find(".kel-pagination__total").text()).toBe("Total 100")
         })
+    })
+
+    test("names the total", async () => {
+        const wrapper = mount(KsPagination, {
+            props: {total: 42, currentPage: 1, pageSize: 10, layout: "total, prev, pager, next"},
+            global: globalConfig,
+        })
+        await nextTick()
+        expect(wrapper.find("[data-test='ks-pagination-total']").text()).toContain("42")
     })
 })

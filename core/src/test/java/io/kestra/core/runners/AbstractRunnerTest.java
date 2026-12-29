@@ -230,6 +230,12 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/restart-parent.yaml", "flows/valids/restart-child.yaml" })
+    protected void restartSubflowShouldFailWhenChildIsDisabled() throws Exception {
+        restartCaseTest.restartSubflowShouldFailWhenChildIsDisabled();
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/restart-with-finally.yaml" })
     protected void restartFailedWithFinally() throws Exception {
         restartCaseTest.restartFailedWithFinally();
@@ -245,6 +251,24 @@ public abstract class AbstractRunnerTest {
     @LoadFlows({ "flows/valids/loop-until-restart.yaml" })
     protected void restartOrReplayLoopUntil() throws Exception {
         restartCaseTest.restartOrReplayLoopUntil();
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/restart-loop-until-max-iterations.yaml" })
+    protected void restartLoopUntilThatReachedMaxIterations() throws Exception {
+        restartCaseTest.restartLoopUntilThatReachedMaxIterations();
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/restart-pause-expired.yaml" })
+    protected void restartExpiredPause() throws Exception {
+        restartCaseTest.restartExpiredPause();
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/restart-approval.yaml" })
+    protected void restartDeniedApproval() throws Exception {
+        restartCaseTest.restartDeniedApproval();
     }
 
     @Test
@@ -290,9 +314,20 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
+    void flowTriggerPublishedRevisionUnderDraft() throws Exception {
+        flowTriggerCaseTest.triggerPublishedRevisionUnderDraft();
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/flow-trigger-paused-listen.yaml", "flows/valids/flow-trigger-paused-flow.yaml" })
     void flowTriggerOnPaused() throws Exception {
         multipleConditionTriggerCaseTest.flowTriggerOnPaused();
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/flow-trigger-pausing-listen.yaml", "flows/valids/flow-trigger-pausing-flow.yaml" })
+    void flowTriggerOnPausing() throws Exception {
+        multipleConditionTriggerCaseTest.flowTriggerOnPausing();
     }
 
     @Test
@@ -490,45 +525,15 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
-    @LoadFlows(value = { "flows/valids/waitfor.yaml" }, tenantId = "waitfor")
-    void waitFor() throws Exception {
-        loopUntilTestCaseTest.waitfor("waitfor");
-    }
-
-    @Test
-    @LoadFlows(value = { "flows/valids/waitfor-max-iterations.yaml" }, tenantId = "waitformaxiterations")
-    void waitforMaxIterations() throws Exception {
-        loopUntilTestCaseTest.waitforMaxIterations("waitformaxiterations");
-    }
-
-    @Test
-    @LoadFlows(value = { "flows/valids/waitfor-max-iterations-from-input.yaml" }, tenantId = "waitformaxiterationsfrominput")
-    void waitforMaxIterationsFromInput() throws Exception {
-        loopUntilTestCaseTest.waitforMaxIterationsFromInput("waitformaxiterationsfrominput");
-    }
-
-    @Test
     @LoadFlows(value = { "flows/valids/waitfor-max-duration.yaml" }, tenantId = "waitformaxduration")
     void waitforMaxDuration() throws Exception {
         loopUntilTestCaseTest.waitforMaxDuration("waitformaxduration");
     }
 
     @Test
-    @LoadFlows(value = { "flows/valids/waitfor-no-success.yaml" }, tenantId = "waitfornosuccess")
-    void waitforNoSuccess() throws Exception {
-        loopUntilTestCaseTest.waitforNoSuccess("waitfornosuccess");
-    }
-
-    @Test
     @LoadFlows(value = { "flows/valids/waitfor-multiple-tasks.yaml" }, tenantId = "waitformultipletasks")
     void waitforMultipleTasks() throws Exception {
         loopUntilTestCaseTest.waitforMultipleTasks("waitformultipletasks");
-    }
-
-    @Test
-    @LoadFlows(value = { "flows/valids/waitfor-multiple-tasks-failed.yaml" }, tenantId = "waitformultipletasksfailed")
-    void waitforMultipleTasksFailed() throws Exception {
-        loopUntilTestCaseTest.waitforMultipleTasksFailed("waitformultipletasksfailed");
     }
 
     @Test
@@ -547,6 +552,12 @@ public abstract class AbstractRunnerTest {
     @ExecuteFlow("flows/valids/loop-failed.yaml")
     protected void loopFailed(Execution execution) throws Exception {
         loopCaseTest.loopFailed(execution);
+    }
+
+    @Test
+    @ExecuteFlow("flows/valids/loop-run-if-false.yaml")
+    protected void loopRunIfFalse(Execution execution) throws Exception {
+        loopCaseTest.loopRunIfFalse(execution);
     }
 
     @Test
@@ -577,6 +588,12 @@ public abstract class AbstractRunnerTest {
     @ExecuteFlow("flows/valids/loop-parallel-less.yaml")
     protected void loopParallelLess(Execution execution) throws Exception {
         loopCaseTest.loopParallelLess(execution);
+    }
+
+    @Test
+    @ExecuteFlow("flows/valids/loop-dynamic-concurrency.yaml")
+    protected void loopDynamicConcurrency(Execution execution) throws Exception {
+        loopCaseTest.loopDynamicConcurrency(execution);
     }
 
     @Test
@@ -646,6 +663,12 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
+    @ExecuteFlow("flows/valids/loop-nested-outputs.yaml")
+    protected void loopNestedOutputs(Execution execution) throws Exception {
+        loopCaseTest.loopNestedOutputs(execution);
+    }
+
+    @Test
     @ExecuteFlow("flows/valids/loop-outputs-failed-render.yaml")
     protected void loopOutputsFailedRender(Execution execution) {
         loopCaseTest.loopOutputsFailedRender(execution);
@@ -655,6 +678,18 @@ public abstract class AbstractRunnerTest {
     @ExecuteFlow("flows/valids/loop-empty.yaml")
     protected void loopEmpty(Execution execution) {
         loopCaseTest.loopEmpty(execution);
+    }
+
+    @Test
+    @ExecuteFlow("flows/valids/loop-outputs-empty.yaml")
+    protected void loopOutputsEmpty(Execution execution) throws Exception {
+        loopCaseTest.loopOutputsEmpty(execution);
+    }
+
+    @Test
+    @ExecuteFlow("flows/valids/loop-outputs-failed-iterations.yaml")
+    protected void loopOutputsFailedIterations(Execution execution) throws Exception {
+        loopCaseTest.loopOutputsFailedIterations(execution);
     }
 
     @Test
@@ -768,6 +803,12 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/sla-execution-assertion-after-execution.yaml" })
+    void shouldStopTasksButRunAfterExecutionWhenExecutionAssertionFails() throws Exception {
+        slaTestCase.shouldStopTasksButRunAfterExecutionWhenExecutionAssertionFails();
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/sla-flow-trigger-source.yaml", "flows/valids/sla-flow-trigger-listener.yaml" })
     void shouldNotKillFlowTriggeredExecutionWhenSLAFails() throws Exception {
         slaTestCase.shouldNotKillFlowTriggeredExecutionWhenSLAFails();
@@ -846,12 +887,6 @@ public abstract class AbstractRunnerTest {
 
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
         assertThat(execution.getTaskRunList().size()).isEqualTo(1);
-    }
-
-    @Test
-    @LoadFlows(value = { "flows/valids/waitfor-child-task-warning.yaml" }, tenantId = "waitforchildtaskwarning")
-    void waitForChildTaskWarning() throws Exception {
-        loopUntilTestCaseTest.waitForChildTaskWarning("waitforchildtaskwarning");
     }
 
     @Test

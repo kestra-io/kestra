@@ -7,7 +7,7 @@ import KsTooltip from "./KsTooltip.vue"
 const ElTooltipStub = {
     name: "ElTooltip",
     template: "<div><slot /></div>",
-    props: ["effect", "content", "placement", "trigger", "enterable", "rawContent", "disabled", "autoClose"],
+    props: ["effect", "content", "placement", "trigger", "enterable", "rawContent", "disabled", "autoClose", "popperClass", "popperOptions"],
 }
 
 const globalConfig = {plugins: [KestraDesignSystem]}
@@ -77,5 +77,38 @@ describe("KsTooltip — default effect", () => {
         await nextTick()
 
         expect(wrapper.findComponent(ElTooltipStub).props("effect")).toBe("dark")
+    })
+
+    test("passes ks-tooltip and the caller's popperClass to ElTooltip", () => {
+        const wrapper = mount(KsTooltip, {
+            props: {popperClass: "my-tooltip"},
+            global: globalConfigWithStub,
+        })
+
+        expect(wrapper.findComponent(ElTooltipStub).props("popperClass")).toStrictEqual(["ks-tooltip", "my-tooltip"])
+    })
+})
+
+describe("KsTooltip — viewport gap", () => {
+    const modifiersOf = (wrapper: ReturnType<typeof mount>) =>
+        (wrapper.findComponent(ElTooltipStub).props("popperOptions") as {modifiers: Array<{name: string; options?: unknown}>}).modifiers
+
+    test("keeps the popper 8px inside the viewport", () => {
+        const wrapper = mount(KsTooltip, {global: globalConfigWithStub})
+
+        expect(modifiersOf(wrapper)).toStrictEqual([{name: "preventOverflow", options: {padding: 8}}])
+    })
+
+    test("appends the caller's modifiers after the default so they take precedence", () => {
+        const flip = {name: "flip", options: {padding: 4}}
+        const preventOverflow = {name: "preventOverflow", options: {padding: 0}}
+        const wrapper = mount(KsTooltip, {
+            props: {popperOptions: {strategy: "fixed", modifiers: [flip, preventOverflow]}},
+            global: globalConfigWithStub,
+        })
+
+        const popperOptions = wrapper.findComponent(ElTooltipStub).props("popperOptions") as {strategy: string}
+        expect(popperOptions.strategy).toBe("fixed")
+        expect(modifiersOf(wrapper)).toStrictEqual([{name: "preventOverflow", options: {padding: 8}}, flip, preventOverflow])
     })
 })

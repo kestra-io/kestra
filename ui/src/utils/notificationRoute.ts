@@ -26,15 +26,31 @@ export async function resolveExecutionRoute(notification: Notification): Promise
     return execution ? {name: "executions/update", params: {namespace: execution.namespace, flowId: execution.flowId, id: execution.id}} : null
 }
 
+const operationQuery = (operationId: string) => ({"filters[operationId][EQUALS]": operationId})
+
+/** The Executions page filtered on the executions a bulk operation acted on. */
+export function operationExecutionsRoute(operationId: string): NotificationRoute {
+    return {name: "executions/list", params: {}, query: operationQuery(operationId)}
+}
+
 function resolveAsyncOperationRoute(notification: Notification): NotificationRoute | null {
-    if (!notification.resourceType) {
+    const operationId = notification.referenceId as string
+    switch (notification.resourceType) {
+    case "TRIGGER":
+        return {name: "admin/triggers", params: {tab: "manage"}, query: operationQuery(operationId)}
+    case "EXECUTION":
+        return operationExecutionsRoute(operationId)
+    default:
         return null
     }
+}
 
-    const query = {"filters[operationId][EQUALS]": notification.referenceId as string}
-    return notification.resourceType === "TRIGGER"
-        ? {name: "admin/triggers", params: {tab: "manage"}, query}
-        : {name: "executions/list", params: {}, query}
+export function isRelativeNotificationUrl(url: string | null | undefined): url is string {
+    return !!url && url.startsWith("/") && !url.startsWith("//")
+}
+
+export function isAbsoluteNotificationUrl(url: string | null | undefined): url is string {
+    return !!url && /^https?:\/\/[^/\s]/i.test(url)
 }
 
 export function registerNotificationRoute(type: string, resolver: RouteResolver) {

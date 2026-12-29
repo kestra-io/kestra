@@ -1,6 +1,6 @@
 <template>
-    <KsDropdown class="auth" trigger="click" placement="right-end" :showArrow="false" @command="onCommand">
-        <button type="button" class="trigger">
+    <KsDropdown data-test="auth-dropdown" class="auth" trigger="click" placement="right-end" :showArrow="false" @command="onCommand">
+        <button data-test="auth-trigger" type="button" class="trigger">
             <img class="logo" :src="KS_LOGO" alt="Kestra">
             <span class="name">{{ $t("kestra") }}</span>
             <KsIcon class="chevron" size="sm">
@@ -16,15 +16,15 @@
                 </div>
 
                 <KsDropdownMenu>
-                    <KsDropdownItem command="tour">
-                        <KsIcon size="base">
+                    <KsDropdownItem data-test="auth-product-tour-item" command="tour">
+                        <KsIcon size="sm">
                             <RocketLaunchOutline />
                         </KsIcon>
                         {{ $t("product_tour") }}
                     </KsDropdownItem>
 
-                    <KsDropdownItem command="slack">
-                        <KsIcon size="base">
+                    <KsDropdownItem data-test="auth-join-slack-item" command="slack">
+                        <KsIcon size="sm">
                             <Slack />
                         </KsIcon>
                         {{ $t("join_slack") }}
@@ -33,14 +33,14 @@
                     <VersionMenuItem />
 
                     <KsDropdownItem v-if="canChangePassword" command="changePassword" data-test="change-password-menu-item">
-                        <KsIcon size="base">
+                        <KsIcon size="sm">
                             <LockReset />
                         </KsIcon>
                         {{ $t("change_password.title") }}
                     </KsDropdownItem>
 
-                    <KsDropdownItem danger command="logout">
-                        <KsIcon size="base">
+                    <KsDropdownItem data-test="auth-logout-item" danger command="logout">
+                        <KsIcon size="sm">
                             <Logout />
                         </KsIcon>
                         {{ $t("setup.logout") }}

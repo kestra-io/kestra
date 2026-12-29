@@ -1,9 +1,10 @@
 import {computed, h, ref, watch} from "vue"
-import {KsMarkdown, KsMessageBox} from "@kestra-io/design-system"
+import {escapeHtml, KsMarkdown, KsMessageBox} from "@kestra-io/design-system"
 import {routeQueryToQueryFilters} from "../utils/queryFilters"
 import resource from "../models/resource"
 import action from "../models/action"
 import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
+import {useExecutionsStore} from "./executions"
 import {useCoreStore} from "./core"
 import {useUnsavedChangesStore} from "./unsavedChanges"
 import {defineStore} from "pinia"
@@ -14,24 +15,27 @@ import {InputType} from "../utils/inputs"
 import {globalI18n} from "../translations/i18n"
 import {transformResponse} from "../components/dependencies/utils/transform"
 import {useAuthStore} from "override/stores/auth"
-import {useRoute} from "vue-router"
+import {useRoute, type Router} from "vue-router"
 import type {
     AbstractTrigger,
+    Flow as SdkFlow,
     FlowWithSource,
     PagedResultsFlow,
     SourceSearchResult,
     SourceSearchScope,
     Task as SdkTask,
 } from "@kestra-io/kestra-sdk"
-import {asProblem, isProblemType, ProblemTypes} from "@kestra-io/kestra-sdk"
+import {asProblem, isProblemType, ProblemTypes, type ExecutionControllerLastExecutionResponse} from "@kestra-io/kestra-sdk"
 import * as FlowsAPI from "@kestra-io/kestra-sdk/flows"
 import * as MetricsAPI from "@kestra-io/kestra-sdk/metrics"
 import {defaultNamespace} from "../composables/useNamespaces"
+import {toFlowGraph} from "../utils/flowGraph"
 import {useApiStore} from "./api"
 import {flowTaskStats, isExampleFlow, primaryTriggerType} from "../utils/analytics/activation"
 import type {KestraHttpError} from "../utils/kestraHttp"
 import {validationErrorLines, type ValidationError} from "../utils/validationErrors"
 import {confirmOutdatedSave} from "../utils/confirmOutdatedSave"
+import {latestRequest} from "../utils/latestRequest"
 
 const textYamlHeader = {
     headers: {
@@ -90,6 +94,7 @@ type FlowSearchOptions = Record<string, unknown> & {
     /** `false` returns the page without replacing the store's `flows`/`total`. */
     commit?: boolean;
     onlyTotal?: boolean;
+    includeLatestExecutions?: boolean;
 }
 
 /**
@@ -118,6 +123,12 @@ type SourceSearchOptions = {
  */
 export type FlowRevision = FlowWithSource & {revision: number}
 
+export interface FlowPreviewBanner {
+    message: string
+    actionLabel: string
+    onAction: () => void
+}
+
 /** `subflows` lists the subflow paths whose own graph is expanded inline. */
 type GraphSubflows = {params?: {subflows?: string | string[]}}
 
@@ -134,7 +145,9 @@ export function isSuccessfulFlowSaveOutcome(
 }
 
 export const useFlowStore = defineStore("flow", () => {
-    const flows = ref<Flow[]>()
+    /** A search result row: unlike the open `flow`, it carries no `source`. */
+    const flows = ref<SdkFlow[]>()
+    const flowsLatestExecutions = ref<ExecutionControllerLastExecutionResponse[]>([])
     const flow = ref<Flow>()
     const search = ref<SourceSearchResult[]>()
     const total = ref<number>(0)
@@ -149,7 +162,7 @@ export const useFlowStore = defineStore("flow", () => {
     const taskErrors = ref<ValidationError[]>()
     const metrics = ref<string[]>()
     const tasksWithMetrics = ref<string[]>()
-    const executeFlow = ref<boolean>(false)
+    const executeFlow = ref<boolean | "publish">(false)
     const isCreating = ref<boolean>(false)
     const readonlyToastShown = ref(false)
     const flowYaml = ref<string>("")
@@ -159,11 +172,17 @@ export const useFlowStore = defineStore("flow", () => {
      *  read-only-preview banner can decline the active `previewSource` without depending on the AI
      *  dock's internal state directly. */
     const declinePreview = ref<(() => void) | null>(null)
+    /** Set with `previewSource` by a preview that is not a Copilot draft; unset, the banner falls back to Copilot's. */
+    const previewBanner = ref<FlowPreviewBanner>()
+    /** Registered by `FlowFileEditorTab.vue` (mirrors `filesSaveAll`'s pattern) so the toolbar's
+     *  error status can step through the violations the editor underlines without reaching into Monaco. */
+    const errorNavigation = ref<{count: number; revealNext: () => void} | null>(null)
     const expandedSubflows = ref<string[]>([])
     const creationId = ref<string>()
 
     const coreStore = useCoreStore()
     const unsavedChangesStore = useUnsavedChangesStore()
+    const ksEditorWarnings = ref<string[]>([])
 
     const t = (key: string, values?: Record<string, unknown>) => {
         if (!globalI18n.value) {
@@ -179,13 +198,13 @@ export const useFlowStore = defineStore("flow", () => {
         saveAttempted.value = false
     })
 
-    watch(haveChange, (newValue) => {
+    watch(() => haveChange.value || hasDirtyEditorFiles.value, (newValue) => {
         unsavedChangesStore.unsavedChange = newValue
     })
 
-    // Publishing a draft, or demoting a flow to a draft, is a save even when the source is unchanged.
+    // Publishing a draft is a save even when the source is unchanged; a draft of an unchanged flow keeps nothing.
     function hasPendingSave(draft: boolean) {
-        return isCreating.value || haveChange.value || draft !== (flow.value?.draft ?? false)
+        return isCreating.value || haveChange.value || (!draft && (flow.value?.draft ?? false))
     }
 
     async function saveAll(draft?: boolean): Promise<FlowSaveOutcome> {
@@ -209,7 +228,17 @@ export const useFlowStore = defineStore("flow", () => {
         return outcome
     }
 
-    function confirmFlowOutdatedSave(): Promise<boolean> {
+    async function confirmFlowOutdatedSave(): Promise<boolean> {
+        if (flow.value) {
+            const deleted = await loadFlow({namespace: flow.value.namespace, id: flow.value.id, store: false})
+                .then(() => false, (error: unknown) => {
+                    if (handledIf(error, [404])) return true
+                    throw error
+                })
+            if (deleted) {
+                return true
+            }
+        }
         const key = "outdated revision save confirmation.update"
         return confirmOutdatedSave(t, `${t(`${key}.description`)} ${t(`${key}.details`)}`)
     }
@@ -219,6 +248,7 @@ export const useFlowStore = defineStore("flow", () => {
     }
 
     const route = useRoute()
+    watch(() => route?.path, () => executeFlow.value = false)
 
     const getNamespace = () => {
         return route?.query?.namespace || defaultNamespace()
@@ -247,8 +277,7 @@ export const useFlowStore = defineStore("flow", () => {
         if (target) {
             const data = await loadFlow({namespace: target.namespace, id: target.id, store: false})
             if (!data?.source) return "blocked"
-            await saveFlow({flow: data.source, draft: false})
-            notifySaved(data.id, false)
+            notifySaved(await saveFlow({flow: data.source, draft: false}), false)
             return "saved"
         }
         if (!flowYaml.value && flow.value?.source) {
@@ -319,14 +348,17 @@ export const useFlowStore = defineStore("flow", () => {
 
     const toast = makeToast(t)
 
-    function notifySaved(name: string, draft: boolean) {
+    function notifySaved(saved: Flow, draft: boolean) {
         if (draft) {
             toast.success(
-                t("saved as draft done", {name}),
+                t("saved as draft done", {name: saved.id}),
                 t("saved as draft"),
             )
         } else {
-            toast.saved(name)
+            toast.success(
+                t("flow_publish.done", {name: saved.id, revision: saved.revision}),
+                t("flow_publish.done_title"),
+            )
         }
     }
 
@@ -386,7 +418,7 @@ export const useFlowStore = defineStore("flow", () => {
         if (isCreating.value && !overrideFlow) {
             try {
                 const response = await createFlow({flow: flowSource ?? "", draft})
-                notifySaved(response.id, draft)
+                notifySaved(response, draft)
                 isCreating.value = false
             } catch (error: unknown) {
                 // Branch on the problem type alone. The status is deliberately not checked, so this keeps
@@ -400,7 +432,7 @@ export const useFlowStore = defineStore("flow", () => {
                         showCancelButton: true,
                     }).then(async () => {
                         const response = await saveFlow({flow: flowSource, draft})
-                        notifySaved(response.id, draft)
+                        notifySaved(response, draft)
                         isCreating.value = false
                         return true
                     })
@@ -416,10 +448,31 @@ export const useFlowStore = defineStore("flow", () => {
                 throw error
             }
         } else {
-            await saveFlow({flow: flowSource, draft})
-                .then((response: Flow) => {
-                    notifySaved(response.id, draft)
-                })
+            try {
+                notifySaved(await saveFlow({flow: flowSource, draft}), draft)
+            } catch (error: unknown) {
+                if (!handledIf(error, [404])) throw error
+                const recreate = await KsMessageBox({
+                    title: t("deleted flow save confirmation.title"),
+                    message: () => h("p", null, t("deleted flow save confirmation.description")),
+                    type: "warning",
+                    showCancelButton: true,
+                    confirmButtonText: t("deleted flow save confirmation.recreate"),
+                    cancelButtonText: t("cancel"),
+                    center: false,
+                    showClose: false,
+                }).then(() => true, () => false)
+                if (!recreate) return "blocked"
+                try {
+                    notifySaved(await createFlow({flow: flowSource, draft, restore: true}), draft)
+                } catch (createError: unknown) {
+                    const problem = asProblem(createError)
+                    if (problem) {
+                        coreStore.message = {variant: "error", problem, status: problem.status}
+                    }
+                    throw createError
+                }
+            }
         }
 
         if (isCreatingBackup || overrideFlow) {
@@ -467,22 +520,35 @@ export const useFlowStore = defineStore("flow", () => {
 
     /** Sequence number for committing searches: a response that is no longer the newest may
      * resolve after it and must not overwrite the list (same rule as `stores/logs.ts`). */
-    let latestFlowSearch = 0
+    const startFlowSearch = latestRequest()
 
     /** With `onlyTotal`, resolves to the number of matches instead of the page of results. */
     function findFlows(options: FlowSearchOptions & { onlyTotal: true }): Promise<number>
     function findFlows(options: FlowSearchOptions): Promise<PagedResultsFlow>
     function findFlows(options: FlowSearchOptions): Promise<PagedResultsFlow | number> {
-        const search = options.commit === false ? undefined : ++latestFlowSearch
+        const isLatestSearch = options.commit === false || options.onlyTotal ? undefined : startFlowSearch()
         return FlowsAPI.searchFlows(toFlowSearchParams(options)).then(response => {
             if (options.onlyTotal) {
                 return response.total
             }
 
             else {
-                if (options.commit !== false && search === latestFlowSearch) {
-                    flows.value = response.results as unknown as Flow[]
+                if (isLatestSearch?.()) {
+                    flows.value = response.results
                     total.value = response.total ?? 0
+                    if (options.includeLatestExecutions && response.results.length) {
+                        const flowFilters = response.results.map(({id, namespace}) => ({id, namespace}))
+                        useExecutionsStore().loadLatestExecutions({flowFilters}).then(
+                            executions => {
+                                if (isLatestSearch()) flowsLatestExecutions.value = executions
+                            },
+                            () => {
+                                if (isLatestSearch()) flowsLatestExecutions.value = []
+                            },
+                        )
+                    } else {
+                        flowsLatestExecutions.value = []
+                    }
                 }
 
                 return response
@@ -571,6 +637,7 @@ export const useFlowStore = defineStore("flow", () => {
         flowYaml.value = data.source
         flowYamlOrigin.value = data.source
         previewSource.value = undefined
+        previewBanner.value = undefined
         readonlyToastShown.value = false
 
         return data
@@ -590,7 +657,7 @@ export const useFlowStore = defineStore("flow", () => {
                 throw e
             })
     }
-    function saveFlow(options: { flow: string, draft?: boolean }) {
+    function saveFlow(options: { flow: string, draft?: boolean, message?: string }) {
         let namespace: string
         let id: string
         try {
@@ -606,6 +673,7 @@ export const useFlowStore = defineStore("flow", () => {
             id,
             body: options.flow,
             draft: options.draft ?? false,
+            message: options.message,
         }).then(data => {
             flow.value = data as Flow
 
@@ -697,7 +765,7 @@ export const useFlowStore = defineStore("flow", () => {
         return request
     }
 
-function deleteFlowAndDependencies() {
+function deleteFlowAndDependencies(router: Router) {
     const metadataForDelete = flowYamlMetadata.value
 
     return FlowsAPI.flowDependencies({namespace: metadataForDelete.namespace ?? "", id: metadataForDelete.id ?? "", destinationOnly: true})
@@ -712,25 +780,26 @@ function deleteFlowAndDependencies() {
                                 n.id === metadataForDelete.id
                             ),
                     )
-                    .map(
-                        (n) =>
-                            "<li>" +
-                            n.namespace +
-                            ".<code>" +
-                            n.id +
-                            "</code></li>",
-                    )
+                    .map((n) => {
+                        const {href} = router.resolve({
+                            name: "flows/update/overview",
+                            params: {
+                                tenant: router.currentRoute.value.params.tenant,
+                                namespace: n.namespace,
+                                id: n.id,
+                            },
+                        })
+                        return `<li><a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.namespace)}.<code>${escapeHtml(n.id)}</code></a></li>`
+                    })
                     .join("\n")
 
                 if (deps.length) {
                     warning =
-                        "<div style=\"margin-top: var(--ks-spacing-3); padding: var(--ks-spacing-2) var(--ks-spacing-4); border-radius: var(--ks-radius-base); background: var(--ks-bg-warning); border: 1px solid var(--ks-border-warning); color: var(--ks-text-warning);\" role=\"alert\">\n" +
-                        "<p style=\"margin: 0;\">\n" +
+                        "\n\n<div style=\"margin-top: var(--ks-spacing-3); padding: var(--ks-spacing-2) var(--ks-spacing-4); border-radius: var(--ks-radius-base); background: var(--ks-bg-warning); border: 1px solid var(--ks-border-warning); color: var(--ks-text-warning);\" role=\"alert\">\n\n" +
                         t("dependencies delete flow") +
-                        "<ul>\n" +
+                        "\n\n<ul>\n" +
                         deps +
-                        "</ul>\n" +
-                        "</p>\n" +
+                        "\n</ul>\n\n" +
                         "</div>"
                 }
             }
@@ -763,7 +832,7 @@ function deleteFlowAndDependencies() {
             subflows: options.params?.subflows,
         }).then(data => {
             invalidGraph.value = false
-            flowGraph.value = data as unknown as FlowGraph
+            flowGraph.value = toFlowGraph(data)
             return flowGraph.value
         }).catch(() => {
             invalidGraph.value = true
@@ -784,7 +853,7 @@ function deleteFlowAndDependencies() {
         )
             .then(data => {
                 invalidGraph.value = false
-                flowGraph.value = data as unknown as FlowGraph
+                flowGraph.value = toFlowGraph(data)
 
                 const flowVar = YAML_UTILS.parse<Flow>(options.flow)
                 if (flowVar) {
@@ -828,7 +897,7 @@ function deleteFlowAndDependencies() {
         if (!flowParsed?.id || !flowParsed.namespace) {
             flowSource = YAML_UTILS.updateMetadata(flowSource, {id: "default", namespace: "default"})
         }
-        return FlowsAPI.generateFlowGraphFromSource({subflows, body: flowSource})
+        return FlowsAPI.generateFlowGraphFromSource({subflows, body: flowSource}).then(toFlowGraph)
     }
 
     function loadRevisions(options: { namespace: string, id: string, store?: boolean, allowDeleted?: boolean }): Promise<FlowRevision[]> {
@@ -840,6 +909,44 @@ function deleteFlowAndDependencies() {
             revisionsCount.value = Array.isArray(data) ? data.length : 0
             return flowRevisions
         })
+    }
+
+    const hasPublishedRevision = ref<boolean>()
+    const publishedRevision = ref<number>()
+    const publishedRevisionFlowKey = ref<string>()
+    const isPublishedRevisionKnown = computed(() =>
+        hasPublishedRevision.value !== undefined && publishedRevisionFlowKey.value === `${flow.value?.namespace}/${flow.value?.id}`,
+    )
+    const isDraftOnly = computed(() => Boolean(flow.value?.draft) && isPublishedRevisionKnown.value && hasPublishedRevision.value === false)
+    const startPublishedRevisionCheck = latestRequest()
+
+    async function loadHasPublishedRevision(target: Flow) {
+        const isLatest = startPublishedRevisionCheck()
+        const key = `${target.namespace}/${target.id}`
+        const setHasPublishedRevision = (value: boolean | undefined, revision?: number) => {
+            hasPublishedRevision.value = value
+            publishedRevision.value = revision
+            publishedRevisionFlowKey.value = key
+        }
+        if (!target.draft) {
+            setHasPublishedRevision(true, target.revision)
+            return
+        }
+        // a new draft of the same flow keeps the published revision under it, so there is nothing to refetch
+        if (publishedRevisionFlowKey.value === key && hasPublishedRevision.value !== undefined) return
+        if (target.revision === 1) {
+            setHasPublishedRevision(false)
+            return
+        }
+        setHasPublishedRevision(undefined)
+        const flowRevisions = await loadRevisions({namespace: target.namespace, id: target.id, store: false})
+        if (isLatest()) {
+            const published = flowRevisions
+                .filter(revision => !revision.draft)
+                .map(revision => revision.revision)
+                .filter((revision): revision is number => revision !== undefined)
+            setHasPublishedRevision(published.length > 0, published.length > 0 ? Math.max(...published) : undefined)
+        }
     }
 
     function loadFlowStats(options: { namespace: string, id: string }) {
@@ -854,10 +961,10 @@ function deleteFlowAndDependencies() {
         dependenciesCount.value = undefined
     }
 
-    let latestValidation = 0
+    const startValidation = latestRequest()
 
     function validateFlow(options: { flow: string }) {
-        const validation = ++latestValidation
+        const isLatestValidation = startValidation()
         let creationDenied: string | undefined
         if(isCreating.value) {
             const {namespace} = YAML_UTILS.getMetadata<ParsedFlow>(options.flow)
@@ -878,7 +985,7 @@ function deleteFlowAndDependencies() {
                 }
 
                 // A response overtaken by a newer validation describes a source the editor no longer holds.
-                if (validation === latestValidation) {
+                if (isLatestValidation()) {
                     flowValidation.value = validResults
                 }
                 return validResults
@@ -979,6 +1086,23 @@ function deleteFlowAndDependencies() {
     }
 
     const authStore = useAuthStore()
+    const userIdentity = computed(() => {
+        const user = authStore.user
+        return user && "id" in user ? user.id : user
+    })
+
+    watch([() => route?.params?.tenant, userIdentity], () => {
+        startFlowSearch()
+        flows.value = undefined
+        flowsLatestExecutions.value = []
+        total.value = 0
+    }, {flush: "sync"})
+
+    watch(() => authStore.user, () => {
+        if (isCreating.value && flowYaml.value) {
+            validateFlow({flow: flowYaml.value})
+        }
+    })
 
     const isAllowedEdit = computed((): boolean => {
         if (!flow.value || !authStore.user) {
@@ -1002,6 +1126,10 @@ function deleteFlowAndDependencies() {
 
         return labelsArray.some(label => label.key === "system.readOnly" && label.value === "true")
     })
+
+    const isAllowedExecute = computed((): boolean =>
+        Boolean(authStore.user?.isAllowed(resource.FLOW, action.EXECUTE, flow.value?.namespace)),
+    )
 
     const isReadOnly = computed(() => {
         return flow.value?.deleted || !isAllowedEdit.value || readOnlySystemLabel.value
@@ -1058,8 +1186,10 @@ function deleteFlowAndDependencies() {
     })
 
     return {
+        flowsLatestExecutions,
         creationId,
         isAllowedEdit,
+        isAllowedExecute,
         readOnlySystemLabel,
         isReadOnly,
         baseOutdatedTranslationKey,
@@ -1078,6 +1208,10 @@ function deleteFlowAndDependencies() {
         invalidGraph,
         revisions,
         revisionsCount,
+        hasPublishedRevision,
+        isPublishedRevisionKnown,
+        publishedRevision,
+        isDraftOnly,
         dependenciesCount,
         filesSaveAll,
         hasDirtyEditorFiles,
@@ -1092,6 +1226,8 @@ function deleteFlowAndDependencies() {
         saveAttempted,
         previewSource,
         declinePreview,
+        previewBanner,
+        errorNavigation,
         haveChange,
         expandedSubflows,
         addTrigger,
@@ -1119,6 +1255,7 @@ function deleteFlowAndDependencies() {
         fetchGraph,
         getGraphFromSourceResponse,
         loadRevisions,
+        loadHasPublishedRevision,
         loadFlowStats,
         clearFlowStats,
         validateFlow,
@@ -1130,5 +1267,6 @@ function deleteFlowAndDependencies() {
         loadTasksWithMetrics,
         getNamespace,
         deleteRevision,
+        ksEditorWarnings,
     }
 })

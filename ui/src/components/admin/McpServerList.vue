@@ -1,13 +1,14 @@
 <template>
     <TopNavBar
         :title="$t('mcp.servers')"
-        :longDescription="$t('mcp.page_description')"
+        :description="$t('mcp.page_description')"
     >
         <template
             v-if="showCreate"
             #actions
         >
             <Action
+                data-test="mcp-servers-create"
                 :label="$t('mcp.create')"
                 :to="{name: 'admin/mcp-servers/create', params: {tab: 'edit', tenant: route.params.tenant}}"
             />
@@ -21,7 +22,7 @@
         >
             <KsIcon
                 class="is-loading"
-                :size="32"
+                size="sm"
             >
                 <Loading />
             </KsIcon>
@@ -45,6 +46,8 @@
                 </header>
 
                 <McpServerCard
+                    data-test="mcp-server-card"
+                    :data-value="server.id"
                     v-for="server in displayServers"
                     :id="server.id"
                     :key="serverKey(server)"

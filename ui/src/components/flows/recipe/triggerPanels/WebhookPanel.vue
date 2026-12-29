@@ -1,6 +1,6 @@
 <template>
     <KsForm class="webhook-panel" labelPosition="top" @submit.prevent>
-        <KsFormItem :label="$t('recipe.webhook.key_label')">
+        <KsFormItem data-test="webhook-panel-recipe-webhook-key-label-field" :label="$t('recipe.webhook.key_label')">
             <KsInput
                 v-model="webhookKey"
                 class="key-input"
@@ -9,7 +9,7 @@
             />
         </KsFormItem>
 
-        <KsFormItem :label="$t('recipe.webhook.endpoint_url')">
+        <KsFormItem data-test="webhook-panel-recipe-webhook-endpoint-url-field" :label="$t('recipe.webhook.endpoint_url')">
             <div class="endpoint-row">
                 <KsInput
                     :modelValue="endpointUrl"
@@ -17,7 +17,7 @@
                     class="endpoint-input"
                     data-test="recipe-webhook-url"
                 />
-                <KsIconButton :tooltip="$t('copy')" placement="top" @click="copyUrl">
+                <KsIconButton data-test="webhook-panel-copy-url" :tooltip="$t('copy')" placement="top" @click="copyUrl">
                     <ContentCopy />
                 </KsIconButton>
             </div>
@@ -28,8 +28,10 @@
 
 <script setup lang="ts">
     import {computed} from "vue"
+    import {useI18n} from "vue-i18n"
     import ContentCopy from "vue-material-design-icons/ContentCopy.vue"
     import * as Utils from "../../../../utils/utils"
+    import {useToast} from "../../../../utils/toast"
     import {webhookUrl} from "../../../../utils/webhook"
     import {DEFAULT_WEBHOOK_KEY} from "../../../../utils/recipeToYaml"
 
@@ -40,14 +42,18 @@
 
     const webhookKey = defineModel<string>("webhookKey", {required: true})
 
+    const {t} = useI18n()
+    const toast = useToast()
+
     const endpointUrl = computed(() => webhookUrl({
         namespace: props.systemNamespace,
         id: props.flowId,
         key: webhookKey.value || DEFAULT_WEBHOOK_KEY,
     }))
 
-    const copyUrl = () => {
-        Utils.copy(endpointUrl.value)
+    const copyUrl = async () => {
+        await Utils.copy(endpointUrl.value)
+        toast.success(t("copied"))
     }
 </script>
 

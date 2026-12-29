@@ -29,6 +29,10 @@ export type AbstractFlow = {
      * Whether this flow revision is a draft. Draft revisions are skipped when an execution starts without an explicit revision (webhooks, schedules, subflows, manual triggers). Executions can still target a draft by passing the revision explicitly.
      */
     draft: boolean;
+    /**
+     * Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards.
+     */
+    message?: string;
     labels?: Array<Label>;
     variables?: {
         [key: string]: unknown;
@@ -36,7 +40,7 @@ export type AbstractFlow = {
     /**
      * Routing requirements (tags + fallback) for this flow.
      */
-    workerSelector?: WorkerSelector;
+    workerSelector?: FlowWorkerSelector;
     deleted: boolean;
 };
 
@@ -81,7 +85,7 @@ export type AbstractTrigger = {
     /**
      * Routing requirements (tags + fallback) for this trigger.
      */
-    workerSelector?: WorkerSelector;
+    workerSelector?: FlowWorkerSelector;
     /**
      * Identifiers of `enforcement: REFERENCE` governance policies to attach to this trigger and everything nested under it (Enterprise Edition; ignored in the open-source edition).
      */
@@ -103,7 +107,7 @@ export type AbstractTrigger = {
      * Specifies whether a trigger is allowed to start a new execution even if a previous run is still in progress.
      */
     allowConcurrent?: boolean;
-    assets?: AssetsDeclaration;
+    assets?: TriggerAssetsDeclaration;
 };
 
 export type AbstractTriggerForExecution = {
@@ -169,6 +173,53 @@ export type AiControllerAiProviderResponse = {
 
 export type AiControllerFlowGenerationPrompt = FlowGenerationPrompt & {
     providerId?: string;
+};
+
+/**
+ * Where a provider stands against its ceiling --- one type for both what the API answers and what the orchestrator enforces, so the figure shown and the figure enforced cannot drift apart.
+ */
+export type AiUsageStatus = {
+    /**
+     * the provider these figures are for, resolved from the default when the caller named none
+     */
+    providerId?: string | null;
+    /**
+     * whether this provider has limits switched on; when false every other field is empty
+     */
+    enabled?: boolean;
+    /**
+     * the lower bound the totals were summed from
+     */
+    windowStart?: string | null;
+    /**
+     * when the current period ends and spend starts again, absent while nothing is exhausted
+     */
+    availableAt?: string | null;
+    global?: AiUsageStatusAxis | null;
+    user?: AiUsageStatusAxis | null;
+    /**
+     * the remaining percentage below which a client should warn
+     */
+    warningThresholdPercent?: number;
+    exceeded?: boolean;
+    /**
+     * True once either axis is inside its warning threshold, so a client has one flag rather than two sums to compare.
+     */
+    warning?: boolean;
+    remainingPercent?: number;
+};
+
+/**
+ * One ceiling and what has been spent against it.
+ */
+export type AiUsageStatusAxis = {
+    weight?: number;
+    /**
+     * the ceiling, or zero when this axis has none configured --- reported for information and never exceeded
+     */
+    maxWeight?: number;
+    remainingPercent?: number;
+    exceeded?: boolean;
 };
 
 /**
@@ -365,7 +416,6 @@ export type ApiTaskRun = {
     parentTaskRunId?: string;
     value?: string;
     attempts?: Array<TaskRunAttempt>;
-    assetEmits?: Array<AssetsInOut>;
     state: State;
     iteration?: number;
     dynamic?: boolean;
@@ -427,6 +477,7 @@ export type ApiTriggerState = {
     lastTriggeredDate?: string;
     executionId?: string;
     kind?: TriggerType;
+    blockedBy?: Blocker;
 };
 
 export type ApprovalCommentRequired = 'NEVER' | 'ALWAYS' | 'ON_DENY' | 'ON_APPROVE';
@@ -447,8 +498,17 @@ export type ArtefactDraft = {
 export type ArtefactKind = 'FLOW' | 'DASHBOARD' | 'APP' | 'TEST_SUITE';
 
 export type Asset = {
+    /**
+     * The status of this asset.
+     */
     status?: string;
+    /**
+     * When this asset expires, as a UTC timestamp with millisecond precision (yyyy-MM-dd'T'HH:mm:ss.SSS'Z'); empty for no expiry.
+     */
     ttl?: string;
+    /**
+     * The owner of this asset.
+     */
     owner?: string;
     /**
      * At most one parent. Parent depth is limited by the service layer, not by this model.
@@ -463,8 +523,17 @@ export type Asset = {
     namespace?: string;
     id: string;
     type: string;
+    /**
+     * The name shown for this asset in the UI.
+     */
     displayName?: string;
+    /**
+     * A description of this asset.
+     */
     description?: string;
+    /**
+     * Free-form metadata attached to this asset.
+     */
     metadata?: {
         [key: string]: {
             [key: string]: unknown;
@@ -524,12 +593,7 @@ export type AssetsDeclaration = {
     assetFailureBehavior?: PropertyAssetFailureBehavior;
 };
 
-export type AssetsInOut = {
-    inputs?: Array<AssetIdentifier>;
-    outputs?: Array<Asset>;
-};
-
-export type AsyncOperationTypeResourceType = 'EXECUTION' | 'TRIGGER';
+export type AsyncOperationTypeResourceType = 'EXECUTION' | 'TRIGGER' | 'PLUGIN';
 
 /**
  * A backfill configuration.
@@ -575,6 +639,23 @@ export type BasicAuthCredentials = {
     password?: string;
     currentPassword?: string;
 };
+
+/**
+ * What blocks the trigger's flow from running.
+ */
+export type Blocker = {
+    reason?: BlockerReason;
+    /**
+     * The ids of what blocks the flow, such as the rejecting policies when the reason is POLICY.
+     */
+    ids?: Array<string>;
+    /**
+     * The message reported to the user.
+     */
+    message?: string;
+};
+
+export type BlockerReason = 'UNKNOWN' | 'POLICY' | 'POLICY_CHECK_FAILED';
 
 export type BlueprintControllerApiBlueprintItem = {
     id?: string;
@@ -627,9 +708,26 @@ export type ChartFiltersOverrides = {
     filters?: Array<QueryFilter>;
 };
 
+export type ChartMetadata = {
+    executionId: string;
+    date: string;
+    state: string;
+    rowsRead?: number;
+    truncated?: boolean;
+};
+
 export type ChartChartOption = {
+    /**
+     * Identifier of the chart, unique within the dashboard.
+     */
     id: string;
+    /**
+     * Type of the chart, such as `io.kestra.plugin.core.dashboard.chart.TimeSeries`.
+     */
     type: string;
+    /**
+     * Title, width and display settings of the chart.
+     */
     chartOptions?: {
         [key: string]: unknown;
     };
@@ -663,6 +761,20 @@ export type ConcurrencyLimit = {
     namespace: string;
     flowId: string;
     running?: number;
+};
+
+export type ConcurrencyLimitControllerConcurrencyLimitSearchResult = {
+    tenantId?: string;
+    namespace?: string;
+    flowId?: string;
+    running?: number;
+    queued?: number;
+};
+
+export type ConcurrencyLimitControllerConcurrencyLimitUpdateRequest = {
+    namespace?: string | null;
+    flowId?: string | null;
+    running: number;
 };
 
 /**
@@ -733,6 +845,16 @@ export type DashboardControllerChartData = {
      * the requested dashboard filters the chart's data source cannot narrow on, so its rows are not filtered by them
      */
     ignoredFilters?: Array<QueryFilterField>;
+    metadata?: ChartMetadata | null;
+};
+
+export type DashboardControllerChartStateCounts = {
+    /**
+     * the number of executions per state name, without an entry for a state that has none
+     */
+    counts: {
+        [key: string]: number;
+    };
 };
 
 export type DashboardControllerDashboardResponse = {
@@ -837,6 +959,84 @@ export type Execution = {
     loopRun?: LoopRun | null;
 };
 
+export type ExecutionControllerApiFlowTriggerPreview = {
+    /**
+     * False when the execution was killed, or stopped where no Flow trigger listens, such as on a breakpoint. `flows` is then empty
+     */
+    evaluated?: boolean;
+    /**
+     * The number of flows whose Flow trigger listens to the flow of the execution
+     */
+    listeners?: number;
+    /**
+     * The flows a normal execution with the same result would have started
+     */
+    flows: Array<ExecutionControllerApiFlowTriggerPreviewApiFlow>;
+};
+
+export type ExecutionControllerApiFlowTriggerPreviewApiFlow = {
+    namespace: string;
+    flowId: string;
+    /**
+     * The id of the Flow trigger
+     */
+    triggerId: string;
+    /**
+     * WOULD_FAIL when the inputs of the execution cannot be resolved, MAY_START when the preview cannot tell
+     */
+    outcome: FlowTriggerPreviewServiceOutcome;
+    /**
+     * Why a MAY_START trigger only may start: other flows it waits for, a condition the preview does not evaluate, or its time window
+     */
+    uncertainty?: FlowTriggerPreviewServiceUncertainty;
+    /**
+     * The other flows a MAY_START trigger waits for
+     */
+    waitsFor: Array<ExecutionControllerApiFlowTriggerPreviewApiWaitsFor>;
+    /**
+     * The inputs the execution would have received
+     */
+    inputs: Array<ExecutionControllerApiFlowTriggerPreviewApiInput>;
+};
+
+export type ExecutionControllerApiFlowTriggerPreviewApiInput = {
+    id: string;
+    /**
+     * Null for an input the trigger sets and the flow does not declare
+     */
+    type?: Type;
+    /**
+     * The resolved value. Null for a SECRET input, when `error` is set, and for an expression the preview does not evaluate, such as one calling `secret()`, `kv()`, `read()` or `http()`
+     */
+    value?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Where the value comes from: the trigger, the default of the flow, or nowhere
+     */
+    source: FlowTriggerPreviewServiceInputSource;
+    /**
+     * The expression the value is rendered from
+     */
+    expression?: string;
+    /**
+     * Why the value cannot be resolved
+     */
+    error?: string;
+};
+
+export type ExecutionControllerApiFlowTriggerPreviewApiWaitsFor = {
+    namespace?: string;
+    flowId?: string;
+};
+
+export type ExecutionControllerApiResumeAllowed = {
+    /**
+     * Whether the current user may resume the paused execution
+     */
+    allowed?: boolean;
+};
+
 export type ExecutionControllerApiReviewAllowed = {
     /**
      * Whether the current user may review or cancel the Approval task run
@@ -871,6 +1071,7 @@ export type ExecutionControllerApiValidateExecutionInputsResponseApiInputError =
     message: string;
     renderError?: boolean;
     path?: string;
+    detail?: string;
 };
 
 export type ExecutionControllerEvalResult = {
@@ -903,6 +1104,16 @@ export type ExecutionControllerLastExecutionResponse = {
     namespace: string;
     startDate: string;
     status: StateType;
+};
+
+export type ExecutionControllerReplayWithOverridesRequest = {
+    outputs?: {
+        [key: string]: {
+            [key: string]: {
+                [key: string]: unknown;
+            };
+        };
+    } | null;
 };
 
 export type ExecutionControllerReviewDecision = 'APPROVE' | 'DENY';
@@ -1062,11 +1273,15 @@ export type Flow = AbstractFlow & {
      * Whether this flow revision is a draft. Draft revisions are skipped when an execution starts without an explicit revision (webhooks, schedules, subflows, manual triggers). Executions can still target a draft by passing the revision explicitly.
      */
     draft: boolean;
+    /**
+     * Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards.
+     */
+    message?: string;
     labels?: Array<Label>;
     /**
      * Routing requirements (tags + fallback) for this flow.
      */
-    workerSelector?: WorkerSelector;
+    workerSelector?: FlowWorkerSelector;
     deleted: boolean;
     finally?: Array<Task>;
     /**
@@ -1163,6 +1378,10 @@ export type FlowForExecution = AbstractFlow & {
      */
     draft: boolean;
     /**
+     * Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards.
+     */
+    message?: string;
+    /**
      * Labels as a list of Label (key/value pairs) or as a map of string to string.
      */
     labels?: MapObjectObject;
@@ -1172,7 +1391,7 @@ export type FlowForExecution = AbstractFlow & {
     /**
      * Routing requirements (tags + fallback) for this flow.
      */
-    workerSelector?: WorkerSelector;
+    workerSelector?: FlowWorkerSelector;
     deleted: boolean;
     /**
      * Output values available and exposes to other flows.
@@ -1227,6 +1446,7 @@ export type FlowInterface = FlowId & SoftDeletableFlowInterface & TenantInterfac
     disabled?: boolean;
     deleted?: boolean;
     draft?: boolean;
+    message?: string;
     labels?: Array<Label>;
     inputs?: Array<InputObject>;
     outputs?: Array<Output>;
@@ -1235,7 +1455,7 @@ export type FlowInterface = FlowId & SoftDeletableFlowInterface & TenantInterfac
             [key: string]: unknown;
         };
     };
-    workerSelector?: WorkerSelector;
+    workerSelector?: FlowWorkerSelector;
     concurrency?: Concurrency;
     quotas?: Array<Quota>;
     sla?: Array<Sla>;
@@ -1266,6 +1486,21 @@ export type FlowTopologyGraphEdge = {
     target?: string;
     relation?: FlowRelation;
 };
+
+/**
+ * Where the value comes from: the trigger, the default of the flow, or nowhere
+ */
+export type FlowTriggerPreviewServiceInputSource = 'TRIGGER' | 'DEFAULT' | 'NONE';
+
+/**
+ * WOULD_FAIL when the inputs of the execution cannot be resolved, MAY_START when the preview cannot tell
+ */
+export type FlowTriggerPreviewServiceOutcome = 'WOULD_START' | 'MAY_START' | 'WOULD_FAIL';
+
+/**
+ * Why a MAY_START trigger only may start: other flows it waits for, a condition the preview does not evaluate, or its time window
+ */
+export type FlowTriggerPreviewServiceUncertainty = 'OTHER_FLOWS' | 'CONDITION' | 'TIME_WINDOW';
 
 export type FlowUsage = {
     count?: number;
@@ -1341,11 +1576,15 @@ export type FlowWithSource = Flow & AbstractFlow & {
      * Whether this flow revision is a draft. Draft revisions are skipped when an execution starts without an explicit revision (webhooks, schedules, subflows, manual triggers). Executions can still target a draft by passing the revision explicitly.
      */
     draft: boolean;
+    /**
+     * Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards.
+     */
+    message?: string;
     labels?: Array<Label>;
     /**
      * Routing requirements (tags + fallback) for this flow.
      */
-    workerSelector?: WorkerSelector;
+    workerSelector?: FlowWorkerSelector;
     deleted: boolean;
     /**
      * Output values available and exposes to other flows.
@@ -1371,6 +1610,21 @@ export type FlowWithSource = Flow & AbstractFlow & {
      */
     quotas?: Array<Quota>;
     source?: string;
+};
+
+export type FlowWorkerSelector = {
+    /**
+     * Required tags used to route to a matching Worker Queue. Each tag is an RFC 1123 label: lowercase alphanumerics and hyphens, must start and end with alphanumeric, max 63 chars per tag, max 20 tags. The list, or any of its tags, can be a Pebble expression, rendered when the job is routed; a tag rendering to an empty value is ignored, and when no tag is left the selector is treated as unset.
+     */
+    tags?: PropertyListString;
+    /**
+     * How selector tags are matched against a Worker Queue's tag set. ALL: queue tags must be a superset of the selector tags. ANY: queue tags must intersect the selector tags. Defaults to ALL when null.
+     */
+    match?: WorkerSelectorMatch;
+    /**
+     * Strategy when no worker is available. Defaults to FAIL when null.
+     */
+    fallback?: WorkerQueueFallback;
 };
 
 export type FollowLogEvent = {
@@ -1431,6 +1685,14 @@ export type InputObject = {
      * The default value to use if no value is specified.
      */
     defaults?: PropertyObject;
+    /**
+     * Whether the input is searchable.
+     *
+     * A searchable input will be stored in a separate table with its own index, and available for search via the **Inputs & Outputs** filter.
+     * By default, an input is not searchable.
+     *
+     */
+    searchable?: boolean;
     /**
      * The suggested value for the input.
      *
@@ -1659,6 +1921,7 @@ export type MiscControllerConfiguration = {
     pluginsHash?: number;
     isPluginAutoInstallEnabled?: boolean;
     isPluginEndpointsEnabled?: boolean;
+    isMcpServerEnabled?: boolean;
 };
 
 export type MiscControllerEnvironment = {
@@ -1702,6 +1965,7 @@ export type Notification = {
     resourceType?: AsyncOperationTypeResourceType | null;
     title: string;
     referenceId?: string | null;
+    url?: string | null;
     succeededItems?: number | null;
     failedItems?: number | null;
     totalItems?: number | null;
@@ -1733,15 +1997,10 @@ export type Output = {
     value: {
         [key: string]: unknown;
     } | string;
-    type: Type;
+    type: OutputType;
     displayName?: string;
     required?: boolean;
     searchable?: boolean;
-};
-
-export type OutputControllerSearchableOutputInformation = {
-    outputId?: string;
-    value?: string;
 };
 
 export type OutputControllerTaskOutputInformation = {
@@ -1755,11 +2014,13 @@ export type OutputControllerTaskOutputInformation = {
 export type OutputForExecution = {
     id: string;
     description?: string;
-    type: Type;
+    type: OutputType;
     displayName?: string;
     required?: boolean;
     searchable?: boolean;
 };
+
+export type OutputType = 'STRING' | 'INT' | 'FLOAT' | 'BOOL' | 'DATETIME' | 'DATE' | 'TIME' | 'DURATION' | 'FILE' | 'JSON' | 'ION' | 'URI' | 'SECRET' | 'ARRAY' | 'YAML' | 'ASSET' | 'UNKNOWN';
 
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
@@ -1804,8 +2065,8 @@ export type PagedResultsBlueprintControllerApiBlueprintItem = {
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
  */
-export type PagedResultsConcurrencyLimit = {
-    results: Array<ConcurrencyLimit>;
+export type PagedResultsConcurrencyLimitControllerConcurrencyLimitSearchResult = {
+    results: Array<ConcurrencyLimitControllerConcurrencyLimitSearchResult>;
     total: number;
 };
 
@@ -1852,14 +2113,6 @@ export type PagedResultsNamespace = {
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
  */
-export type PagedResultsOutputControllerSearchableOutputInformation = {
-    results: Array<OutputControllerSearchableOutputInformation>;
-    total: number;
-};
-
-/**
- * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
- */
 export type PagedResultsPluginControllerApiTicketingSystem = {
     results: Array<PluginControllerApiTicketingSystem>;
     total: number;
@@ -1878,6 +2131,14 @@ export type PagedResultsPluginControllerApiTriggerPlugin = {
  */
 export type PagedResultsPlugin = {
     results: Array<Plugin>;
+    total: number;
+};
+
+/**
+ * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
+ */
+export type PagedResultsSearchableDataControllerSearchableDataInformation = {
+    results: Array<SearchableDataControllerSearchableDataInformation>;
     total: number;
 };
 
@@ -2186,6 +2447,13 @@ export type PropertyListAsset = ({
     value?: Array<Asset>;
 };
 
+export type PropertyListString = ({
+    [key: string]: unknown;
+} | string) & {
+    expression?: string;
+    value?: Array<string>;
+};
+
 export type PropertyObject = ({
     [key: string]: unknown;
 } | string) & {
@@ -2210,7 +2478,7 @@ export type QueryFilter = {
     children?: Array<QueryFilter>;
 };
 
-export type QueryFilterField = 'q' | 'scope' | 'namespace' | 'flowNamespace' | 'targetNamespace' | 'targetAssetType' | 'kind' | 'POLICY_SCOPE' | 'ENFORCEMENT' | 'labels' | 'tags' | 'metadata' | 'outputs' | 'assetExpiry' | 'flowId' | 'flowRevision' | 'id' | 'assetId' | 'type' | 'action' | 'created' | 'updated' | 'startDate' | 'endDate' | 'expirationDate' | 'state' | 'status' | 'SEVERITY' | 'ASSIGNEE' | 'email' | 'timeRange' | 'parentId' | 'origin' | 'sourceId' | 'targetId' | 'triggerExecutionId' | 'triggerId' | 'triggerState' | 'executionId' | 'taskId' | 'loopRunValue' | 'operationId' | 'operationOutcome' | 'taskRunId' | 'attemptNumber' | 'childFilter' | 'workerId' | 'existingOnly' | 'userId' | 'resources' | 'details' | 'level' | 'path' | 'parentPath' | 'version' | 'enabled' | 'username' | 'name' | 'groupList' | 'external_id' | 'expired_at' | 'instance_owner' | 'source' | 'locked' | 'lastTriggeredDate' | 'nextExecutionDate' | 'artifactId';
+export type QueryFilterField = 'q' | 'scope' | 'namespace' | 'flowNamespace' | 'targetNamespace' | 'targetAssetType' | 'kind' | 'executionKind' | 'policyScope' | 'enforcement' | 'labels' | 'tags' | 'metadata' | 'searchableData' | 'assetExpiry' | 'flowId' | 'flowRevision' | 'id' | 'assetId' | 'type' | 'action' | 'created' | 'updated' | 'startDate' | 'endDate' | 'expirationDate' | 'state' | 'status' | 'severity' | 'assignee' | 'email' | 'timeRange' | 'parentId' | 'origin' | 'sourceId' | 'targetId' | 'triggerExecutionId' | 'triggerId' | 'triggerState' | 'executionId' | 'taskId' | 'loopRunValue' | 'operationId' | 'operationOutcome' | 'taskRunId' | 'attemptNumber' | 'childFilter' | 'workerId' | 'existingOnly' | 'userId' | 'resources' | 'details' | 'level' | 'path' | 'parentPath' | 'version' | 'enabled' | 'username' | 'name' | 'groupList' | 'external_id' | 'expired_at' | 'instance_owner' | 'source' | 'locked' | 'lastTriggeredDate' | 'nextExecutionDate' | 'artifactId';
 
 export type QueryFilterLogical = 'and' | 'or';
 
@@ -2240,9 +2508,14 @@ export type Sla = {
 
 export type SlaBehavior = 'FAIL' | 'CANCEL' | 'NONE';
 
-export type SlaType = 'MAX_DURATION' | 'EXECUTION_ASSERTION';
+export type SlaType = 'MAX_DURATION' | 'AVG_DURATION' | 'EXECUTION_ASSERTION';
 
 export type SchemaType = 'FLOW' | 'TASK' | 'TRIGGER' | 'APPS' | 'TESTSUITES' | 'DASHBOARD' | 'REUSABLEINPUTS' | 'POLICY';
+
+export type SearchableDataControllerSearchableDataInformation = {
+    dataId?: string;
+    value?: string;
+};
 
 export type ServerInstance = {
     id: string;
@@ -2432,7 +2705,7 @@ export type Task = {
     /**
      * Routing requirements (tags + fallback) for this task.
      */
-    workerSelector?: WorkerSelector;
+    workerSelector?: FlowWorkerSelector;
     /**
      * Identifiers of `enforcement: REFERENCE` governance policies to attach to this task and everything nested under it (Enterprise Edition; ignored in the open-source edition).
      */
@@ -2458,6 +2731,9 @@ export type TaskFixture = {
             [key: string]: unknown;
         };
     };
+    /**
+     * @deprecated
+     */
     assets?: Array<Asset>;
     description?: PropertyString;
 };
@@ -2489,10 +2765,6 @@ export type TaskForExecution = {
 };
 
 export type TaskRun = {
-    /**
-     * @deprecated
-     */
-    assets?: AssetsInOut;
     id: string;
     executionId: string;
     namespace: string;
@@ -2501,7 +2773,6 @@ export type TaskRun = {
     parentTaskRunId?: string;
     value?: string;
     attempts?: Array<TaskRunAttempt>;
-    assetEmits?: Array<AssetsInOut> | null;
     state: State;
     iteration?: number;
     dynamic?: boolean;
@@ -2531,19 +2802,40 @@ export type TenantInterface = {
 };
 
 export type TimeWindow = {
+    /**
+     * Time range the charts show when the dashboard opens, such as `P7D`.
+     */
     default?: string;
+    /**
+     * Longest time range allowed for `default`.
+     */
     max?: string;
 };
 
+export type TriggerAssetsDeclaration = {
+    /**
+     * Whether to auto-register assets referenced dynamically at runtime that are not statically declared in inputs or outputs.
+     */
+    enableAuto?: PropertyBoolean;
+    /**
+     * The assets consumed as inputs.
+     */
+    inputs?: PropertyListAssetIdentifier;
+    /**
+     * The assets produced as outputs.
+     */
+    outputs?: PropertyListAsset;
+};
+
 export type TriggerControllerApiCreateBackfillRequest = {
-    namespace?: string;
-    flowId?: string;
-    triggerId?: string;
+    namespace: string;
+    flowId: string;
+    triggerId: string;
     backfill: TriggerControllerApiCreateBackfillRequestBackfill;
 };
 
 export type TriggerControllerApiCreateBackfillRequestBackfill = {
-    start?: string;
+    start: string;
     end?: string;
     inputs?: {
         [key: string]: {
@@ -2587,9 +2879,9 @@ export type TriggerControllerSetDisabledRequest = {
  */
 export type TriggerPluginCategory = 'core' | 'realtime' | 'app';
 
-export type TriggerType = 'SCHEDULE' | 'POLLING' | 'REALTIME';
+export type TriggerType = 'SCHEDULE' | 'POLLING' | 'REALTIME' | 'UNSCHEDULED' | 'UNKNOWN';
 
-export type Type = 'STRING' | 'SELECT' | 'INT' | 'FLOAT' | 'BOOL' | 'DATETIME' | 'DATE' | 'TIME' | 'DURATION' | 'FILE' | 'JSON' | 'ION' | 'URI' | 'SECRET' | 'ARRAY' | 'MULTISELECT' | 'YAML' | 'EMAIL' | 'FORM' | 'REUSABLE_INPUTS' | 'TABLE';
+export type Type = 'STRING' | 'SELECT' | 'INT' | 'FLOAT' | 'BOOL' | 'DATETIME' | 'DATE' | 'TIME' | 'DURATION' | 'FILE' | 'JSON' | 'ION' | 'URI' | 'SECRET' | 'ARRAY' | 'MULTISELECT' | 'YAML' | 'EMAIL' | 'FORM' | 'REUSABLE_INPUTS' | 'TABLE' | 'ASSET';
 
 export type ValidateConstraintViolation = {
     errors?: Array<ValidationError>;
@@ -2647,21 +2939,6 @@ export type WebhookResponse = {
  * Strategy when no worker is available. Defaults to FAIL when null.
  */
 export type WorkerQueueFallback = 'FAIL' | 'WAIT' | 'CANCEL' | 'IGNORE';
-
-export type WorkerSelector = {
-    /**
-     * Required tags used to route to a matching Worker Queue. Each tag is an RFC 1123 label: lowercase alphanumerics and hyphens, must start and end with alphanumeric, max 64 chars per tag, max 20 tags.
-     */
-    tags?: Array<string>;
-    /**
-     * How selector tags are matched against a Worker Queue's tag set. ALL: queue tags must be a superset of the selector tags. ANY: queue tags must intersect the selector tags. Defaults to ALL when null.
-     */
-    match?: WorkerSelectorMatch;
-    /**
-     * Strategy when no worker is available. Defaults to FAIL when null.
-     */
-    fallback?: WorkerQueueFallback;
-};
 
 /**
  * How selector tags are matched against a Worker Queue's tag set. ALL: queue tags must be a superset of the selector tags. ANY: queue tags must intersect the selector tags. Defaults to ALL when null.
@@ -2754,7 +3031,6 @@ export type ApiTaskRunWritable = {
     parentTaskRunId?: string;
     value?: string;
     attempts?: Array<TaskRunAttemptWritable>;
-    assetEmits?: Array<AssetsInOut>;
     state: StateWritable;
     iteration?: number;
     dynamic?: boolean;
@@ -2844,10 +3120,6 @@ export type StateWritable = {
 };
 
 export type TaskRunWritable = {
-    /**
-     * @deprecated
-     */
-    assets?: AssetsInOut;
     id: string;
     executionId: string;
     namespace: string;
@@ -2856,7 +3128,6 @@ export type TaskRunWritable = {
     parentTaskRunId?: string;
     value?: string;
     attempts?: Array<TaskRunAttemptWritable>;
-    assetEmits?: Array<AssetsInOut> | null;
     state: StateWritable;
     iteration?: number;
     dynamic?: boolean;
@@ -3118,6 +3389,111 @@ export type GetProvidersResponses = {
 };
 
 export type GetProvidersResponse = GetProvidersResponses[keyof GetProvidersResponses];
+
+export type HandleDeleteRequestData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/mcp';
+};
+
+export type HandleDeleteRequestErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type HandleDeleteRequestError = HandleDeleteRequestErrors[keyof HandleDeleteRequestErrors];
+
+export type HandleDeleteRequestResponses = {
+    /**
+     * handleDeleteRequest 200 response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type HandleDeleteRequestResponse = HandleDeleteRequestResponses[keyof HandleDeleteRequestResponses];
+
+export type HandleGetRequestData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/mcp';
+};
+
+export type HandleGetRequestErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type HandleGetRequestError = HandleGetRequestErrors[keyof HandleGetRequestErrors];
+
+export type HandleGetRequestResponses = {
+    /**
+     * handleGetRequest 200 response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type HandleGetRequestResponse = HandleGetRequestResponses[keyof HandleGetRequestResponses];
+
+export type HandleRequestData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/mcp';
+};
+
+export type HandleRequestErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type HandleRequestError = HandleRequestErrors[keyof HandleRequestErrors];
+
+export type HandleRequestResponses = {
+    /**
+     * handleRequest 200 response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type HandleRequestResponse = HandleRequestResponses[keyof HandleRequestResponses];
 
 export type ListenUserNotificationsData = {
     body?: never;
@@ -4348,6 +4724,46 @@ export type ConfirmResponses = {
 
 export type ConfirmResponse = ConfirmResponses[keyof ConfirmResponses];
 
+export type UsageData = {
+    body?: never;
+    path: {
+        tenant: string;
+    };
+    query?: {
+        /**
+         * the provider to report on, defaulting to the active one
+         */
+        providerId?: string | null;
+    };
+    url: '/api/v1/{tenant}/ai/usage';
+};
+
+export type UsageErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type UsageError = UsageErrors[keyof UsageErrors];
+
+export type UsageResponses = {
+    /**
+     * usage 200 response
+     */
+    200: AiUsageStatus;
+};
+
+export type UsageResponse = UsageResponses[keyof UsageResponses];
+
 export type CreateBasicAuthData = {
     body: BasicAuthCredentials;
     path: {
@@ -4396,10 +4812,6 @@ export type SearchBlueprintsData = {
     };
     query?: {
         /**
-         * The sort of current page
-         */
-        sort?: string | null;
-        /**
          * The current page
          */
         page?: number;
@@ -4407,6 +4819,10 @@ export type SearchBlueprintsData = {
          * The current page size
          */
         size?: number;
+        /**
+         * The sort of current page
+         */
+        sort?: Array<string> | null;
         /**
          * A list of query filters. Complex filters are not supported: only top-level QUERY and TAGS conditions are honored, and logical (AND/OR) or nested filter groups are rejected.
          */
@@ -4691,12 +5107,56 @@ export type GetServiceResponses = {
 
 export type GetServiceResponse = GetServiceResponses[keyof GetServiceResponses];
 
+export type UpdateConcurrencyLimitData = {
+    body: ConcurrencyLimitControllerConcurrencyLimitUpdateRequest;
+    path: {
+        tenant: string;
+    };
+    query?: never;
+    url: '/api/v1/{tenant}/concurrency-limit';
+};
+
+export type UpdateConcurrencyLimitErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type UpdateConcurrencyLimitError = UpdateConcurrencyLimitErrors[keyof UpdateConcurrencyLimitErrors];
+
+export type UpdateConcurrencyLimitResponses = {
+    /**
+     * updateConcurrencyLimit 200 response
+     */
+    200: ConcurrencyLimit;
+};
+
+export type UpdateConcurrencyLimitResponse = UpdateConcurrencyLimitResponses[keyof UpdateConcurrencyLimitResponses];
+
 export type SearchConcurrencyLimitsData = {
     body?: never;
     path: {
         tenant: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * The current page
+         */
+        page?: number;
+        /**
+         * The current page size
+         */
+        size?: number;
+    };
     url: '/api/v1/{tenant}/concurrency-limit/search';
 };
 
@@ -4721,7 +5181,7 @@ export type SearchConcurrencyLimitsResponses = {
     /**
      * searchConcurrencyLimits 200 response
      */
-    200: PagedResultsConcurrencyLimit;
+    200: PagedResultsConcurrencyLimitControllerConcurrencyLimitSearchResult;
 };
 
 export type SearchConcurrencyLimitsResponse = SearchConcurrencyLimitsResponses[keyof SearchConcurrencyLimitsResponses];
@@ -4763,43 +5223,6 @@ export type GetConcurrencyLimitResponses = {
 
 export type GetConcurrencyLimitResponse = GetConcurrencyLimitResponses[keyof GetConcurrencyLimitResponses];
 
-export type UpdateConcurrencyLimitData = {
-    body: ConcurrencyLimit;
-    path: {
-        namespace: string;
-        flowId: string;
-        tenant: string;
-    };
-    query?: never;
-    url: '/api/v1/{tenant}/concurrency-limit/{namespace}/{flowId}';
-};
-
-export type UpdateConcurrencyLimitErrors = {
-    /**
-     * Authentication required
-     */
-    401: ProblemDetail;
-    /**
-     * Access denied
-     */
-    403: ProblemDetail;
-    /**
-     * Internal server error
-     */
-    500: ProblemDetail;
-};
-
-export type UpdateConcurrencyLimitError = UpdateConcurrencyLimitErrors[keyof UpdateConcurrencyLimitErrors];
-
-export type UpdateConcurrencyLimitResponses = {
-    /**
-     * updateConcurrencyLimit 200 response
-     */
-    200: ConcurrencyLimit;
-};
-
-export type UpdateConcurrencyLimitResponse = UpdateConcurrencyLimitResponses[keyof UpdateConcurrencyLimitResponses];
-
 export type SearchDashboardsData = {
     body?: never;
     path: {
@@ -4815,13 +5238,13 @@ export type SearchDashboardsData = {
          */
         size?: number;
         /**
-         * The filter query
-         */
-        q?: string | null;
-        /**
          * The sort of current page
          */
         sort?: Array<string> | null;
+        /**
+         * The filter query
+         */
+        q?: string | null;
     };
     url: '/api/v1/{tenant}/dashboards';
 };
@@ -4926,6 +5349,41 @@ export type PreviewChartResponses = {
 };
 
 export type PreviewChartResponse = PreviewChartResponses[keyof PreviewChartResponses];
+
+export type PreviewChartStateCountsData = {
+    body: DashboardControllerPreviewRequest;
+    path: {
+        tenant: string;
+    };
+    query?: never;
+    url: '/api/v1/{tenant}/dashboards/charts/state-counts';
+};
+
+export type PreviewChartStateCountsErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type PreviewChartStateCountsError = PreviewChartStateCountsErrors[keyof PreviewChartStateCountsErrors];
+
+export type PreviewChartStateCountsResponses = {
+    /**
+     * previewChartStateCounts 200 response
+     */
+    200: DashboardControllerChartStateCounts;
+};
+
+export type PreviewChartStateCountsResponse = PreviewChartStateCountsResponses[keyof PreviewChartStateCountsResponses];
 
 export type GetDefaultDashboardDefinitionsData = {
     body?: never;
@@ -5131,6 +5589,10 @@ export type DeleteExecutionsByIdsData = {
          * Whether to delete execution files in the internal storage
          */
         deleteStorage?: boolean;
+        /**
+         * Whether to delete in the background, tracked by a notification
+         */
+        async?: boolean;
     };
     url: '/api/v1/{tenant}/executions/by-ids';
 };
@@ -5161,6 +5623,10 @@ export type DeleteExecutionsByIdsResponses = {
      * On success
      */
     200: BulkResponse;
+    /**
+     * Accepted, when async is true
+     */
+    202: ApiAsyncOperationResponse;
 };
 
 export type DeleteExecutionsByIdsResponse = DeleteExecutionsByIdsResponses[keyof DeleteExecutionsByIdsResponses];
@@ -5191,6 +5657,10 @@ export type DeleteExecutionsByQueryData = {
          * Whether to delete execution files in the internal storage
          */
         deleteStorage?: boolean;
+        /**
+         * Whether to delete in the background, tracked by a notification
+         */
+        async?: boolean;
     };
     url: '/api/v1/{tenant}/executions/by-query';
 };
@@ -5221,6 +5691,10 @@ export type DeleteExecutionsByQueryResponses = {
      * On success
      */
     200: BulkResponse;
+    /**
+     * Accepted, when async is true
+     */
+    202: ApiAsyncOperationResponse;
 };
 
 export type DeleteExecutionsByQueryResponse = DeleteExecutionsByQueryResponses[keyof DeleteExecutionsByQueryResponses];
@@ -7216,7 +7690,10 @@ export type PauseExecutionResponses = {
 export type PauseExecutionResponse = PauseExecutionResponses[keyof PauseExecutionResponses];
 
 export type ReplayExecutionData = {
-    body?: never;
+    /**
+     * The outputs to use, by id of a task run the replay reuses. They replace all the outputs of that task run.
+     */
+    body?: ExecutionControllerReplayWithOverridesRequest;
     path: {
         /**
          * the original execution id to clone
@@ -7237,6 +7714,10 @@ export type ReplayExecutionData = {
          * Set a list of breakpoints at specific tasks 'id.value', separated by a coma.
          */
         breakpoints?: string | null;
+        /**
+         * The kind of the new execution: PLAYGROUND reuses the results of an execution of another kind in the playground, defaults to the original execution's kind
+         */
+        kind?: ExecutionKind | null;
     };
     url: '/api/v1/{tenant}/executions/{executionId}/actions/replay';
 };
@@ -7251,7 +7732,7 @@ export type ReplayExecutionErrors = {
      */
     403: ProblemDetail;
     /**
-     * if the execution cannot be replayed
+     * if the execution cannot be replayed, or if an overridden task run is not reused by the replay
      */
     409: ProblemDetail;
     /**
@@ -7296,6 +7777,10 @@ export type ReplayExecutionWithinputsData = {
          * Set a list of breakpoints at specific tasks 'id.value', separated by a coma.
          */
         breakpoints?: string | null;
+        /**
+         * The kind of the new execution: PLAYGROUND reuses the results of an execution of another kind in the playground, defaults to the original execution's kind
+         */
+        kind?: ExecutionKind | null;
     };
     url: '/api/v1/{tenant}/executions/{executionId}/actions/replay-with-inputs';
 };
@@ -7348,6 +7833,10 @@ export type ValidateReplayExecutionData = {
          * The flow revision to use for new execution
          */
         revision?: number | null;
+        /**
+         * The kind of the new execution: PLAYGROUND reuses the results of an execution of another kind in the playground, defaults to the original execution's kind
+         */
+        kind?: ExecutionKind | null;
     };
     url: '/api/v1/{tenant}/executions/{executionId}/actions/replay/validate';
 };
@@ -7575,6 +8064,49 @@ export type ResumeExecutionFromBreakpointResponses = {
 };
 
 export type ResumeExecutionFromBreakpointResponse = ResumeExecutionFromBreakpointResponses[keyof ResumeExecutionFromBreakpointResponses];
+
+export type IsResumeAllowedData = {
+    body?: never;
+    path: {
+        /**
+         * The execution id
+         */
+        executionId: string;
+        tenant: string;
+    };
+    query?: never;
+    url: '/api/v1/{tenant}/executions/{executionId}/actions/resume/allowed';
+};
+
+export type IsResumeAllowedErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * if the execution does not exist
+     */
+    404: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type IsResumeAllowedError = IsResumeAllowedErrors[keyof IsResumeAllowedErrors];
+
+export type IsResumeAllowedResponses = {
+    /**
+     * On success
+     */
+    200: ExecutionControllerApiResumeAllowed;
+};
+
+export type IsResumeAllowedResponse = IsResumeAllowedResponses[keyof IsResumeAllowedResponses];
 
 export type ValidateResumeExecutionInputsData = {
     /**
@@ -8075,6 +8607,45 @@ export type GetFlowFromExecutionByIdResponses = {
 
 export type GetFlowFromExecutionByIdResponse = GetFlowFromExecutionByIdResponses[keyof GetFlowFromExecutionByIdResponses];
 
+export type PreviewFlowTriggersData = {
+    body?: never;
+    path: {
+        /**
+         * The Playground execution id
+         */
+        executionId: string;
+        tenant: string;
+    };
+    query?: never;
+    url: '/api/v1/{tenant}/executions/{executionId}/flow-triggers';
+};
+
+export type PreviewFlowTriggersErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type PreviewFlowTriggersError = PreviewFlowTriggersErrors[keyof PreviewFlowTriggersErrors];
+
+export type PreviewFlowTriggersResponses = {
+    /**
+     * previewFlowTriggers 200 response
+     */
+    200: ExecutionControllerApiFlowTriggerPreview;
+};
+
+export type PreviewFlowTriggersResponse = PreviewFlowTriggersResponses[keyof PreviewFlowTriggersResponses];
+
 export type FollowExecutionData = {
     body?: never;
     path: {
@@ -8388,6 +8959,10 @@ export type CreateFlowData = {
          * Save the flow as a draft. Drafts are not picked up by webhooks, schedules or subflows and are not validated for constraint violations.
          */
         draft?: boolean;
+        /**
+         * Why the flow changed, stored on the revision this save creates. A save that changes nothing creates no revision, so its message is not stored.
+         */
+        message?: string | null;
     };
     url: '/api/v1/{tenant}/flows';
 };
@@ -8439,6 +9014,10 @@ export type BulkUpdateFlowsData = {
          * If namespace child should are allowed to be updated
          */
         allowNamespaceChild?: boolean;
+        /**
+         * Why the flow changed, stored on the revision this save creates. A save that changes nothing creates no revision, so its message is not stored.
+         */
+        message?: string | null;
     };
     url: '/api/v1/{tenant}/flows/bulk';
 };
@@ -9016,7 +9595,7 @@ export type ImportFlowsErrors = {
      */
     401: ProblemDetail;
     /**
-     * Access denied
+     * At least one flow targets a namespace the user is not allowed to import into
      */
     403: ProblemDetail;
     /**
@@ -9454,6 +10033,10 @@ export type UpdateFlowsInNamespaceData = {
          */
         delete?: boolean;
         /**
+         * Why the flow changed, stored on the revision this save creates. A save that changes nothing creates no revision, so its message is not stored.
+         */
+        message?: string | null;
+        /**
          * If namespace of all provided flows should be overridden
          */
         override?: boolean;
@@ -9607,6 +10190,10 @@ export type UpdateFlowData = {
          * Save the flow as a draft. Drafts are not picked up by webhooks, schedules or subflows and are not validated for constraint violations.
          */
         draft?: boolean;
+        /**
+         * Why the flow changed, stored on the revision this save creates. A save that changes nothing creates no revision, so its message is not stored.
+         */
+        message?: string | null;
     };
     url: '/api/v1/{tenant}/flows/{namespace}/{id}';
 };
@@ -10515,7 +11102,7 @@ export type ListToolsResponses = {
 
 export type ListToolsResponse = ListToolsResponses[keyof ListToolsResponses];
 
-export type HandleDeleteRequestData = {
+export type HandleDeleteRequest1Data = {
     body?: never;
     path: {
         tenant: string;
@@ -10525,18 +11112,18 @@ export type HandleDeleteRequestData = {
     url: '/api/v1/{tenant}/mcp/{id}';
 };
 
-export type HandleDeleteRequestResponses = {
+export type HandleDeleteRequest1Responses = {
     /**
-     * handleDeleteRequest 200 response
+     * handleDeleteRequest_1 200 response
      */
     200: {
         [key: string]: unknown;
     };
 };
 
-export type HandleDeleteRequestResponse = HandleDeleteRequestResponses[keyof HandleDeleteRequestResponses];
+export type HandleDeleteRequest1Response = HandleDeleteRequest1Responses[keyof HandleDeleteRequest1Responses];
 
-export type HandleGetRequestData = {
+export type HandleGetRequest1Data = {
     body?: never;
     path: {
         tenant: string;
@@ -10546,18 +11133,18 @@ export type HandleGetRequestData = {
     url: '/api/v1/{tenant}/mcp/{id}';
 };
 
-export type HandleGetRequestResponses = {
+export type HandleGetRequest1Responses = {
     /**
-     * handleGetRequest 200 response
+     * handleGetRequest_1 200 response
      */
     200: {
         [key: string]: unknown;
     };
 };
 
-export type HandleGetRequestResponse = HandleGetRequestResponses[keyof HandleGetRequestResponses];
+export type HandleGetRequest1Response = HandleGetRequest1Responses[keyof HandleGetRequest1Responses];
 
-export type HandleRequestData = {
+export type HandleRequest1Data = {
     body?: never;
     path: {
         tenant: string;
@@ -10567,16 +11154,16 @@ export type HandleRequestData = {
     url: '/api/v1/{tenant}/mcp/{id}';
 };
 
-export type HandleRequestResponses = {
+export type HandleRequest1Responses = {
     /**
-     * handleRequest 200 response
+     * handleRequest_1 200 response
      */
     200: {
         [key: string]: unknown;
     };
 };
 
-export type HandleRequestResponse = HandleRequestResponses[keyof HandleRequestResponses];
+export type HandleRequest1Response = HandleRequest1Responses[keyof HandleRequest1Responses];
 
 export type AggregateMetricsFromFlowData = {
     body?: never;
@@ -11722,6 +12309,16 @@ export type SetKeyValueData = {
      * The value of the key
      */
     body: string;
+    headers?: {
+        /**
+         * The time-to-live of the key, as an ISO-8601 duration (e.g. PT1H)
+         */
+        ttl?: string | null;
+        /**
+         * The description of the key
+         */
+        description?: string | null;
+    };
     path: {
         /**
          * The namespace id
@@ -11801,54 +12398,6 @@ export type GetExecutionOutputsResponses = {
 };
 
 export type GetExecutionOutputsResponse = GetExecutionOutputsResponses[keyof GetExecutionOutputsResponses];
-
-export type ListSearchableOutputsData = {
-    body?: never;
-    path: {
-        /**
-         * The execution id
-         */
-        executionId: string;
-        tenant: string;
-    };
-    query?: {
-        /**
-         * The current page
-         */
-        page?: number;
-        /**
-         * The current page size
-         */
-        size?: number;
-    };
-    url: '/api/v1/{tenant}/outputs/searchable/{executionId}';
-};
-
-export type ListSearchableOutputsErrors = {
-    /**
-     * Authentication required
-     */
-    401: ProblemDetail;
-    /**
-     * Access denied
-     */
-    403: ProblemDetail;
-    /**
-     * Internal server error
-     */
-    500: ProblemDetail;
-};
-
-export type ListSearchableOutputsError = ListSearchableOutputsErrors[keyof ListSearchableOutputsErrors];
-
-export type ListSearchableOutputsResponses = {
-    /**
-     * listSearchableOutputs 200 response
-     */
-    200: PagedResultsOutputControllerSearchableOutputInformation;
-};
-
-export type ListSearchableOutputsResponse = ListSearchableOutputsResponses[keyof ListSearchableOutputsResponses];
 
 export type GetTaskOutputsInformationData = {
     body?: never;
@@ -12015,6 +12564,54 @@ export type PostResponses = {
 };
 
 export type PostResponse = PostResponses[keyof PostResponses];
+
+export type ListSearchableDataData = {
+    body?: never;
+    path: {
+        /**
+         * The execution id
+         */
+        executionId: string;
+        tenant: string;
+    };
+    query?: {
+        /**
+         * The current page
+         */
+        page?: number;
+        /**
+         * The current page size
+         */
+        size?: number;
+    };
+    url: '/api/v1/{tenant}/searchable_data/{executionId}';
+};
+
+export type ListSearchableDataErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type ListSearchableDataError = ListSearchableDataErrors[keyof ListSearchableDataErrors];
+
+export type ListSearchableDataResponses = {
+    /**
+     * listSearchableData 200 response
+     */
+    200: PagedResultsSearchableDataControllerSearchableDataInformation;
+};
+
+export type ListSearchableDataResponse = ListSearchableDataResponses[keyof ListSearchableDataResponses];
 
 export type ListSecretsData = {
     body?: never;

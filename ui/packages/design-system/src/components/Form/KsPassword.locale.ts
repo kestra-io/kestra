@@ -77,4 +77,10 @@ export default {
             "hide": "隐藏密码",
         },
     },
+    "tr": {
+        "ks_password": {
+            "show": "Parolayı göster",
+            "hide": "Parolayı gizle",
+        },
+    },
 }

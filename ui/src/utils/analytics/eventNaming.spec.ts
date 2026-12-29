@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest"
-import {resolvePosthogEventName} from "./eventNaming"
+import {resolvePosthogEventName, EventProperties} from "./eventNaming"
 
-const fixtures: [string, Record<string, any>, string][] = [
+const fixtures: [string, EventProperties, string][] = [
     ["flow_execution", {action: "executed"}, "app.flow.executed"],
     ["flow_execution", {action: "open_modal"}, "app.execute-modal.opened"],
     ["flow_execution", {action: "submit"}, "app.execute-modal.submitted"],
@@ -53,6 +53,8 @@ const fixtures: [string, Record<string, any>, string][] = [
     ["onboarding", {onboarding: {event: "tour_continued", action: "add_task"}}, "app.onboarding-tour.continued"],
     ["onboarding", {onboarding: {event: "tour_completed", action: "chain"}}, "app.onboarding-tour.completed"],
     ["onboarding", {onboarding: {event: "tour_closed", action: "test_event"}}, "app.onboarding-tour.closed"],
+    ["onboarding", {onboarding: {event: "tour_docker_unavailable", action: "flow_generated"}}, "app.onboarding-tour.docker-unavailable"],
+    ["onboarding", {onboarding: {event: "tour_docker_fallback", action: "flow_generated"}}, "app.onboarding-tour.docker-fallback"],
 ]
 
 describe("resolvePosthogEventName", () => {

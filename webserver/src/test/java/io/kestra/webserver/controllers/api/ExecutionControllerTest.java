@@ -7,6 +7,7 @@ import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -32,10 +33,9 @@ import io.kestra.core.junit.assertions.Problems;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.executions.Execution;
-import io.kestra.core.searchable.SearchableOutput;
-import io.kestra.core.searchable.SearchableOutputRepositoryInterface;
 import io.kestra.core.models.executions.ExecutionKilled;
 import io.kestra.core.models.executions.ExecutionKilledTaskRuns;
+import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.executions.statistics.ExecutionStatistic;
 import io.kestra.core.models.flows.Flow;
@@ -45,16 +45,28 @@ import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.check.Check;
 import io.kestra.core.models.property.Property;
+import io.kestra.core.models.storage.FileMetas;
 import io.kestra.core.models.tasks.TaskForExecution;
 import io.kestra.core.queues.BroadcastQueueInterface;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.repositories.ExecutionStatisticsRepositoryInterface;
 import io.kestra.core.repositories.FlowRepositoryInterface;
+import io.kestra.core.runners.FlowMetaStoreInterface;
+import io.kestra.core.searchable.SearchableData;
+import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import io.kestra.core.serializers.FileSerde;
+import io.kestra.core.services.FlowService;
+import io.kestra.core.storages.Namespace;
+import io.kestra.core.storages.NamespaceFactory;
 import io.kestra.core.storages.StorageInterface;
+import io.kestra.core.utils.Await;
 import io.kestra.core.utils.IdUtils;
+import io.kestra.core.utils.Slugify;
 import io.kestra.plugin.core.debug.Return;
+import io.kestra.plugin.core.trigger.Flow.Dependency;
+import io.kestra.webserver.controllers.api.ExecutionController.ApiFlowTriggerPreview;
 import io.kestra.webserver.errors.ProblemTypes;
+import io.kestra.webserver.models.api.ApiAsyncOperationResponse;
 import io.kestra.webserver.responses.PagedResults;
 
 import io.micronaut.core.type.Argument;
@@ -73,6 +85,7 @@ import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static io.micronaut.http.HttpRequest.GET;
 import static io.micronaut.http.HttpRequest.POST;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @Slf4j
@@ -82,7 +95,7 @@ class ExecutionControllerTest {
     private ExecutionRepositoryInterface executionRepository;
 
     @Inject
-    private SearchableOutputRepositoryInterface searchableOutputRepository;
+    private SearchableDataRepositoryInterface searchableDataRepository;
 
     @Inject
     private BroadcastQueueInterface<ExecutionKilled> killQueue;
@@ -94,7 +107,16 @@ class ExecutionControllerTest {
     private FlowRepositoryInterface flowRepository;
 
     @Inject
+    private FlowService flowService;
+
+    @Inject
+    private FlowMetaStoreInterface flowMetaStore;
+
+    @Inject
     private StorageInterface storageInterface;
+
+    @Inject
+    private NamespaceFactory namespaceFactory;
 
     @Inject
     @Client("/")
@@ -254,28 +276,33 @@ class ExecutionControllerTest {
     @Test
     @LoadFlows(value = { "flows/valids/webhook.yaml" })
     void shouldNotRetainRequestBodyWhenMultipartWebhookIsRejected() throws Exception {
-        assertRequestBodiesAreNotRetained(null, List.of(
-            "/api/v1/main/executions/webhook/" + TESTS_FLOW_NS + "/webhook/wrong-key",
-            "/api/v1/main/executions/webhook/not-found/not-found/wrong-key"
-        ));
+        assertRequestBodiesAreNotRetained(
+            null, List.of(
+                "/api/v1/main/executions/webhook/" + TESTS_FLOW_NS + "/webhook/wrong-key",
+                "/api/v1/main/executions/webhook/not-found/not-found/wrong-key"
+            )
+        );
     }
 
     @Test
     void shouldNotRetainRequestBodyWhenExecutionInputsAreRejected() throws Exception {
         String basicAuth = "Basic " + Base64.getEncoder().encodeToString("admin@kestra.io:Kestra123".getBytes(StandardCharsets.UTF_8));
 
-        assertRequestBodiesAreNotRetained(basicAuth, List.of(
-            "/api/v1/main/executions/not-found/not-found",
-            "/api/v1/main/executions/not-found/not-found/validate",
-            "/api/v1/main/executions/not-found/actions/resume",
-            "/api/v1/main/executions/not-found/actions/resume/validate",
-            "/api/v1/main/executions/not-found/actions/replay-with-inputs"
-        ));
+        assertRequestBodiesAreNotRetained(
+            basicAuth, List.of(
+                "/api/v1/main/executions/not-found/not-found",
+                "/api/v1/main/executions/not-found/not-found/validate",
+                "/api/v1/main/executions/not-found/actions/resume",
+                "/api/v1/main/executions/not-found/actions/resume/validate",
+                "/api/v1/main/executions/not-found/actions/replay-with-inputs"
+            )
+        );
     }
 
     private void assertRequestBodiesAreNotRetained(String authorization, List<String> paths) throws Exception {
         String boundary = "request-body-leak-boundary";
-        byte[] head = ("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"part.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n").getBytes(StandardCharsets.UTF_8);
+        byte[] head = ("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"part.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n")
+            .getBytes(StandardCharsets.UTF_8);
         byte[] tail = ("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8);
         byte[] payload = new byte[head.length + 512 * 1024 + tail.length];
         System.arraycopy(head, 0, payload, 0, head.length);
@@ -483,24 +510,42 @@ class ExecutionControllerTest {
     }
 
     @Test
+    void shouldActOnEveryExecutionWhenBulkActionByQueryMatchesMoreThanOneBatch() {
+        String namespace = "io.kestra.tests.bulk-multiple-batches";
+        int executionCount = 250;
+        for (int i = 0; i < executionCount; i++) {
+            seedExecutionWithFlowIdAndNamespace(MAIN_TENANT, "flow", namespace);
+        }
+
+        HttpResponse<ApiAsyncOperationResponse> response = client.toBlocking().exchange(
+            POST("/api/v1/main/executions/labels/by-query?filters[namespace][EQUALS]=" + namespace, List.of(new Label("bulk", "true"))),
+            ApiAsyncOperationResponse.class
+        );
+
+        assertThat(response.getStatus().getCode()).isEqualTo(HttpStatus.ACCEPTED.getCode());
+        assertThat(response.body().totalItems()).isEqualTo(executionCount);
+    }
+
+    @Test
     void searchShouldFilterByOutputs() {
         String tenant = MAIN_TENANT;
         String namespace = "io.kestra.outputs-search-test";
         seedExecutionWithFlowIdAndNamespace(tenant, "flow", namespace);
         seedExecutionWithFlowIdAndNamespace(tenant, "flow", namespace);
         seedExecutionWithFlowIdAndNamespace(tenant, "flow", namespace);
-        var seeded = executionRepository.find(Pageable.UNPAGED, tenant, List.of(QueryFilter.builder().field(QueryFilter.Field.NAMESPACE).operation(QueryFilter.Op.EQUALS).value(namespace).build()));
-        searchableOutputRepository.save(new SearchableOutput(tenant, seeded.get(0).getId(), "orderIds", "ORD-8841"));
-        searchableOutputRepository.save(new SearchableOutput(tenant, seeded.get(1).getId(), "orderIds", "ORD-9000"));
-        searchableOutputRepository.save(new SearchableOutput(tenant, seeded.get(2).getId(), "other", "ORD-8841"));
+        var seeded = executionRepository
+            .find(Pageable.UNPAGED, tenant, List.of(QueryFilter.builder().field(QueryFilter.Field.NAMESPACE).operation(QueryFilter.Op.EQUALS).value(namespace).build()));
+        searchableDataRepository.save(new SearchableData(tenant, seeded.get(0).getId(), "orderIds", "ORD-8841"));
+        searchableDataRepository.save(new SearchableData(tenant, seeded.get(1).getId(), "orderIds", "ORD-9000"));
+        searchableDataRepository.save(new SearchableData(tenant, seeded.get(2).getId(), "other", "ORD-8841"));
         String search = "/api/v1/main/executions/search?filters[namespace][EQUALS]=" + namespace;
 
-        PagedResults<?> equals = client.toBlocking().retrieve(GET(search + "&filters[outputs][EQUALS][orderIds]=ORD-8841"), PagedResults.class);
-        PagedResults<?> none = client.toBlocking().retrieve(GET(search + "&filters[outputs][EQUALS][orderIds]=unknown"), PagedResults.class);
+        PagedResults<?> equals = client.toBlocking().retrieve(GET(search + "&filters[searchableData][EQUALS][orderIds]=ORD-8841"), PagedResults.class);
+        PagedResults<?> none = client.toBlocking().retrieve(GET(search + "&filters[searchableData][EQUALS][orderIds]=unknown"), PagedResults.class);
 
-        PagedResults<?> notEquals = client.toBlocking().retrieve(GET(search + "&filters[outputs][NOT_EQUALS][orderIds]=ORD-8841"), PagedResults.class);
-        PagedResults<?> in = client.toBlocking().retrieve(GET(search + "&filters[outputs][IN][orderIds]=ORD-8841,ORD-9000"), PagedResults.class);
-        PagedResults<?> notIn = client.toBlocking().retrieve(GET(search + "&filters[outputs][NOT_IN][orderIds]=ORD-9000,ORD-1"), PagedResults.class);
+        PagedResults<?> notEquals = client.toBlocking().retrieve(GET(search + "&filters[searchableData][NOT_EQUALS][orderIds]=ORD-8841"), PagedResults.class);
+        PagedResults<?> in = client.toBlocking().retrieve(GET(search + "&filters[searchableData][IN][orderIds]=ORD-8841,ORD-9000"), PagedResults.class);
+        PagedResults<?> notIn = client.toBlocking().retrieve(GET(search + "&filters[searchableData][NOT_IN][orderIds]=ORD-9000,ORD-1"), PagedResults.class);
 
         assertThat(notEquals.getTotal()).isEqualTo(1);
         assertThat(in.getTotal()).isEqualTo(2);
@@ -513,7 +558,7 @@ class ExecutionControllerTest {
     void searchShouldRejectUnsupportedOutputsOperation() {
         HttpClientResponseException exception = assertThrows(
             HttpClientResponseException.class, () -> client.toBlocking().retrieve(
-                GET("/api/v1/main/executions/search?filters[outputs][STARTS_WITH][orderIds]=ORD-"), PagedResults.class
+                GET("/api/v1/main/executions/search?filters[searchableData][STARTS_WITH][orderIds]=ORD-"), PagedResults.class
             )
         );
 
@@ -524,7 +569,7 @@ class ExecutionControllerTest {
     void searchShouldRejectOutputsFilterWithoutOutputName() {
         HttpClientResponseException exception = assertThrows(
             HttpClientResponseException.class, () -> client.toBlocking().retrieve(
-                GET("/api/v1/main/executions/search?filters[outputs][EQUALS]=ORD-8841"), PagedResults.class
+                GET("/api/v1/main/executions/search?filters[searchableData][EQUALS]=ORD-8841"), PagedResults.class
             )
         );
 
@@ -542,7 +587,7 @@ class ExecutionControllerTest {
         );
         Problems.assertProblem(exception, ProblemTypes.INVALID_QUERY_FILTERS);
         assertThat(Problems.detail(exception)).isEqualTo(
-            "Provided query filters are invalid: Field WORKER_ID is not supported for resource EXECUTION. Supported fields are QUERY, SCOPE, FLOW_ID, START_DATE, END_DATE, STATE, LABELS, TRIGGER_EXECUTION_ID, TRIGGER_ID, CHILD_FILTER, NAMESPACE, KIND, PARENT_ID, TASK_ID, LOOP_RUN_VALUE, OPERATION_ID, OPERATION_OUTCOME, ID, OUTPUTS"
+            "Provided query filters are invalid: Field WORKER_ID is not supported for resource EXECUTION. Supported fields are QUERY, SCOPE, FLOW_ID, START_DATE, END_DATE, STATE, LABELS, TRIGGER_EXECUTION_ID, TRIGGER_ID, CHILD_FILTER, NAMESPACE, KIND, PARENT_ID, TASK_ID, LOOP_RUN_VALUE, OPERATION_ID, OPERATION_OUTCOME, ID, SEARCHABLE_DATA"
         );
 
         exception = assertThrows(
@@ -810,6 +855,59 @@ class ExecutionControllerTest {
     }
 
     @Test
+    void shouldRejectReplayValidationWhenInputDefaultChanged() {
+        // Given
+        String flowId = IdUtils.create();
+        String source = flowSource(flowId, "first", "hello", "").replace("type: STRING\n", "type: STRING\n    defaults: eu\n");
+        Execution execution = seedReplayExecution(source, "first", State.Type.SUCCESS);
+        updateFlow(flowId, source.replace("defaults: eu", "defaults: us"));
+
+        // When
+        HttpClientResponseException e = assertThrows(HttpClientResponseException.class, () -> validateReplay(execution, true, 2));
+
+        // Then
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.CONFLICT.getCode());
+        assertThat(e.getMessage()).contains("input 'name' defaults have changed");
+    }
+
+    @Test
+    void shouldRejectReplayValidationWhenInputWasAdded() {
+        // Given
+        String flowId = IdUtils.create();
+        String source = flowSource(flowId, "first", "hello", "");
+        Execution execution = seedReplayExecution(source, "first", State.Type.SUCCESS);
+        updateFlow(flowId, source.replace("variables:", "  - id: region\n    type: STRING\nvariables:"));
+
+        // When
+        HttpClientResponseException e = assertThrows(HttpClientResponseException.class, () -> validateReplay(execution, true, 2));
+
+        // Then
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.CONFLICT.getCode());
+        assertThat(e.getMessage()).contains("input 'region' has been added");
+    }
+
+    @Test
+    void shouldRejectReplayValidationAsMovedWhenTaskInsertedBeforeFirstTask() {
+        // Given
+        String flowId = IdUtils.create();
+        String source = flowSource(flowId, "first", "hello", "");
+        Execution execution = seedReplayExecution(source, "second", State.Type.SUCCESS);
+        updateFlow(
+            flowId, source.replace(
+                "tasks:\n",
+                "tasks:\n  - id: inserted\n    type: io.kestra.plugin.core.log.Log\n    message: new\n"
+            )
+        );
+
+        // When
+        HttpClientResponseException e = assertThrows(HttpClientResponseException.class, () -> validateReplay(execution, true, 2));
+
+        // Then
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.CONFLICT.getCode());
+        assertThat(e.getMessage()).contains("task 'first' has been moved").doesNotContain("has been removed");
+    }
+
+    @Test
     void shouldRejectReplayValidationWhenVariableChanged() {
         // Given
         String flowId = IdUtils.create();
@@ -962,6 +1060,67 @@ class ExecutionControllerTest {
         flowRepository.update(GenericFlow.fromYaml(MAIN_TENANT, source), previous);
     }
 
+    @Test
+    void shouldListTheFlowAPlaygroundRunWouldStart() throws Exception {
+        // Given - a flow listening to the flow of a Playground run that succeeded
+        String upstreamId = "preview-upstream-" + IdUtils.create().toLowerCase();
+        String listenerId = "preview-listener-" + IdUtils.create().toLowerCase();
+        flowService.create(
+            GenericFlow.of(
+                Flow.builder()
+                    .tenantId(MAIN_TENANT)
+                    .id(listenerId)
+                    .namespace(TESTS_FLOW_NS)
+                    .tasks(List.of(Return.builder().id("only").type(Return.class.getName()).build()))
+                    .triggers(
+                        List.of(
+                            io.kestra.plugin.core.trigger.Flow.builder()
+                                .id("after_upstream")
+                                .type(io.kestra.plugin.core.trigger.Flow.class.getName())
+                                .dependsOn(List.of(Dependency.builder().namespace(TESTS_FLOW_NS).flowId(upstreamId).states(List.of(State.Type.SUCCESS)).build()))
+                                .build()
+                        )
+                    )
+                    .build()
+            )
+        );
+        Await.until(() -> flowMetaStore.allLastVersion().stream().anyMatch(flow -> listenerId.equals(flow.getId())), Duration.ofMillis(100), Duration.ofSeconds(20));
+        Execution playground = saveExecutionOf(upstreamId, ExecutionKind.PLAYGROUND);
+
+        // When
+        ApiFlowTriggerPreview preview = client.toBlocking().retrieve(GET("/api/v1/main/executions/" + playground.getId() + "/flow-triggers"), ApiFlowTriggerPreview.class);
+
+        // Then
+        assertThat(preview.flows()).extracting(ApiFlowTriggerPreview.ApiFlow::flowId).containsExactly(listenerId);
+    }
+
+    @Test
+    void shouldRejectFlowTriggerPreviewWhenExecutionIsNotAPlaygroundRun() {
+        Execution normal = saveExecutionOf("preview-upstream-" + IdUtils.create().toLowerCase(), ExecutionKind.NORMAL);
+
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().retrieve(GET("/api/v1/main/executions/" + normal.getId() + "/flow-triggers"))
+        );
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.getCode());
+    }
+
+    private Execution saveExecutionOf(String flowId, ExecutionKind kind) {
+        return executionRepository.save(
+            Execution.builder()
+                .id(IdUtils.create())
+                .tenantId(MAIN_TENANT)
+                .namespace(TESTS_FLOW_NS)
+                .flowId(flowId)
+                .flowRevision(1)
+                .kind(kind)
+                .state(new State().withState(State.Type.RUNNING).withState(State.Type.SUCCESS))
+                .taskRunList(Collections.emptyList())
+                .build()
+        );
+    }
+
     private Execution seedReplayExecution(String source, String replayedTaskId, State.Type state) {
         FlowWithSource flow = flowRepository.create(GenericFlow.fromYaml(MAIN_TENANT, source));
         Execution execution = Execution.builder()
@@ -998,7 +1157,8 @@ class ExecutionControllerTest {
 
         CountDownLatch latch = new CountDownLatch(1);
         AtomicReference<ExecutionKilledTaskRuns> interrupted = new AtomicReference<>();
-        killQueue.addListener(killed -> {
+        killQueue.addListener(killed ->
+        {
             if (killed instanceof ExecutionKilledTaskRuns taskRuns && execution.getId().equals(taskRuns.getExecutionId())) {
                 interrupted.set(taskRuns);
                 latch.countDown();
@@ -1016,7 +1176,7 @@ class ExecutionControllerTest {
         // Then
         assertThat(response.getStatus().getCode()).isEqualTo(HttpStatus.OK.getCode());
         assertThat(ExecutionControllerRunnerTest.ExecutionCrudEventListener.events())
-            .anySatisfy(event -> assertThat(event.getModel().getId()).isEqualTo(execution.getId()));
+            .anyMatch(event -> event.getModel() != null && execution.getId().equals(event.getModel().getId()));
         assertThat(latch.await(10, TimeUnit.SECONDS)).isTrue();
         // The terminated child and the task run of another branch are left alone.
         assertThat(interrupted.get().getTaskRunIds()).containsExactlyInAnyOrder(parentTaskRunId, runningChildTaskRunId);
@@ -1094,6 +1254,162 @@ class ExecutionControllerTest {
     }
 
     @Test
+    void shouldReturnConflictWhenResubmittingANonSubmittedTaskRun() {
+        Execution execution = runningExecution();
+        String runningTaskRunId = execution.getTaskRunList().getFirst().getId();
+
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                POST("/api/v1/main/executions/" + execution.getId() + "/actions/resubmit?taskRunId=" + runningTaskRunId, null)
+            )
+        );
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.CONFLICT.getCode());
+    }
+
+    @Test
+    void shouldReturnConflictWhenResubmittingATaskRunOfATerminatedExecution() {
+        Execution execution = terminatedExecution();
+
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                POST("/api/v1/main/executions/" + execution.getId() + "/actions/resubmit?taskRunId=" + IdUtils.create(), null)
+            )
+        );
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.CONFLICT.getCode());
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenResubmittingAnUnknownTaskRun() {
+        Execution execution = runningExecution();
+
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                POST("/api/v1/main/executions/" + execution.getId() + "/actions/resubmit?taskRunId=taskrun_id_not_found", null)
+            )
+        );
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenResubmittingAnUnknownExecution() {
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                POST("/api/v1/main/executions/execution_id_not_found/actions/resubmit?taskRunId=" + IdUtils.create(), null)
+            )
+        );
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenResubmittingWithoutTaskRunId() {
+        Execution execution = runningExecution();
+
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                POST("/api/v1/main/executions/" + execution.getId() + "/actions/resubmit", null)
+            )
+        );
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.BAD_REQUEST.getCode());
+    }
+
+    @Test
+    void shouldReturnConflictWhenResubmittingANonWorkerTask() {
+        String source = """
+            id: %s
+            namespace: %s
+            tasks:
+              - id: seq
+                type: io.kestra.plugin.core.flow.Sequential
+                tasks:
+                  - id: leaf
+                    type: io.kestra.plugin.core.log.Log
+                    message: hello
+            """.formatted(IdUtils.create(), TESTS_FLOW_NS);
+        FlowWithSource flow = flowRepository.create(GenericFlow.fromYaml(MAIN_TENANT, source));
+        String executionId = IdUtils.create();
+        TaskRun seqTaskRun = TaskRun.builder()
+            .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
+            .executionId(executionId)
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .taskId("seq")
+            .state(new State().withState(State.Type.CREATED).withState(State.Type.SUBMITTED))
+            .build();
+        Execution execution = Execution.builder()
+            .id(executionId)
+            .tenantId(MAIN_TENANT)
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .flowRevision(flow.getRevision())
+            .state(new State().withState(State.Type.RUNNING))
+            .taskRunList(List.of(seqTaskRun))
+            .build();
+        executionRepository.save(execution);
+
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                POST("/api/v1/main/executions/" + execution.getId() + "/actions/resubmit?taskRunId=" + seqTaskRun.getId(), null)
+            )
+        );
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.CONFLICT.getCode());
+    }
+
+    @Test
+    void shouldReturnInternalServerErrorWhenResubmittedTaskIsMissingFromFlow() {
+        String source = """
+            id: %s
+            namespace: %s
+            tasks:
+              - id: leaf
+                type: io.kestra.plugin.core.log.Log
+                message: hello
+            """.formatted(IdUtils.create(), TESTS_FLOW_NS);
+        FlowWithSource flow = flowRepository.create(GenericFlow.fromYaml(MAIN_TENANT, source));
+        String executionId = IdUtils.create();
+        TaskRun missingTaskRun = TaskRun.builder()
+            .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
+            .executionId(executionId)
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .taskId("missing-task")
+            .state(new State().withState(State.Type.CREATED).withState(State.Type.SUBMITTED))
+            .build();
+        Execution execution = Execution.builder()
+            .id(executionId)
+            .tenantId(MAIN_TENANT)
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .flowRevision(flow.getRevision())
+            .state(new State().withState(State.Type.RUNNING))
+            .taskRunList(List.of(missingTaskRun))
+            .build();
+        executionRepository.save(execution);
+
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                POST("/api/v1/main/executions/" + execution.getId() + "/actions/resubmit?taskRunId=" + missingTaskRun.getId(), null)
+            )
+        );
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR.getCode());
+    }
+
+    @Test
     void shouldReturnUnprocessableEntityWhenChangingTaskRunStateWithoutState() {
         HttpClientResponseException e = assertThrows(
             HttpClientResponseException.class,
@@ -1106,6 +1422,28 @@ class ExecutionControllerTest {
         );
 
         assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.getCode());
+    }
+
+    @Test
+    void shouldAllowResumeWhenTheExecutionExists() {
+        Execution execution = runningExecution();
+
+        Map<?, ?> response = client.toBlocking().retrieve(
+            GET("/api/v1/main/executions/" + execution.getId() + "/actions/resume/allowed"),
+            Map.class
+        );
+
+        assertThat(response.get("allowed")).isEqualTo(true);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenCheckingResumeOfAnUnknownExecution() {
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().retrieve(GET("/api/v1/main/executions/" + IdUtils.create() + "/actions/resume/allowed"))
+        );
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
     }
 
     /**
@@ -1287,6 +1625,141 @@ class ExecutionControllerTest {
             )
         );
         assertThat(exception.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
+    }
+
+    @Test
+    void shouldServeNamespaceFileWhenPathIsItsInternalStorageUri() throws Exception {
+        // Given - an execution whose output points to a namespace file the way fileURI() returns it
+        String ns = "io.kestra.test-nsfile-uri";
+        Execution execution = saveSucceededExecution(ns);
+        String csv = "id,total\n1,10\n";
+        Namespace namespace = namespaceFactory.of(MAIN_TENANT, ns);
+        namespace.putFile(Path.of("/orders.csv"), new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)));
+        URI fileUri = namespace.get(Path.of("/orders.csv")).uri();
+        String encodedPath = URLEncoder.encode(fileUri.toString(), StandardCharsets.UTF_8);
+        String filesUrl = "/api/v1/main/executions/" + execution.getId() + "/file";
+
+        // When
+        FileMetas metas = client.toBlocking().retrieve(GET(filesUrl + "/metas?path=" + encodedPath), FileMetas.class);
+        Map<String, Object> preview = client.toBlocking().retrieve(GET(filesUrl + "/preview?path=" + encodedPath), Argument.mapOf(String.class, Object.class));
+        String content = client.toBlocking().retrieve(GET(filesUrl + "?path=" + encodedPath), String.class);
+
+        // Then
+        assertThat(fileUri.toString()).isEqualTo("kestra:///io/kestra/test-nsfile-uri/_files/orders.csv");
+        assertThat(metas.getSize()).isEqualTo(csv.length());
+        assertThat(preview).containsEntry("extension", "csv");
+        assertThat(content).isEqualTo(csv);
+    }
+
+    @Test
+    void shouldServeEachRevisionWhenPathIsTheUriOfThatRevision() throws Exception {
+        // Given - a namespace file written twice, so its second revision is stored with a .v2 suffix
+        String ns = "io.kestra.test-nsfile-revision";
+        Execution execution = saveSucceededExecution(ns);
+        Namespace namespace = namespaceFactory.of(MAIN_TENANT, ns);
+        namespace.putFile(Path.of("/orders.csv"), new ByteArrayInputStream("first".getBytes(StandardCharsets.UTF_8)));
+        URI firstUri = namespace.get(Path.of("/orders.csv")).uri();
+        namespace.putFile(Path.of("/orders.csv"), new ByteArrayInputStream("second".getBytes(StandardCharsets.UTF_8)));
+        URI secondUri = namespace.get(Path.of("/orders.csv")).uri();
+        String filesUrl = "/api/v1/main/executions/" + execution.getId() + "/file?path=";
+
+        // When
+        String first = client.toBlocking().retrieve(GET(filesUrl + URLEncoder.encode(firstUri.toString(), StandardCharsets.UTF_8)), String.class);
+        String second = client.toBlocking().retrieve(GET(filesUrl + URLEncoder.encode(secondUri.toString(), StandardCharsets.UTF_8)), String.class);
+
+        String latestPath = URLEncoder.encode("nsfile:///orders.csv", StandardCharsets.UTF_8);
+        String latest = client.toBlocking().retrieve(GET(filesUrl + latestPath), String.class);
+        FileMetas latestMetas = client.toBlocking().retrieve(GET("/api/v1/main/executions/" + execution.getId() + "/file/metas?path=" + latestPath), FileMetas.class);
+
+        // Then
+        assertThat(secondUri.toString()).isEqualTo("kestra:///io/kestra/test-nsfile-revision/_files/orders.csv.v2");
+        assertThat(first).isEqualTo("first");
+        assertThat(second).isEqualTo("second");
+        assertThat(latest).isEqualTo("second");
+        assertThat(latestMetas.getSize()).isEqualTo("second".length());
+    }
+
+    @Test
+    void shouldNotServeNamespaceFileWhenItWasDeleted() throws Exception {
+        // Given - a deleted namespace file, whose revisions are kept in storage
+        String ns = "io.kestra.test-nsfile-deleted";
+        Execution execution = saveSucceededExecution(ns);
+        Namespace namespace = namespaceFactory.of(MAIN_TENANT, ns);
+        namespace.putFile(Path.of("/orders.csv"), new ByteArrayInputStream("id,total\n1,10\n".getBytes(StandardCharsets.UTF_8)));
+        URI firstUri = namespace.get(Path.of("/orders.csv")).uri();
+        namespace.putFile(Path.of("/orders.csv"), new ByteArrayInputStream("id,total\n2,20\n".getBytes(StandardCharsets.UTF_8)));
+        URI secondUri = namespace.get(Path.of("/orders.csv")).uri();
+        namespace.delete(Path.of("/orders.csv"));
+        String filesUrl = "/api/v1/main/executions/" + execution.getId() + "/file";
+
+        // When / Then
+        List<URI> fileUris = List.of(
+            firstUri,
+            secondUri,
+            URI.create("nsfile:///orders.csv"),
+            URI.create("nsfile:///orders.csv.v2"),
+            URI.create("nsfile:///orders.csv:")
+        );
+        for (URI fileUri : fileUris) {
+            String encodedPath = URLEncoder.encode(fileUri.toString(), StandardCharsets.UTF_8);
+            for (String endpoint : List.of("/metas", "/preview", "")) {
+                assertThatThrownBy(() -> client.toBlocking().retrieve(GET(filesUrl + endpoint + "?path=" + encodedPath), String.class))
+                    .as("%s%s", endpoint, fileUri)
+                    .isInstanceOfSatisfying(HttpClientResponseException.class, e -> assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode()));
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = {
+            "kestra:///io/kestra/test-nsfile-other/_files/secret.txt",
+            "kestra:///io/kestra/test-nsfile-own/_files/../../test-nsfile-other/_files/secret.txt"
+        }
+    )
+    void shouldRejectFileWhenPathIsInAnotherNamespaceFiles(String path) throws Exception {
+        // Given - the execution and its flow live in one namespace, the file in another
+        Execution execution = saveSucceededExecution("io.kestra.test-nsfile-own");
+        namespaceFactory.of(MAIN_TENANT, "io.kestra.test-nsfile-other")
+            .putFile(Path.of("/secret.txt"), new ByteArrayInputStream("sensitive-data".getBytes(StandardCharsets.UTF_8)));
+        String encodedPath = URLEncoder.encode(path, StandardCharsets.UTF_8);
+
+        // When / Then
+        assertThatThrownBy(() -> client.toBlocking().retrieve(GET("/api/v1/main/executions/" + execution.getId() + "/file?path=" + encodedPath), String.class))
+            .isInstanceOfSatisfying(HttpClientResponseException.class, e -> assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.getCode()));
+    }
+
+    @Test
+    void shouldRejectFileWhenPathOnlySharesTheStateStorePrefix() {
+        Execution execution = saveSucceededExecution("io.kestra.test-state-own");
+        String flowPath = "kestra:///io/kestra/test-state-own/" + Slugify.of(execution.getFlowId());
+
+        for (String path : List.of("kestra:///io/kestra/test-state-own/states-prod/secret.txt", flowPath + "/states-prod/secret.txt")) {
+            String encodedPath = URLEncoder.encode(path, StandardCharsets.UTF_8);
+            assertThatThrownBy(() -> client.toBlocking().retrieve(GET("/api/v1/main/executions/" + execution.getId() + "/file?path=" + encodedPath), String.class))
+                .as(path)
+                .isInstanceOfSatisfying(HttpClientResponseException.class, e -> assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.getCode()));
+        }
+    }
+
+    private Execution saveSucceededExecution(String namespace) {
+        FlowWithSource flow = flowRepository.create(GenericFlow.fromYaml(MAIN_TENANT, """
+            id: %s
+            namespace: %s
+            tasks:
+              - id: log
+                type: io.kestra.plugin.core.log.Log
+                message: hello
+            """.formatted(IdUtils.create(), namespace)));
+        Execution execution = Execution.builder()
+            .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
+            .namespace(namespace)
+            .flowId(flow.getId())
+            .flowRevision(flow.getRevision())
+            .state(new State().withState(State.Type.SUCCESS))
+            .build();
+        return executionRepository.save(execution);
     }
 
     @Test

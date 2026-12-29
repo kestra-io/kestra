@@ -20,9 +20,10 @@ export function resolveSectionItemIds(
         return savedOrder.filter((id) => existing.has(id))
     }
 
+    const sectionIds = new Set(menu.map((section) => menuSectionId(section)))
     const movedElsewhere = new Set<string>()
     for (const [otherSectionId, otherOrder] of Object.entries(menuItemOrder)) {
-        if (otherSectionId === sectionId || otherOrder === undefined) continue
+        if (otherSectionId === sectionId || otherOrder === undefined || !sectionIds.has(otherSectionId)) continue
         for (const id of otherOrder) movedElsewhere.add(id)
     }
 

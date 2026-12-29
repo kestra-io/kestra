@@ -3,7 +3,7 @@ import {flushPromises, mount} from "@vue/test-utils"
 import {createI18n} from "vue-i18n"
 import {createPinia} from "pinia"
 import {nextTick, reactive} from "vue"
-import KestraDesignSystem from "@kestra-io/design-system"
+import KestraDesignSystem, {KsExecutionStatus} from "@kestra-io/design-system"
 import {memoryRouter} from "../../../tests/unit/memoryRouter"
 
 const store = vi.hoisted(() => ({
@@ -13,6 +13,7 @@ const store = vi.hoisted(() => ({
         loadLogs: ReturnType<typeof vi.fn>
         reusedLogsOf: ReturnType<typeof vi.fn>
         isReusedTaskRun: ReturnType<typeof vi.fn>
+        reusedTaskRunSourceOf: ReturnType<typeof vi.fn>
         followLogs: ReturnType<typeof vi.fn>
         loadFlowForExecution: ReturnType<typeof vi.fn>
         subscribeToExecution: ReturnType<typeof vi.fn>
@@ -32,8 +33,50 @@ vi.mock("@kestra-io/kestra-sdk/outputs", () => ({
     taskRunOutputs: vi.fn().mockResolvedValue({}),
     taskOutputsInformation: vi.fn().mockResolvedValue([]),
 }))
+const scrollerMocks = vi.hoisted(() => ({
+    scrollToItemCalls: [] as {taskRunId?: string; index: number; options?: unknown}[],
+    scrollToItem: vi.fn(),
+}))
 
+vi.mock("vue-virtual-scroller", async () => {
+    const {defineComponent, h} = await import("vue")
+
+    return {
+        DynamicScroller: defineComponent({
+            inheritAttrs: true,
+            props: ["items"],
+            setup(props, {attrs, slots, expose}) {
+                const scrollToItem = vi.fn((index: number, options?: unknown) => {
+                    const taskRunId = attrs["data-scroll-key"]
+                    if (typeof taskRunId === "string") {
+                        scrollerMocks.scrollToItemCalls.push({taskRunId, index, options})
+                    }
+                    scrollerMocks.scrollToItem(index, options)
+                })
+                expose({
+                    scrollToItem,
+                })
+
+                return () => h("div", attrs, [
+                    ...(slots.before ? [slots.before()] : []),
+                    ...(props.items ?? []).map((item: unknown, index: number) =>
+                        slots.default?.({item, index, active: true}),
+                    ),
+                ])
+            },
+        }),
+        DynamicScrollerItem: defineComponent({
+            inheritAttrs: false,
+            setup(_, {slots}) {
+                return () => slots.default?.()
+            },
+        }),
+    }
+})
+
+import {taskRunOutputs} from "@kestra-io/kestra-sdk/outputs"
 import TaskRunDetails from "./TaskRunDetails.vue"
+import TaskRunLoopProgress from "./TaskRunLoopProgress.vue"
 
 const i18n = createI18n({legacy: false, globalInjection: true, locale: "en", messages: {en: {}}})
 
@@ -49,6 +92,23 @@ const execution = (id: string, state: string) => ({
     taskRunList: [],
 })
 
+const executionWithTaskRuns = (id: string) => ({
+    ...execution(id, "FAILED"),
+    taskRunList: [
+        {
+            id: "tr-failed",
+            taskId: "first",
+            state: {current: "FAILED"},
+            attempts: [{state: {current: "FAILED"}}],
+        },
+        {
+            id: "tr-success",
+            taskId: "second",
+            state: {current: "SUCCESS"},
+            attempts: [{state: {current: "SUCCESS"}}],
+        },
+    ],
+})
 const logsFor = (id: string) => [{level: "INFO", taskRunId: "tr-1", message: `log of ${id}`}]
 
 function mountDetails(props: {targetExecutionId?: string} = {}) {
@@ -62,6 +122,7 @@ describe("TaskRunDetails log loading across executions", () => {
     let openedStreams: string[]
 
     afterEach(() => {
+        vi.mocked(taskRunOutputs).mockReset().mockResolvedValue({})
         vi.useRealTimers()
     })
 
@@ -73,12 +134,15 @@ describe("TaskRunDetails log loading across executions", () => {
     beforeEach(() => {
         vi.useFakeTimers()
         openedStreams = []
+        scrollerMocks.scrollToItemCalls = []
+        scrollerMocks.scrollToItem.mockClear()
         store.executions = reactive({
             execution: undefined,
             logs: undefined,
             loadLogs: vi.fn(({executionId}: {executionId: string}) => Promise.resolve(logsFor(executionId))),
             reusedLogsOf: vi.fn(() => []),
             isReusedTaskRun: vi.fn(() => false),
+            reusedTaskRunSourceOf: vi.fn(() => undefined),
             followLogs: vi.fn(({id}: {id: string}) => {
                 openedStreams.push(id)
                 return Promise.resolve({close: vi.fn(), onmessage: null, onerror: null})
@@ -256,5 +320,102 @@ describe("TaskRunDetails log loading across executions", () => {
         expect(store.executions.reusedLogsOf).toHaveBeenCalledWith("exec-2", {value: "INFO", direction: "min"})
         expect(wrapper.emitted("log-indices-by-level")?.at(-1)).toEqual([{INFO: ["0/0"]}])
         expect(wrapper.find("[data-test=\"task-run-reused\"]").text()).toBe("reused_task_run.label")
+    })
+
+    it("should repeat the task status in the attempt row only when the task ran more than once", async () => {
+        store.executions.loadLogs.mockResolvedValue([
+            {level: "INFO", taskRunId: "tr-once", attemptNumber: 0, message: "once"},
+            {level: "INFO", taskRunId: "tr-retried", attemptNumber: 1, message: "retried"},
+        ])
+        store.executions.execution = {
+            ...execution("exec-1", "SUCCESS"),
+            taskRunList: [
+                {id: "tr-once", taskId: "once", state: {current: "SUCCESS"}, attempts: [{state: {current: "SUCCESS"}}]},
+                {id: "tr-retried", taskId: "retried", state: {current: "SUCCESS"}, attempts: [{state: {current: "FAILED"}}, {state: {current: "SUCCESS"}}]},
+            ],
+        } as ReturnType<typeof execution>
+        const wrapper = mountDetails()
+        await flushPromises()
+
+        expect(wrapper.findAllComponents(KsExecutionStatus)).toHaveLength(3)
+    })
+
+    it("should scroll failed task logs to the bottom when subsequent task runs exist", async () => {
+        store.executions.loadLogs.mockResolvedValue([
+            {
+                level: "INFO",
+                taskRunId: "tr-failed",
+                attemptNumber: 0,
+                message: "first log line",
+            },
+            {
+                level: "ERROR",
+                taskRunId: "tr-failed",
+                attemptNumber: 0,
+                message: "final error line",
+            },
+        ])
+        store.executions.execution = executionWithTaskRuns("exec-1") as never
+        const wrapper = mountDetails()
+        await flushPromises()
+        await nextTick()
+        await flushPromises()
+
+        expect(scrollerMocks.scrollToItemCalls).toContainEqual({taskRunId: "tr-failed", index: 1, options: {align: "end"}})
+
+        wrapper.unmount()
+    })
+
+    it("should keep refreshing the loop progress after the execution failed while iterations are still running", async () => {
+        let loopOutputs = {iterationCount: 4, runningIterations: 2, terminatedIterations: {FAILED: 1, SUCCESS: 1}}
+        vi.mocked(taskRunOutputs).mockImplementation(() => Promise.resolve(loopOutputs))
+        store.executions.execution = {
+            ...execution("exec-1", "FAILED"),
+            taskRunList: [{id: "tr-loop", taskId: "loop", state: {current: "FAILED"}, attempts: [{state: {current: "FAILED"}}]}],
+        } as never
+        const wrapper = mount(TaskRunDetails, {
+            props: {targetFlow: {id: "simple-dag", namespace: "company.team", disabled: false, draft: false, deleted: false, tasks: [{id: "loop", type: "io.kestra.plugin.core.flow.Loop"}]}},
+            global: {plugins: [i18n, KestraDesignSystem, memoryRouter(), createPinia()], stubs: {TaskIcon: true}},
+        })
+        await flushPromises()
+        expect(wrapper.findComponent(TaskRunLoopProgress).text()).toContain("50.0%")
+
+        loopOutputs = {iterationCount: 4, runningIterations: 1, terminatedIterations: {FAILED: 1, SUCCESS: 2}}
+        await vi.advanceTimersByTimeAsync(10_000)
+        expect(wrapper.findComponent(TaskRunLoopProgress).text()).toContain("75.0%")
+
+        loopOutputs = {iterationCount: 4, runningIterations: 0, terminatedIterations: {FAILED: 1, SUCCESS: 3}}
+        await vi.advanceTimersByTimeAsync(10_000)
+        expect(wrapper.findComponent(TaskRunLoopProgress).text()).toContain("100.0%")
+
+        const calls = vi.mocked(taskRunOutputs).mock.calls.length
+        await vi.advanceTimersByTimeAsync(60_000)
+        expect(vi.mocked(taskRunOutputs).mock.calls.length).toBe(calls)
+        wrapper.unmount()
+    })
+
+    it("should keep refreshing the loop progress after one outputs request fails", async () => {
+        let loopOutputs = {iterationCount: 4, runningIterations: 2, terminatedIterations: {FAILED: 1, SUCCESS: 1}}
+        let failing = false
+        vi.mocked(taskRunOutputs).mockImplementation(() => failing ? Promise.reject(new Error("502")) : Promise.resolve(loopOutputs))
+        store.executions.execution = {
+            ...execution("exec-1", "FAILED"),
+            taskRunList: [{id: "tr-loop", taskId: "loop", state: {current: "FAILED"}, attempts: [{state: {current: "FAILED"}}]}],
+        } as never
+        const wrapper = mount(TaskRunDetails, {
+            props: {targetFlow: {id: "simple-dag", namespace: "company.team", disabled: false, draft: false, deleted: false, tasks: [{id: "loop", type: "io.kestra.plugin.core.flow.Loop"}]}},
+            global: {plugins: [i18n, KestraDesignSystem, memoryRouter(), createPinia()], stubs: {TaskIcon: true}},
+        })
+        await flushPromises()
+        expect(wrapper.findComponent(TaskRunLoopProgress).text()).toContain("50.0%")
+
+        failing = true
+        await vi.advanceTimersByTimeAsync(10_000)
+
+        failing = false
+        loopOutputs = {iterationCount: 4, runningIterations: 0, terminatedIterations: {FAILED: 1, SUCCESS: 3}}
+        await vi.advanceTimersByTimeAsync(10_000)
+        expect(wrapper.findComponent(TaskRunLoopProgress).text()).toContain("100.0%")
+        wrapper.unmount()
     })
 })

@@ -7,7 +7,9 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
+import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.apache.commons.lang3.RandomStringUtils;
@@ -18,18 +20,23 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.google.common.base.CaseFormat;
 import com.google.common.collect.ImmutableMap;
 
+import io.kestra.core.assets.AssetEmitContext;
 import io.kestra.core.assets.AssetManagerFactory;
 import io.kestra.core.encryption.EncryptionConfig;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.models.Plugin;
+import io.kestra.core.models.assets.AssetsDeclaration;
+import io.kestra.core.models.assets.TriggerAssetsDeclaration;
 import io.kestra.core.models.executions.AbstractMetricEntry;
 import io.kestra.core.models.executions.TaskRun;
+import io.kestra.core.models.flows.State;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.Task;
 import io.kestra.core.models.tasks.common.EncryptedString;
 import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.plugins.PluginConfigurations;
+import io.kestra.core.queues.QueueException;
 import io.kestra.core.services.KVStoreService;
 import io.kestra.core.storages.Storage;
 import io.kestra.core.storages.StorageInterface;
@@ -39,6 +46,7 @@ import io.kestra.core.utils.MapUtils;
 import io.kestra.core.utils.VersionProvider;
 
 import io.micronaut.context.ApplicationContext;
+import io.micronaut.core.annotation.Nullable;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
@@ -55,6 +63,9 @@ import static io.kestra.core.utils.Rethrow.throwFunction;
 public class DefaultRunContext extends RunContext {
     /** The only variables that can hold an {@link EncryptedString}, so the only ones worth walking on read. */
     private static final Set<String> SECRET_BEARING_VARIABLES = Set.of("inputs", "outputs", "trigger");
+
+    /** {@code execution} is not one of them: the notification templates are rendered with the execution they report on. */
+    private static final Set<String> NON_REPLACEABLE_VARIABLES = Set.of("flow", RunVariables.SECRET_CONSUMER_VARIABLE_NAME);
 
     // Prefix kept when shortening an over-long dynamic-taskrun id; leaves room for "-" + a 5-digit hash
     // suffix so the result stays within Task.ID_MAX_LENGTH (250 + 1 + 5 = 256) while staying collision-safe.
@@ -73,6 +84,7 @@ public class DefaultRunContext extends RunContext {
     private LocalPath localPath;
     private SDK sdk;
     private Checkpoints checkpoints;
+    private Traces traces;
 
     private Map<String, Object> variables;
     private boolean decryptVariables = true;
@@ -84,13 +96,14 @@ public class DefaultRunContext extends RunContext {
     private Storage storage;
     private Map<String, Object> pluginConfiguration;
     private List<String> secretOutputs;
-    private String traceParent;
+    private volatile String traceParent;
 
     // those are only used to validate dynamic properties inside the RunContextProperty
     private Task task;
     private AbstractTrigger trigger;
 
     private volatile AssetEmitter assetEmitter;
+    private AssetEmitContext assetEmitContext;
 
     private final AtomicBoolean isInitialized = new AtomicBoolean(false);
 
@@ -214,6 +227,7 @@ public class DefaultRunContext extends RunContext {
             this.assetManagerFactory = applicationContext.getBean(AssetManagerFactory.class);
             this.sdk = applicationContext.getBean(RunContextSDKFactory.class).create(applicationContext, this);
             this.checkpoints = applicationContext.getBean(RunContextCheckpointsFactory.class).create(this);
+            this.traces = applicationContext.getBean(RunContextTracesFactory.class).create(applicationContext, this);
         }
     }
 
@@ -233,6 +247,14 @@ public class DefaultRunContext extends RunContext {
         if (!ListUtils.isEmpty(secretOutputs)) {
             secretOutputs.forEach(logger::usedSecret);
         }
+    }
+
+    boolean hasSecrets() {
+        return logger.hasSecrets();
+    }
+
+    String maskSecrets(final String data) {
+        return logger.maskSecrets(data);
     }
 
     /**
@@ -258,6 +280,24 @@ public class DefaultRunContext extends RunContext {
         this.task = task;
     }
 
+    void setAssetEmitContext(final AssetEmitContext assetEmitContext) {
+        this.assetEmitContext = assetEmitContext;
+    }
+
+    /**
+     * Returns an emitter for the assets declared under the task's {@code assets}, sent on behalf of its task run in the given state.
+     * Only the worker writes declared assets, so unlike {@link #assets()} this is not on {@link RunContext}.
+     */
+    public AssetEmitter assets(Declared declared) {
+        return assetManagerFactory.declared(this, assetEmitContext, declared.state(), declared.endDate(), declared.alreadyUsed());
+    }
+
+    public void finishAssets(State.Type state, AssetEmit used) {
+        if (assetEmitContext != null) {
+            assetManagerFactory.finish(this, assetEmitContext, state, used);
+        }
+    }
+
     void setTrigger(final AbstractTrigger trigger) {
         this.trigger = trigger;
     }
@@ -276,6 +316,7 @@ public class DefaultRunContext extends RunContext {
         runContext.pluginConfiguration = this.pluginConfiguration;
         runContext.secretOutputs = this.secretOutputs;
         runContext.decryptVariables = this.decryptVariables;
+        runContext.assetEmitContext = this.assetEmitContext;
         if (isInitialized.get()) {
             //Inject all services
             runContext.init(applicationContext);
@@ -307,6 +348,14 @@ public class DefaultRunContext extends RunContext {
         return variableRenderer.renderTyped(inline, getVariables());
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Object renderTyped(String inline, Map<String, Object> variables) throws IllegalVariableEvaluationException {
+        return variableRenderer.renderTyped(inline, mergeVariables(variables));
+    }
+
     @Override
     public <T> RunContextProperty<T> render(Property<T> inline) {
         return new RunContextProperty<>(inline, this);
@@ -317,7 +366,7 @@ public class DefaultRunContext extends RunContext {
      */
     @Override
     public String render(String inline, Map<String, Object> variables) throws IllegalVariableEvaluationException {
-        return variableRenderer.render(inline, mergeWithNullableValues(getVariables(), decryptVariables(variables)));
+        return variableRenderer.render(inline, mergeVariables(variables));
     }
 
     /**
@@ -333,7 +382,7 @@ public class DefaultRunContext extends RunContext {
      */
     @Override
     public List<String> render(List<String> inline, Map<String, Object> variables) throws IllegalVariableEvaluationException {
-        return variableRenderer.render(inline, mergeWithNullableValues(getVariables(), decryptVariables(variables)));
+        return variableRenderer.render(inline, mergeVariables(variables));
     }
 
     /**
@@ -349,7 +398,7 @@ public class DefaultRunContext extends RunContext {
      */
     @Override
     public Set<String> render(Set<String> inline, Map<String, Object> variables) throws IllegalVariableEvaluationException {
-        return variableRenderer.render(inline, mergeWithNullableValues(getVariables(), decryptVariables(variables)));
+        return variableRenderer.render(inline, mergeVariables(variables));
     }
 
     @Override
@@ -359,7 +408,7 @@ public class DefaultRunContext extends RunContext {
 
     @Override
     public Map<String, Object> render(Map<String, Object> inline, Map<String, Object> variables) throws IllegalVariableEvaluationException {
-        return variableRenderer.render(inline, mergeWithNullableValues(getVariables(), decryptVariables(variables)));
+        return variableRenderer.render(inline, mergeVariables(variables));
     }
 
     @Override
@@ -373,7 +422,7 @@ public class DefaultRunContext extends RunContext {
             return null;
         }
 
-        Map<String, Object> allVariables = mergeWithNullableValues(getVariables(), decryptVariables(variables));
+        Map<String, Object> allVariables = mergeVariables(variables);
         Map<String, String> rendered = new LinkedHashMap<>();
         for (Map.Entry<String, String> entry : inline.entrySet()) {
             String renderedKey = this.render(entry.getKey(), allVariables);
@@ -511,9 +560,21 @@ public class DefaultRunContext extends RunContext {
         return this;
     }
 
+    /**
+     * Adds the given variables to the ones of this run context, which keeps its own {@link #NON_REPLACEABLE_VARIABLES}.
+     */
+    private Map<String, Object> mergeVariables(Map<String, Object> additionalVariables) {
+        Map<String, Object> ownVariables = getVariables();
+        Map<String, Object> merged = mergeWithNullableValues(ownVariables, decryptVariables(additionalVariables));
+        NON_REPLACEABLE_VARIABLES.stream()
+            .filter(ownVariables::containsKey)
+            .forEach(name -> merged.put(name, ownVariables.get(name)));
+        return merged;
+    }
+
     private Map<String, Object> decryptVariables(Map<String, Object> variables) {
         if (secretKey.isPresent()) {
-            final Secret secret = new Secret(secretKey, logger);
+            final Secret secret = new Secret(secretKey, logger, logger::usedSecret);
             return secret.decrypt(variables);
         }
         return variables;
@@ -693,17 +754,39 @@ public class DefaultRunContext extends RunContext {
         if (this.assetEmitter == null) {
             synchronized (this) {
                 if (this.assetEmitter == null) {
-                    this.assetEmitter = assetManagerFactory.of(
-                        Optional.ofNullable(task).map(Task::getAssets)
-                            .or(() -> Optional.ofNullable(trigger).map(AbstractTrigger::getAssets))
-                            .flatMap(throwFunction(assets -> render(assets.getEnableAuto()).as(Boolean.class)))
-                            .orElse(false)
+                    this.assetEmitter = new DynamicTaskRunAssetEmitter(
+                        assetManagerFactory.of(
+                            this,
+                            assetEmitContext,
+                            Optional.ofNullable(task).map(Task::getAssets).map(AssetsDeclaration::getEnableAuto)
+                                .or(() -> Optional.ofNullable(trigger).map(AbstractTrigger::getAssets).map(TriggerAssetsDeclaration::getEnableAuto))
+                                .flatMap(throwFunction(enableAuto -> render(enableAuto).as(Boolean.class)))
+                                .orElse(true)
+                        ),
+                        Optional.ofNullable(assetEmitContext).map(AssetEmitContext::taskRunId).orElse(null)
                     );
                 }
             }
         }
 
         return this.assetEmitter;
+    }
+
+    /**
+     * Sends what the task emitted on behalf of the dynamic task runs it registered, with those task runs as the executor receives them.
+     * Called once the attempt ends with a result, since the dynamic task runs only reach the executor with it.
+     */
+    public void emitAssetsOfDynamicTaskRuns() {
+        if (this.assetEmitter instanceof DynamicTaskRunAssetEmitter emitter) {
+            emitter.send(this.dynamicWorkerTaskResult, logger());
+        }
+    }
+
+    /**
+     * @return the emitter of this run context, empty when nothing asked for one, so nothing was emitted
+     */
+    public Optional<AssetEmitter> assetsIfCreated() {
+        return Optional.ofNullable(this.assetEmitter);
     }
 
     @Override
@@ -725,6 +808,12 @@ public class DefaultRunContext extends RunContext {
     public Checkpoints checkpoints() {
         return this.checkpoints;
     }
+
+    @Override
+    public Traces traces() {
+        return this.traces;
+    }
+
 
     @SuppressWarnings("unchecked")
     @Override
@@ -815,6 +904,81 @@ public class DefaultRunContext extends RunContext {
             context.task = task;
             context.trigger = trigger;
             return context;
+        }
+    }
+
+    /**
+     * @param alreadyUsed the ids of the assets whose usage this task run already recorded, which are only linked and written again
+     */
+    public record Declared(State.Type state, @Nullable Instant endDate, Set<String> alreadyUsed) {
+    }
+
+    /**
+     * Holds the emits made on behalf of dynamic task runs until {@link #emitAssetsOfDynamicTaskRuns()}, so they never name a task run the executor may never receive.
+     */
+    private static final class DynamicTaskRunAssetEmitter implements AssetEmitter {
+        private final AssetEmitter delegate;
+        @Nullable
+        private final String taskRunId;
+        private final List<Map.Entry<String, AssetEmit>> held = new CopyOnWriteArrayList<>();
+
+        private DynamicTaskRunAssetEmitter(AssetEmitter delegate, @Nullable String taskRunId) {
+            this.delegate = delegate;
+            this.taskRunId = taskRunId;
+        }
+
+        @Override
+        public void emit(AssetEmit assetEmit) throws QueueException {
+            delegate.emit(assetEmit);
+        }
+
+        @Override
+        public void emitFor(TaskRun dynamicTaskRun, AssetEmit assetEmit) {
+            if (taskRunId != null && !taskRunId.equals(dynamicTaskRun.getParentTaskRunId())) {
+                throw new IllegalArgumentException(
+                    "Cannot emit assets on behalf of task run '%s': it is not a dynamic task run of the emitting task run.".formatted(dynamicTaskRun.getId())
+                );
+            }
+            held.add(Map.entry(dynamicTaskRun.getId(), assetEmit));
+        }
+
+        @Override
+        public List<AssetEmit> emitted() {
+            return delegate.emitted();
+        }
+
+        @Override
+        public List<String> failures() {
+            return delegate.failures();
+        }
+
+        @Override
+        public List<String> lockRefusals() {
+            return delegate.lockRefusals();
+        }
+
+        private void send(List<WorkerTaskResult> registered, Logger logger) {
+            Map<String, TaskRun> registeredById = new HashMap<>();
+            registered.stream().map(WorkerTaskResult::getTaskRun).filter(Objects::nonNull).forEach(taskRun -> registeredById.put(taskRun.getId(), taskRun));
+            try {
+                for (Map.Entry<String, AssetEmit> emit : held) {
+                    TaskRun dynamicTaskRun = registeredById.get(emit.getKey());
+                    if (dynamicTaskRun == null) {
+                        logger.warn("The assets emitted on behalf of task run '{}' are dropped because the task never registered it as a dynamic task run.", emit.getKey());
+                        continue;
+                    }
+                    try {
+                        delegate.emitFor(dynamicTaskRun, emit.getValue());
+                    } catch (UnsupportedOperationException e) {
+                        logger.debug("Asset emission is not supported in this edition, the assets of the dynamic task runs are skipped.");
+                        return;
+                    } catch (Exception e) {
+                        logger.warn("Unable to send the assets emitted on behalf of task run '{}'.", emit.getKey(), e);
+                    }
+                }
+            } finally {
+                held.clear();
+            }
         }
     }
 }

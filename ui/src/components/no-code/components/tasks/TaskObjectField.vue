@@ -5,7 +5,8 @@
             :is="type"
             v-bind="componentProps"
             :disabled
-            class="mt-1 mb-2 wrapper"
+            :data-test="fieldKey ? `field-${fieldKey}` : undefined"
+            class="wrapper task-field-spacing"
         />
         <FieldValidationErrors :errors="fieldErrors" />
     </template>
@@ -20,10 +21,11 @@
         />
         <FieldValidationErrors :errors="fieldErrors" />
     </template>
-    <div v-else-if="isNestedObject" class="nested-card">
+    <div v-else-if="isNestedObject" class="nested-card" :data-test="`field-${fieldKey}`">
         <div class="nested-card-head">
             <span class="nested-card-label">{{ fieldKey }}</span>
             <ClearButton
+                data-test="task-object-field-clear-button"
                 v-if="isAnyOf && !isRequired && hasSelectedASchema"
                 @click="modelValue = undefined; taskComponent?.resetSelectType?.();"
             />
@@ -32,12 +34,12 @@
                 v-if="hasTooltip && !inlineHelp"
                 placement="left-start"
                 :showArrow="false"
-                popperClass="singleton-tooltip"
+                :popperStyle="HELP_TOOLTIP_STYLE"
             >
                 <template #content>
-                    <KsMarkdown class="markdown-tooltip" :content="helpText" />
+                    <KsMarkdown class="markdown-tooltip" data-test="field-help-tooltip" :content="helpText" />
                 </template>
-                <Help />
+                <Help data-test="field-help" />
             </KsTooltip>
         </div>
         <div class="nested-card-body">
@@ -58,6 +60,9 @@
     </div>
     <KsFormItem
         v-else-if="fieldKey"
+        class="field-form-item"
+        stacked
+        wideLabel
         :required="isRequired"
         for=""
         :data-test="`field-${fieldKey}`"
@@ -80,6 +85,7 @@
                     </span>
 
                     <ClearButton
+                        data-test="task-object-field-clear-any-of"
                         v-if="isAnyOf && !isRequired && hasSelectedASchema"
                         @click="modelValue = undefined; taskComponent?.resetSelectType?.();"
                     />
@@ -89,15 +95,16 @@
                     v-if="!isAnyOf && hasTooltip && !inlineHelp"
                     placement="left-start"
                     :showArrow="false"
-                    popperClass="singleton-tooltip"
+                    :popperStyle="HELP_TOOLTIP_STYLE"
                 >
                     <template #content>
                         <KsMarkdown
                             class="markdown-tooltip"
+                            data-test="field-help-tooltip"
                             :content="helpText"
                         />
                     </template>
-                    <Help />
+                    <Help data-test="field-help" />
                 </KsTooltip>
                 <TaskLabelWithBoolean
                     class="inline-boolean"
@@ -114,6 +121,7 @@
                     class="inline-number"
                 />
                 <KsIconButton
+                    data-test="task-object-field-pebble-state"
                     v-if="hasToggle"
                     filled
                     class="inline-code-toggle"
@@ -132,7 +140,7 @@
             :is="type"
             v-bind="componentProps"
             :disabled
-            class="mt-1 mb-2 wrapper"
+            class="wrapper task-field-spacing"
         />
         <KsMarkdown
             v-if="inlineHelp && inlineHelpText && !isBoolean && !isNumber"
@@ -151,7 +159,7 @@
 <script setup lang="ts">
     import {computed, inject, ref, useTemplateRef} from "vue"
     import {useBlockComponent} from "./useBlockComponent"
-    import {FIELD_NAV_INJECTION_KEY, FIELD_VALIDATION_ERRORS_INJECTION_KEY, PLUGIN_DEFAULTS_INJECTION_KEY} from "../../injectionKeys"
+    import {BLOCK_COMPONENT_OVERRIDE_INJECTION_KEY, FIELD_NAV_INJECTION_KEY, FIELD_VALIDATION_ERRORS_INJECTION_KEY, PLUGIN_DEFAULTS_INJECTION_KEY} from "../../injectionKeys"
 
     import ClearButton from "./ClearButton.vue"
     import {KsMarkdown} from "@kestra-io/design-system"
@@ -160,20 +168,24 @@
     import {errorsOnFieldOrItems} from "../../../../utils/validationErrors"
     import IconCodeTags from "vue-material-design-icons/CodeTags.vue"
     import TaskLabelWithBoolean from "./TaskLabelWithBoolean.vue"
+    import type {Schema} from "./getTaskComponent"
+    import type {FieldValue} from "../../utils/types"
 
-    const modelValue = defineModel<any>()
+    const HELP_TOOLTIP_STYLE = {maxWidth: "300px", background: "var(--ks-bg-overlay)"}
+
+    const modelValue = defineModel<FieldValue>()
 
     const props = withDefaults(defineProps<{
-        schema: any;
+        schema: Schema;
         root?: string;
         fieldKey: string;
-        task: any;
+        task?: Record<string, unknown>;
         required?: string[];
         disabled?: boolean;
         siblingKeys?: string[];
         rootOverride?: string;
         frameRoot?: boolean;
-    }>(), {frameRoot: false})
+    }>(), {task: undefined, frameRoot: false})
 
     const taskComponent = useTemplateRef<{resetSelectType?: () => void}>("taskComponent")
 
@@ -201,10 +213,10 @@
     const componentProps = computed(() => {
         return {
             modelValue: modelValue.value,
-            "onUpdate:modelValue": (value: Record<string, any> | string | number | boolean | Array<any>) => {
+            "onUpdate:modelValue": (value: FieldValue) => {
                 modelValue.value = value
             },
-            "onUpdate:selectedSchema": (value: any) => {
+            "onUpdate:selectedSchema": (value: string | undefined) => {
                 hasSelectedASchema.value = value !== undefined
             },
             pebble: pebbleState.value,
@@ -256,9 +268,11 @@
     )
 
     const {getBlockComponent} = useBlockComponent()
+    const blockComponentOverride = inject(BLOCK_COMPONENT_OVERRIDE_INJECTION_KEY, undefined)
 
     const type = computed(() => {
-        return getBlockComponent.value(props.schema ?? {}, props.fieldKey, props.siblingKeys)
+        return blockComponentOverride?.(props.fieldKey, props.task)
+            ?? getBlockComponent.value(props.schema ?? {}, props.fieldKey, props.siblingKeys)
     })
 
 
@@ -284,7 +298,7 @@
     const isObjectAnyOf = computed(() => {
         const anyOf = props.schema?.anyOf
         if (!Array.isArray(anyOf) || anyOf.length === 0) return false
-        return anyOf.every((s: any) => s.$ref || s.allOf || s.type === "object")
+        return anyOf.every((s) => s.$ref || s.allOf || s.type === "object")
     })
 
     const isNestedObject = computed(() =>
@@ -295,15 +309,13 @@
 </script>
 
 <style scoped>
-.kel-form-item {
-    width: 100%;
+.task-field-spacing {
+    margin-top: var(--ks-spacing-1);
+    margin-bottom: var(--ks-spacing-2);
+}
 
-    & > :deep(.kel-form-item__label) {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        padding: 0;
-    }
+.field-form-item {
+    width: 100%;
 }
 
 .field-help {

@@ -1,9 +1,12 @@
 package io.kestra.webserver.controllers.api;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -11,30 +14,43 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 
+import io.kestra.core.events.Actor;
+import io.kestra.core.events.CrudEventType;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.mcp.models.McpServer;
 import io.kestra.core.mcp.repositories.McpServerRepositoryInterface;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.executions.Execution;
+import io.kestra.core.models.flows.DependsOn;
 import io.kestra.core.models.flows.Flow;
+import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.GenericFlow;
+import io.kestra.core.models.flows.Input;
 import io.kestra.core.models.flows.Type;
+import io.kestra.core.models.flows.input.FileInput;
 import io.kestra.core.models.flows.input.FormInput;
+import io.kestra.core.models.flows.input.SecretInput;
 import io.kestra.core.models.flows.input.StringInput;
 import io.kestra.core.models.property.Property;
+import io.kestra.core.models.tasks.common.EncryptedString;
 import io.kestra.core.repositories.ArrayListTotal;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.tenant.TenantService;
 import io.kestra.core.utils.CountDownLatchTask;
 import io.kestra.core.utils.IdUtils;
+import io.kestra.plugin.core.debug.Return;
 import io.kestra.plugin.core.execution.Fail;
 import io.kestra.plugin.core.trigger.McpToolTrigger;
+import io.kestra.webserver.services.ActorResolver;
+import io.kestra.webserver.services.DefaultActorResolver;
 
 import io.micronaut.data.model.Pageable;
 import io.micronaut.http.*;
 import io.micronaut.http.client.annotation.Client;
+import io.micronaut.http.client.exceptions.HttpClientResponseException;
 import io.micronaut.reactor.http.client.ReactorHttpClient;
+import io.micronaut.test.annotation.MockBean;
 import io.modelcontextprotocol.json.McpJsonMapper;
 import io.modelcontextprotocol.json.jackson3.JacksonMcpJsonMapper;
 import io.modelcontextprotocol.spec.HttpHeaders;
@@ -45,7 +61,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 import static io.micronaut.http.HttpRequest.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.awaitility.Awaitility.await;
 
 /**
  * Integration tests for MCP tool invocation that require a running executor.
@@ -65,6 +83,7 @@ class McpToolControllerRunnerTest {
 
     private static final McpJsonMapper MCP_MAPPER = new JacksonMcpJsonMapper(JsonMapper.builder().build());
 
+    private static final Actor ACTOR = new Actor("actor-id", "10.0.0.1", null);
     private static final McpSchema.JSONRPCRequest INITIALIZE_REQUEST = new McpSchema.JSONRPCRequest(
         McpSchema.JSONRPC_VERSION,
         McpSchema.METHOD_INITIALIZE,
@@ -79,6 +98,11 @@ class McpToolControllerRunnerTest {
     @Inject
     @Client("/")
     ReactorHttpClient client;
+
+    @MockBean(DefaultActorResolver.class)
+    ActorResolver actorResolver() {
+        return () -> ACTOR;
+    }
 
     @Inject
     McpServerRepositoryInterface mcpServerRepository;
@@ -180,7 +204,7 @@ class McpToolControllerRunnerTest {
     }
 
     @Test
-    void shouldSetMcpServerAndSessionLabelsWhenExecutionCreated() throws InterruptedException {
+    void shouldLabelAndAttributeExecutionToCallerWhenToolCreatesIt() throws InterruptedException {
         // Given
         String serverId = saveServer(false, null);
         String flowId = IdUtils.create();
@@ -232,9 +256,18 @@ class McpToolControllerRunnerTest {
         assertThat(executions.getFirst().getLabels())
             .extracting(Label::key, Label::value)
             .contains(
+                tuple(Label.FROM, Label.FromLabel.MCP.value),
                 tuple(Label.MCP_SERVER_ID, serverId),
                 tuple(Label.MCP_SESSION_ID, sessionId)
             );
+        String executionId = executions.getFirst().getId();
+        Actor creator = await().atMost(Duration.ofSeconds(10)).until(
+            () -> ExecutionControllerRunnerTest.ExecutionCrudEventListener.events().stream()
+                .filter(event -> CrudEventType.CREATE.equals(event.getType()) && executionId.equals(event.getModel().getId()))
+                .findFirst(),
+            Optional::isPresent
+        ).orElseThrow().getActor();
+        assertThat(creator).isEqualTo(ACTOR);
     }
 
     @Test
@@ -305,6 +338,213 @@ class McpToolControllerRunnerTest {
         assertThat(executions).hasSize(1);
         assertThat(executions.getFirst().getInputs())
             .isEqualTo(Map.of("environment", Map.of("region", "EU")));
+    }
+
+    @Test
+    void shouldStoreSecretInputEncryptedWhenExecutionCreated() {
+        // Given
+        String serverId = saveServer(false, null);
+        SecretInput token = SecretInput.builder().id("token").type(Type.SECRET).build();
+        Flow flow = saveToolFlowWithInputs(serverId, List.of(token));
+
+        // When
+        String body = callTool(serverId, toolNameOf(flow), Map.of("token", "plain-text-token"));
+
+        // Then
+        assertThat(body).contains("\"isError\":false");
+        Map<String, Object> inputs = storedInputs(flow);
+        assertThat(inputs.get("token")).isNotEqualTo("plain-text-token");
+        assertThat(inputs.toString())
+            .contains(EncryptedString.TYPE)
+            .doesNotContain("plain-text-token");
+    }
+
+    @Test
+    void shouldNotExplainInvalidInputWhenCallerIsAnonymous() throws IOException {
+        // Given
+        String serverId = savePublicServer();
+        Flow flow = saveToolFlowWithInputs(serverId, List.of(FileInput.builder().id("document").type(Type.FILE).build()));
+        Path hostFile = Files.createTempFile("mcp-host-file", ".txt");
+
+        try {
+            // When
+            String existing = callTool(serverId, toolNameOf(flow), Map.of("document", hostFile.toString()));
+            String missing = callTool(serverId, toolNameOf(flow), Map.of("document", hostFile + "-missing"));
+
+            // Then
+            assertThat(existing).contains("\"isError\":true").doesNotContain("mcp-host-file");
+            assertThat(missing).isEqualTo(existing);
+        } finally {
+            Files.deleteIfExists(hostFile);
+        }
+    }
+
+    @Test
+    void shouldNotStoreDisabledInputWhenExecutionCreated() {
+        // Given an input that its dependsOn condition disables for the submitted mode
+        String serverId = saveServer(false, null);
+        StringInput mode = StringInput.builder()
+            .id("mode")
+            .type(Type.STRING)
+            .defaults(Property.ofValue("safe"))
+            .build();
+        StringInput restricted = StringInput.builder()
+            .id("restricted")
+            .type(Type.STRING)
+            .required(false)
+            .dependsOn(new DependsOn(List.of("mode"), "{{ inputs.mode == 'strict' }}"))
+            .build();
+        Flow flow = saveToolFlowWithInputs(serverId, List.of(mode, restricted));
+
+        // When
+        String body = callTool(serverId, toolNameOf(flow), Map.of("mode", "safe", "restricted", "submitted-anyway"));
+
+        // Then
+        assertThat(body).contains("\"isError\":false");
+        assertThat(storedInputs(flow)).isEqualTo(Map.of("mode", "safe"));
+    }
+
+    // -------------------------------------------------------------------------
+    // Draft revisions — never exposed nor executed through a flow tool
+    // -------------------------------------------------------------------------
+
+    @Test
+    void shouldNotListNorExecuteToolWhenFlowOnlyHasDraftRevisions() {
+        // Given a public server and a flow that was only ever saved as a draft
+        String serverId = savePublicServer();
+        String flowId = IdUtils.create();
+        String toolName = "tool-" + flowId.toLowerCase();
+        flowRepository.create(
+            GenericFlow.of(toolFlow(flowId, serverId, toolName, "Draft only tool")).toBuilder().draft(true).build()
+        );
+        String sessionId = initialize(serverId);
+
+        // When
+        String listBody = listTools(serverId, sessionId);
+        callToolQuietly(serverId, sessionId, toolName);
+
+        // Then
+        ArrayListTotal<Execution> executions = executionRepository.findByFlowId(TenantService.MAIN_TENANT, TEST_NAMESPACE, flowId, Pageable.unpaged());
+        assertSoftly(softly ->
+        {
+            softly.assertThat(listBody).doesNotContain(toolName);
+            softly.assertThat(executions).isEmpty();
+        });
+    }
+
+    @Test
+    void shouldListAndExecutePublishedRevisionWhenLatestRevisionIsDraft() {
+        // Given a public server and a published tool flow with a draft revision saved on top of it
+        String serverId = savePublicServer();
+        String flowId = IdUtils.create();
+        String toolName = "tool-" + flowId.toLowerCase();
+        FlowWithSource published = flowRepository.create(
+            GenericFlow.of(toolFlow(flowId, serverId, toolName, "Published description"))
+        );
+        FlowWithSource draft = flowRepository.update(
+            GenericFlow.of(toolFlow(flowId, serverId, toolName, "Draft description")).toBuilder().draft(true).build(),
+            published
+        );
+        assertThat(draft.isDraft()).isTrue();
+        assertThat(draft.getRevision()).isGreaterThan(published.getRevision());
+        String sessionId = initialize(serverId);
+
+        // When
+        String listBody = listTools(serverId, sessionId);
+        callToolQuietly(serverId, sessionId, toolName);
+
+        // Then
+        ArrayListTotal<Execution> executions = executionRepository.findByFlowId(TenantService.MAIN_TENANT, TEST_NAMESPACE, flowId, Pageable.unpaged());
+        assertSoftly(softly ->
+        {
+            softly.assertThat(listBody).contains("Published description").doesNotContain("Draft description");
+            softly.assertThat(executions).extracting(Execution::getFlowRevision).containsExactly(published.getRevision());
+        });
+    }
+
+    private String savePublicServer() {
+        String serverName = "server-" + IdUtils.create().toLowerCase();
+        McpServer mcpServer = new McpServer(
+            TenantService.MAIN_TENANT, serverName, null,
+            null, McpServer.ServerType.PUBLIC, null, null, null, false, false, false, null, null
+        );
+        return mcpServerRepository.save(null, mcpServer).id();
+    }
+
+    private static Flow toolFlow(String flowId, String serverId, String toolName, String toolDescription) {
+        return Flow.builder()
+            .id(flowId)
+            .namespace(TEST_NAMESPACE)
+            .tenantId(TenantService.MAIN_TENANT)
+            .tasks(List.of(Return.builder().id("return").type(Return.class.getName()).format(Property.ofValue(toolDescription)).build()))
+            .triggers(
+                List.of(
+                    McpToolTrigger.builder()
+                        .id("mcp-trigger")
+                        .type(McpToolTrigger.class.getName())
+                        .toolName(toolName)
+                        .title("Test Tool")
+                        .toolDescription(toolDescription)
+                        .mcpServer(serverId)
+                        .build()
+                )
+            )
+            .build();
+    }
+
+    private Flow saveToolFlowWithInputs(String serverId, List<Input<?>> inputs) {
+        String flowId = IdUtils.create();
+        Flow flow = toolFlow(flowId, serverId, "tool-" + flowId.toLowerCase(), "A test MCP tool with inputs")
+            .toBuilder()
+            .inputs(inputs)
+            .build();
+        flowRepository.create(GenericFlow.of(flow));
+        return flow;
+    }
+
+    private static String toolNameOf(Flow flow) {
+        return ((McpToolTrigger) flow.getTriggers().getFirst()).getToolName();
+    }
+
+    private String callTool(String serverId, String toolName, Map<String, Object> arguments) {
+        McpSchema.JSONRPCRequest callRequest = new McpSchema.JSONRPCRequest(
+            McpSchema.JSONRPC_VERSION,
+            McpSchema.METHOD_TOOLS_CALL,
+            3,
+            new McpSchema.CallToolRequest(toolName, arguments, null)
+        );
+        return client.toBlocking().retrieve(mcpPost(serverId, callRequest, initialize(serverId)), String.class);
+    }
+
+    private Map<String, Object> storedInputs(Flow flow) {
+        ArrayListTotal<Execution> executions = executionRepository.findByFlowId(TenantService.MAIN_TENANT, TEST_NAMESPACE, flow.getId(), Pageable.unpaged());
+        assertThat(executions).hasSize(1);
+        return executions.getFirst().getInputs();
+    }
+
+    private String listTools(String serverId, String sessionId) {
+        McpSchema.JSONRPCRequest listRequest = new McpSchema.JSONRPCRequest(
+            McpSchema.JSONRPC_VERSION,
+            McpSchema.METHOD_TOOLS_LIST,
+            2,
+            null
+        );
+        return client.toBlocking().retrieve(mcpPost(serverId, listRequest, sessionId), String.class);
+    }
+
+    /** Calls a tool that may not be exposed: only the executions it creates, or not, matter to the caller. */
+    private void callToolQuietly(String serverId, String sessionId, String toolName) {
+        McpSchema.JSONRPCRequest callRequest = new McpSchema.JSONRPCRequest(
+            McpSchema.JSONRPC_VERSION,
+            McpSchema.METHOD_TOOLS_CALL,
+            3,
+            new McpSchema.CallToolRequest(toolName, Map.of(), null)
+        );
+        try {
+            client.toBlocking().retrieve(mcpPost(serverId, callRequest, sessionId), String.class);
+        } catch (HttpClientResponseException _) {
+            // an unknown tool may be answered with an HTTP error rather than a JSON-RPC one
+        }
     }
 
     private String saveServer(boolean disabled, String instructions) {

@@ -4,6 +4,7 @@ import {createMemoryHistory, createRouter, routeLocationKey, routerKey, START_LO
 import {expect, userEvent, waitFor, within} from "storybook/test"
 import KsFilter from "./KsFilter.vue"
 import {SAME_ROW_TOLERANCE_PX} from "./filter/utils/constants"
+import {formatFilterDate, formatFilterDateRange} from "./filter/utils/filterChipFactory"
 
 const meta: Meta<typeof KsFilter> = {
     title: "Components/Data/KsFilter",
@@ -393,8 +394,8 @@ export const WithTableOptions: Story = {
         setup() {
             const ready = useIsolatedRouter()
             const tableOptions = {
-                chart: {shown: true, value: true, callback: () => {}},
-                refresh: {shown: true, callback: () => {}},
+                chart: {shown: true, value: true, callback: () => { }},
+                refresh: {shown: true, callback: () => { }},
             }
             return {ready, configuration: SIMPLE_CONFIGURATION, tableOptions}
         },
@@ -517,6 +518,54 @@ export const WithWrappedRows: Story = {
         await waitFor(() =>
             expect(getComputedStyle(groupSeparator(canvasElement)).borderRightColor).toBe(TRANSPARENT),
         )
+    },
+}
+
+const collectReducedMotionRules = (rules: CSSRuleList, selector: string): { rule: CSSMediaRule, selector: string }[] =>
+    [...rules].flatMap((rule) => {
+        if (rule instanceof CSSMediaRule && rule.conditionText.includes("prefers-reduced-motion")) {
+            return [{rule, selector: `${selector} ${rule.cssText}`}]
+        }
+        if (rule instanceof CSSStyleRule) {
+            return collectReducedMotionRules(rule.cssRules, `${selector} ${rule.selectorText}`)
+        }
+        return []
+    })
+
+const reducedMotionRules = () => [...document.styleSheets]
+    .flatMap((sheet) => {
+        try {
+            return collectReducedMotionRules(sheet.cssRules, "")
+        } catch {
+            return []
+        }
+    })
+
+export const TimeRangePopoverReducedMotion: Story = {
+    render: WithWrappedRows.render,
+    async play({canvasElement}) {
+        await userEvent.click(await within(canvasElement).findByText(/last24hours/))
+        const overlay = await waitFor(() => {
+            const element = document.querySelector<HTMLElement>(".edit-overlay")
+            if (!element || element.classList.contains("filter-popup-enter-active")) throw new Error("popover not settled")
+            return element
+        })
+        const slider = overlay.querySelector<HTMLElement>(".switch-slider")!
+        const rules = reducedMotionRules()
+            .filter(({selector}) => /filter-popup|switch-slider/.test(selector))
+            .map(({rule}) => rule)
+        expect(rules.length).toBeGreaterThanOrEqual(2)
+        const conditions = rules.map((rule) => rule.media.mediaText)
+        try {
+            rules.forEach((rule) => { rule.media.mediaText = "all" })
+            overlay.classList.add("filter-popup-leave-active", "filter-popup-leave-to")
+            expect(getComputedStyle(overlay).transitionProperty).toBe("opacity")
+            expect(getComputedStyle(overlay).transform).toBe("none")
+            expect(getComputedStyle(slider).transitionProperty).toBe("none")
+        } finally {
+            overlay.classList.remove("filter-popup-leave-active", "filter-popup-leave-to")
+            rules.forEach((rule, index) => { rule.media.mediaText = conditions[index] })
+        }
     },
 }
 
@@ -768,7 +817,7 @@ export const ComparatorDate = comparatorStory(
     DATE_KEY,
     {"filters[created][GREATER_THAN_OR_EQUAL_TO]": "2026-01-15T10:00:00.000Z"},
     "Greater Than or Equal",
-    new Date("2026-01-15T10:00:00.000Z").toLocaleDateString(),
+    formatFilterDate(new Date("2026-01-15T10:00:00.000Z")),
 )
 export const ComparatorDateRange = comparatorStory(
     DATE_RANGE_KEY,
@@ -777,7 +826,7 @@ export const ComparatorDateRange = comparatorStory(
         "filters[lastTriggered][LESS_THAN_OR_EQUAL_TO]": "2026-01-20T18:00:00.000Z",
     },
     /between/i,
-    `${new Date("2026-01-15T10:00:00.000Z").toLocaleString()} - ${new Date("2026-01-20T18:00:00.000Z").toLocaleString()}`,
+    formatFilterDateRange(new Date("2026-01-15T10:00:00.000Z"), new Date("2026-01-20T18:00:00.000Z")),
 )
 export const ComparatorSelect = comparatorStory(SELECT_KEY, {"filters[triggerState][NOT_EQUALS]": "DISABLED"}, "Not Equals", "DISABLED")
 export const ComparatorRadio = comparatorStory(RADIO_KEY, {"filters[childFilter][EQUALS]": "CHILD"}, null, "CHILD")
@@ -785,3 +834,35 @@ export const ComparatorMultiValue = comparatorStory(MULTI_VALUE_KEY, {"filters[l
 export const ComparatorThreshold = comparatorStory(MULTI_VALUE_KEY, {"filters[level][GREATER_THAN_OR_EQUAL_TO]": "WARN"}, "At or Above", "WARN")
 export const ComparatorKeyValue = comparatorStory(KEY_VALUE_KEY, {"filters[labels][EQUALS][team]": "core"}, "Equals", "team:core")
 export const ComparatorNull = comparatorStory(KEY_VALUE_KEY, {"filters[labels][IS_NULL]": "team"}, "Is Not Set", "team")
+export const ComparatorStaticOptions = comparatorStory({...MULTI_VALUE_KEY, staticOptions: true}, {"filters[level][IN]": "WARN,ERROR"}, "In", "Warn+1")
+export const HiddenKeyFromUrl = comparatorStory({...MULTI_VALUE_KEY, hidden: true, staticOptions: true}, {"filters[level][NOT_IN]": "TRACE"}, "Not In", "Trace")
+
+export const HiddenGlobalKey: Story = {
+    render: () => ({
+        components: {KsFilter},
+        setup() {
+            const ready = useIsolatedRouter()
+            const configuration = {
+                ...GLOBAL_KEY_CONFIGURATION,
+                keys: [
+                    ...GLOBAL_KEY_CONFIGURATION.keys,
+                    {key: "scope", label: "Scope", valueType: "select", comparators: ["="], groupable: false, hidden: true},
+                ],
+            }
+            return {ready, configuration}
+        },
+        template: `
+            <div style="padding: 24px">
+                <KsFilter v-if="ready" :configuration="configuration" />
+            </div>
+        `,
+    }),
+    async play({canvasElement}) {
+        const addButtons = await waitFor(() => {
+            const buttons = [...canvasElement.querySelectorAll("[data-test='filter-add-global-key']")]
+            if (buttons.length === 0) throw new Error("no global key offered")
+            return buttons
+        })
+        await expect(addButtons.map((button) => button.textContent?.trim())).toEqual(["Started"])
+    },
+}

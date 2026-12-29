@@ -4,6 +4,7 @@
     <PdfPreview v-else-if="type === 'PDF'" :source="textContent" />
     <KsMarkdown v-else-if="type === 'MARKDOWN'" :content="textContent" />
     <KsEditor
+        data-test="raw-preview-editor-content-editor"
         v-else
         v-bind="editorBindings"
         :modelValue="editorContent"
@@ -20,6 +21,7 @@
         <template #nav>
             <div class="preview-actions">
                 <KsButton
+                    data-test="raw-preview-copy-content"
                     size="small"
                     square
                     :tooltip="$t('copy_to_clipboard')"
@@ -27,6 +29,7 @@
                     @click="copyContent"
                 />
                 <KsButton
+                    data-test="raw-preview-word-wrap"
                     size="small"
                     square
                     :tooltip="$t('toggle_word_wrap')"
@@ -41,10 +44,12 @@
 
 <script setup lang="ts">
     import {ref, computed, defineAsyncComponent} from "vue"
+    import {useI18n} from "vue-i18n"
     import Wrap from "vue-material-design-icons/Wrap.vue"
     import ContentCopy from "vue-material-design-icons/ContentCopy.vue"
     import {KsMarkdown, KsEditor, KsButton, copyToClipboard} from "@kestra-io/design-system"
     import {useEditorBindings} from "../../composables/useEditorBindings"
+    import {useToast} from "../../utils/toast"
     import ListPreview, {type PreviewCell} from "../ListPreview.vue"
     import type {FilePreview} from "../../stores/executions"
 
@@ -58,6 +63,9 @@
 
     const props = defineProps<Preview>()
 
+    const {t} = useI18n()
+    const toast = useToast()
+
     const wordWrap = ref(true)
 
     const editorBindings = useEditorBindings()
@@ -70,7 +78,10 @@
     const textContent = computed(() => typeof props.content === "string" ? props.content : "")
     const editorContent = computed(() => forceEditor.value ? JSON.stringify(props.content, null, 2) : textContent.value)
 
-    const copyContent = () => copyToClipboard(editorContent.value)
+    const copyContent = async () => {
+        await copyToClipboard(editorContent.value)
+        toast.success(t("copied"))
+    }
 
     const extensionToMonacoLang = computed(() => {
         switch (props.extension) {

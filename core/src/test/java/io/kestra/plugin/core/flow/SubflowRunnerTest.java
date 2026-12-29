@@ -23,6 +23,7 @@ import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.FlowInterface;
+import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.queues.*;
@@ -32,8 +33,10 @@ import io.kestra.core.runners.ExecutionEventType;
 import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.runners.FollowExecutionEvent;
 import io.kestra.core.runners.TestRunnerUtils;
+import io.kestra.core.services.FlowService;
 import io.kestra.core.services.TaskOutputService;
 import io.kestra.core.utils.IdUtils;
+import io.kestra.plugin.core.debug.Return;
 
 import io.micronaut.context.annotation.Property;
 import io.micronaut.data.model.Pageable;
@@ -59,6 +62,9 @@ class SubflowRunnerTest {
 
     @Inject
     private FlowMetaStoreInterface flowMetaStore;
+
+    @Inject
+    private FlowService flowService;
 
     @Inject
     protected BroadcastQueueInterface<FlowInterface> flowQueue;
@@ -227,6 +233,39 @@ class SubflowRunnerTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/subflow-inherited-labels-child.yaml", "flows/valids/subflow-templated-label-key-parent.yaml" })
+    void shouldFailTheTaskWhenALabelKeyRendersToASystemLabel() throws Exception {
+        AtomicReference<LogEntry> logEntry = new AtomicReference<>();
+        CountDownLatch countDownLatch = new CountDownLatch(1);
+        logQueue.addListener(left ->
+        {
+            if ("subflow-templated-label-key-parent".equals(left.getFlowId()) && "launch".equals(left.getTaskId()) && left.getMessage().startsWith("System labels")) {
+                logEntry.set(left);
+                countDownLatch.countDown();
+            }
+        });
+
+        Execution parentExecution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "subflow-templated-label-key-parent", null, (flow, execution) -> Map.of("prefix", "system"));
+
+        assertThat(parentExecution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(parentExecution.findTaskRunsByTaskId("launch").getFirst().getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(executionRepository.findAllByTriggerExecutionId(MAIN_TENANT, parentExecution.getId()).collectList().block()).isEmpty();
+        assertTrue(countDownLatch.await(10, TimeUnit.SECONDS));
+        assertThat(logEntry.get().getMessage()).isEqualTo("System labels can only be set by Kestra itself, offending label: system.owner=platform.");
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/subflow-inherited-labels-child.yaml", "flows/valids/subflow-templated-label-key-parent.yaml" })
+    void shouldSetALabelWhoseTemplatedKeyIsNotASystemLabel() throws Exception {
+        Execution parentExecution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "subflow-templated-label-key-parent");
+
+        assertThat(parentExecution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        String childExecutionId = (String) taskOutputService.getOutputs(parentExecution.findTaskRunsByTaskId("launch").getFirst()).get("executionId");
+        Execution childExecution = executionRepository.findById(MAIN_TENANT, childExecutionId).orElseThrow();
+        assertThat(childExecution.getLabels()).contains(new Label("team.owner", "platform"));
+    }
+
+    @Test
     void shouldFailRatherThanRecurseForeverWhenTwoFlowsSubflowEachOther() throws QueueException, TimeoutException {
         // Given two flows that Subflow-call each other. FlowService.create() now rejects this shape (see FlowServiceTest),
         // so the pair is seeded directly through the repository and flow queue, bypassing that save-time check.
@@ -258,6 +297,94 @@ class SubflowRunnerTest {
 
         // Then the chain is stopped rather than left to recurse forever
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+    }
+
+    @Test
+    void shouldFailWhenPinnedRevisionBelongsToADeletedFlow() throws Exception {
+        String childId = IdUtils.create();
+        FlowWithSource child = flowService.create(GenericFlow.fromYaml(MAIN_TENANT, """
+            id: %s
+            namespace: io.kestra.tests
+            tasks:
+              - id: return
+                type: io.kestra.plugin.core.debug.Return
+                format: hello
+            """.formatted(childId)));
+        FlowWithSource parent = flowService.create(GenericFlow.fromYaml(MAIN_TENANT, """
+            id: %s
+            namespace: io.kestra.tests
+            tasks:
+              - id: call
+                type: io.kestra.plugin.core.flow.Subflow
+                namespace: io.kestra.tests
+                flowId: %s
+                revision: 1
+            """.formatted(IdUtils.create(), childId)));
+        assertThat(runnerUtils.runOne(parent, null).getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        await().atMost(Duration.ofSeconds(10)).until(() -> flowMetaStore.findLatestRevision(MAIN_TENANT, "io.kestra.tests", childId).isPresent());
+
+        flowService.delete(child);
+        await().atMost(Duration.ofSeconds(10)).until(() -> flowMetaStore.findLatestRevision(MAIN_TENANT, "io.kestra.tests", childId).isEmpty());
+
+        assertThat(runnerUtils.runOne(parent, null).getState().getCurrent()).isEqualTo(State.Type.FAILED);
+    }
+
+    @Test
+    void shouldRunDraftOnlyChildWhenPlaygroundRunCallsItWithoutRevision() throws Exception {
+        FlowWithSource draftParent = createDraftParentCallingDraftOnlyChild();
+
+        Execution parentExecution = runAndAwait(draftParent, ExecutionKind.PLAYGROUND);
+
+        assertThat(parentExecution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        String childExecutionId = (String) taskOutputService.getOutputs(parentExecution.findTaskRunsByTaskId("call").getFirst()).get("executionId");
+        Execution childExecution = executionRepository.findById(MAIN_TENANT, childExecutionId).orElseThrow();
+        assertThat(childExecution.getKind()).isEqualTo(ExecutionKind.PLAYGROUND);
+        assertThat(childExecution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+    }
+
+    @Test
+    void shouldNotFindDraftOnlyChildWhenNormalRunCallsItWithoutRevision() throws Exception {
+        FlowWithSource draftParent = createDraftParentCallingDraftOnlyChild();
+
+        Execution parentExecution = runAndAwait(draftParent, null);
+
+        assertThat(parentExecution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+    }
+
+    private FlowWithSource createDraftParentCallingDraftOnlyChild() throws Exception {
+        String childId = IdUtils.create();
+        Flow child = Flow.builder()
+            .id(childId)
+            .tenantId(MAIN_TENANT)
+            .namespace("io.kestra.tests")
+            .tasks(List.of(Return.builder().id("return").type(Return.class.getName()).format(io.kestra.core.models.property.Property.ofValue("draft")).build()))
+            .build();
+        Flow parent = Flow.builder()
+            .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
+            .namespace("io.kestra.tests")
+            .tasks(List.of(Subflow.builder().id("call").type(Subflow.class.getName()).namespace("io.kestra.tests").flowId(childId).build()))
+            .build();
+        FlowWithSource draftChild = flowRepository.create(GenericFlow.of(child).toBuilder().draft(true).build());
+        FlowWithSource draftParent = flowRepository.create(GenericFlow.of(parent).toBuilder().draft(true).build());
+        flowQueue.emit(draftChild);
+        flowQueue.emit(draftParent);
+        await().atMost(Duration.ofSeconds(10)).until(
+            () -> flowMetaStore.findLatestRevision(MAIN_TENANT, "io.kestra.tests", childId).isPresent()
+                && flowMetaStore.findLatestRevision(MAIN_TENANT, "io.kestra.tests", parent.getId()).isPresent()
+        );
+        return draftParent;
+    }
+
+    private Execution runAndAwait(FlowWithSource flow, ExecutionKind kind) throws QueueException {
+        String executionId = IdUtils.create();
+        executionCommandQueue.emit(
+            Create.of(new ExecutionId(MAIN_TENANT, flow.getNamespace(), flow.getId(), executionId, flow.getRevision())).withKind(kind)
+        );
+        return runnerUtils.awaitFlowExecution(
+            e -> executionId.equals(e.getId()) && e.getState().isTerminated(),
+            MAIN_TENANT, flow.getNamespace(), flow.getId()
+        );
     }
 
     @Test

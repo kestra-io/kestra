@@ -69,9 +69,9 @@ const meta: Meta<typeof FlowRevisions> = {
         ]
         mockStoryApiRoutes({
             [`GET /flows/${NAMESPACE}/${FLOW_ID}/revisions`]: () => revisions,
-            [`PUT /flows/${NAMESPACE}/${FLOW_ID}`]: ({body}: {body?: unknown}) => {
+            [`PUT /flows/${NAMESPACE}/${FLOW_ID}`]: ({body, query}: {body?: unknown, query: URLSearchParams}) => {
                 if (responseMode === "unchanged-save") return revisions[revisions.length - 1]
-                const saved = {...revision(9, "RESTORED_REVISION_ONE"), source: String(body)}
+                const saved = {...revision(9, "RESTORED_REVISION_ONE"), source: String(body), message: query.get("message") ?? undefined}
                 revisions = [...revisions, saved]
                 return saved
             },
@@ -152,6 +152,23 @@ export const RestoreRight: Story = restoreStory("right")
 export const RestoreInDarkMode: Story = {
     ...restoreStory("left"),
     parameters: {themes: {themeOverride: "dark"}},
+}
+
+export const RestoreRecordsWhichRevisionWasRestored: Story = {
+    beforeEach() {
+        revisions[1].message = "Retry the export task 3 times"
+    },
+    async play({canvasElement}) {
+        const canvas = within(canvasElement)
+        await waitFor(() => expect(canvas.getByTestId("revision-message-left")).toHaveTextContent("Retry the export task 3 times"))
+        await expect(canvas.queryByTestId("revision-message-right")).not.toBeInTheDocument()
+
+        await confirmRestore(canvasElement)
+
+        await waitFor(() => expect(canvas.getByText("Revision 9 (current)", {exact: true})).toBeVisible())
+        await expect(revisions.at(-1)?.message).toBe("Restore revision 3")
+        await waitFor(() => expect(canvas.getByTestId("revision-message-right")).toHaveTextContent("Restore revision 3"))
+    },
 }
 
 export const CancelRestore: Story = {

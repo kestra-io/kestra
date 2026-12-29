@@ -2,6 +2,7 @@
     <div class="expression-debugger">
         <h2 v-if="!hideTitle">{{ $t("eval.expression") }}</h2>
         <KsEditor
+            data-test="expression-debugger-editor-value-editor"
             v-bind="editorBindings"
             v-model="editorValue"
             :navbar="false"
@@ -12,11 +13,12 @@
             @confirm="onDebug"
         />
 
-        <KsButton type="primary" class="button" @click="onDebug">
+        <KsButton data-test="expression-debugger-debug" type="primary" class="button" @click="onDebug">
             {{ $t("eval.title") }}
         </KsButton>
 
         <KsAlert
+            data-test="expression-debugger-error-alert"
             v-if="error"
             type="error"
             :closable="false"
@@ -43,7 +45,7 @@
                         data-test="result-truncated"
                         :title="$t('large_outputs.value_truncated', {size: resultSize})"
                     >
-                        <KsButton size="small" @click="copyFullResult">
+                        <KsButton data-test="expression-debugger-copy-full-result" size="small" @click="copyFullResult">
                             {{ $t('copy') }}
                         </KsButton>
                         <KsButton size="small" :icon="Download" data-test="download-result" @click="downloadFullResult">
@@ -51,6 +53,7 @@
                         </KsButton>
                     </KsAlert>
                     <KsEditor
+                        data-test="expression-debugger-display-result-editor"
                         v-bind="editorBindings"
                         :readOnly="true"
                         :inline="true"
@@ -68,12 +71,14 @@
 
 <script setup lang="ts">
     import {ref, computed, watch} from "vue"
+    import {useI18n} from "vue-i18n"
 
     import Download from "vue-material-design-icons/Download.vue"
     import {KsEditor, KsButton, KsAlert, copyToClipboard} from "@kestra-io/design-system"
     import {evalExpression} from "@kestra-io/kestra-sdk/executions"
 
     import {useEditorBindings} from "../../../composables/useEditorBindings"
+    import {useToast} from "../../../utils/toast"
     import * as Utils from "../../../utils/utils"
     import type {Execution} from "../../../stores/executions"
 
@@ -89,6 +94,8 @@
     }>()
 
     const editorBindings = useEditorBindings()
+    const {t} = useI18n()
+    const toast = useToast()
 
     const editorValue = ref(props.expression ?? "")
 
@@ -121,7 +128,10 @@
 
     const resultSize = computed(() => Utils.humanTextSize(result.value ?? ""))
 
-    const copyFullResult = () => copyToClipboard(result.value ?? "")
+    const copyFullResult = async () => {
+        await copyToClipboard(result.value ?? "")
+        toast.success(t("copied"))
+    }
 
     const downloadFullResult = () => Utils.downloadText(
         result.value ?? "",
@@ -149,9 +159,11 @@
         if (!executionId || !editorValue.value) return
 
         clear()
+        const body = editorValue.value
 
         try {
-            const response = await evalExpression({executionId, body: editorValue.value})
+            const response = await evalExpression({executionId, body})
+            if (body !== editorValue.value) return
 
             if (response.error) {
                 error.value = response.error
@@ -169,7 +181,8 @@
                 resultLang.value = ""
             }
         } catch (err) {
-            error.value = (err as Error).message ?? "Failed to evaluate expression"
+            if (body !== editorValue.value) return
+            error.value = (err as Error).message ?? t("eval.failed")
         }
     }
 </script>

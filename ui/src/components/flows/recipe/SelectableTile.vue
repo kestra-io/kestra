@@ -1,6 +1,7 @@
 <template>
     <div class="selectable-tile" :class="{selected, disabled, 'has-config': hasConfig}">
         <button
+            data-test="selectable-tile-select"
             type="button"
             class="tile-button"
             :class="layout"
@@ -16,7 +17,7 @@
             <slot />
         </button>
 
-        <div v-if="hasConfig" class="tile-config" @click.stop>
+        <div data-test="selectable-tile-config" v-if="hasConfig" class="tile-config" @click.stop>
             <slot name="config" />
         </div>
     </div>

@@ -101,9 +101,21 @@ export interface FilterKeyConfig {
     comparatorLabels?: Partial<Record<Comparators, string>>;
     /** When `true`, renders colored status tags in multi-select value display. */
     colored?: boolean;
-    /** Value the filter falls back to once the user removes it, so a reload does not reapply its default. */
+    /** Value the filter falls back to once the user removes or clears it, so a reload does not reapply its default. */
     clearedValue?: string;
+    /** When `false`, the chip has no remove action; clearing all filters puts back its {@link clearedValue}. */
+    removable?: boolean;
+    /** Left out of every "add filter" picker; still decoded from the URL and rendered as a chip. */
+    hidden?: boolean;
+    /** The `valueProvider` returns a fixed local list, so chips and rules may load it eagerly to show option labels. */
+    staticOptions?: boolean;
 }
+
+export const isPickableKey = (key: FilterKeyConfig, currentKey?: string): boolean =>
+    !key.hidden || key.key === currentKey
+
+export const hasStaticOptions = (key?: FilterKeyConfig | null): key is FilterKeyConfig & {valueProvider: NonNullable<FilterKeyConfig["valueProvider"]>} =>
+    !!key?.staticOptions && !!key.valueProvider
 
 export interface FilterValue {
     label: string;

@@ -8,6 +8,7 @@
         @mouseleave="hide"
     >
         <VChart
+            data-test="ks-echart-echarts-click"
             v-if="canRender"
             ref="vChartRef"
             class="ks-chart__inner"
@@ -51,7 +52,8 @@
     import {vKsLoading} from "../Feedback/KsLoading"
     import KsTooltip from "../Feedback/KsTooltip.vue"
     import KsTheme from "./ksTheme.ts"
-    import {categoryLabel, deepMerge, buildDisabledFeaturesOverride, ChartFeature, TooltipType, ChartRenderer} from "../../utils/chart"
+    import {deepMerge, buildDisabledFeaturesOverride, ChartFeature, TooltipType, ChartRenderer} from "../../utils/chart"
+    import {escapeHtml} from "../../utils/lang"
 
     defineOptions({inheritAttrs: false})
 
@@ -85,6 +87,8 @@
             renderer?: ChartRenderer
             /** Upper bound for the canvas pixel ratio. Trades a little sharpness on high-DPI screens for a much smaller canvas; leave unset to render at full device resolution. */
             maxPixelRatio?: number
+            /** EXTERNAL only: text shown for a series, or a pie slice, in the tooltip; returning undefined shows the name as it is. */
+            seriesLabel?: (name: string) => string | undefined
         }>(),
         {
             loading: false,
@@ -94,6 +98,7 @@
             data: null,
             renderer: ChartRenderer.CANVAS,
             maxPixelRatio: undefined,
+            seriesLabel: undefined,
         },
     )
 
@@ -207,12 +212,17 @@
         percent?: number
     }
 
-    /** Resolves the standard ECharts per-series `tooltip.valueFormatter` option, honored by the external tooltip. */
+    /** Resolves the ECharts `tooltip.valueFormatter` option, honored by the external tooltip: per series first, then chart-wide. */
     function seriesValueFormatter(seriesIndex?: number): ((value: unknown) => string) | undefined {
-        if (seriesIndex === undefined) return undefined
         const series = props.options.series
-        const tooltip = (Array.isArray(series) ? series[seriesIndex] : undefined)?.tooltip as Record<string, unknown> | undefined
-        return typeof tooltip?.valueFormatter === "function" ? tooltip.valueFormatter as (value: unknown) => string : undefined
+        const seriesTooltip = seriesIndex === undefined ? undefined : (Array.isArray(series) ? series[seriesIndex] : undefined)?.tooltip as Record<string, unknown> | undefined
+        const chartTooltip = props.options.tooltip as Record<string, unknown> | undefined
+        const formatter = seriesTooltip?.valueFormatter ?? chartTooltip?.valueFormatter
+        return typeof formatter === "function" ? formatter as (value: unknown) => string : undefined
+    }
+
+    function displayName(name: string): string {
+        return escapeHtml(props.seriesLabel?.(name) ?? name)
     }
 
     function buildContentFromParams(params: unknown): string {
@@ -225,7 +235,7 @@
         const category = list[0]?.name ?? ""
 
         if (category) {
-            rows.push(`<div style="margin-bottom:6px;font-weight:600;color:var(--ks-text-primary)">${isPie ? categoryLabel(category) : category}</div>`)
+            rows.push(`<div style="margin-bottom:6px;font-weight:600;color:var(--ks-text-primary)">${isPie ? displayName(category) : escapeHtml(category)}</div>`)
         }
 
         for (const p of list) {
@@ -234,11 +244,11 @@
                 continue
             }
             const valueFormatter = seriesValueFormatter(p.seriesIndex)
-            const value = valueFormatter ? valueFormatter(rawValue) : rawValue
+            const value = escapeHtml(valueFormatter ? valueFormatter(rawValue) : rawValue)
             const swatch = p.seriesType === "line"
-                ? `<span style="display:inline-block;width:10px;height:2px;border-radius:2px;background:${p.color ?? "currentColor"};flex-shrink:0"></span>`
-                : `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${p.color ?? "currentColor"};flex-shrink:0"></span>`
-            const label = isPie ? "" : categoryLabel(p.seriesName ?? "")
+                ? `<span style="display:inline-block;width:10px;height:2px;border-radius:2px;background:${escapeHtml(p.color ?? "currentColor")};flex-shrink:0"></span>`
+                : `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${escapeHtml(p.color ?? "currentColor")};flex-shrink:0"></span>`
+            const label = isPie ? "" : displayName(p.seriesName ?? "")
             const suffix = isPie ? ` (${p.percent}%)` : ""
             rows.push(
                 `<div style="display:flex;align-items:center;gap:6px;line-height:18px;white-space:nowrap">${swatch}<span style="flex:1">${label}</span><span style="margin-left:12px">${value}${suffix}</span></div>`,

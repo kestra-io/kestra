@@ -27,6 +27,7 @@ export const EVENTS = {
     EDIT_FLOW: "editFlow",
     SHOW_LOGS: "showLogs",
     SHOW_OUTPUTS: "showOutputs",
+    SHOW_ARTIFACTS: "showArtifacts",
     REPLAY_TASK: "replayTask",
     MOUSE_OVER: "mouseover",
     MOUSE_LEAVE: "mouseleave",
@@ -58,9 +59,10 @@ export interface ShowDetailsConfig {
 
 export const NODE_SIZES = {
     TASK_WIDTH: 218,
-    TASK_WIDTH_EXECUTION: 273,
+    TASK_WIDTH_EXECUTION: 251,
     TASK_HEIGHT: 56,
-    TASK_HEIGHT_EXECUTION: 80,
+    TASK_HEIGHT_EXECUTION: 64,
+    TASK_STATUS_ROW_HEIGHT: 21,
     TRIGGER_WIDTH: 218,
     TRIGGER_HEIGHT: 56,
     DOT_WIDTH: 5,
@@ -94,15 +96,29 @@ export const LOOP_RETURN_INSET = 12
 // How far from its start marker's centre a loop's return arrowhead stops, so it does not cover the marker.
 export const LOOP_RETURN_HEAD_GAP = 12
 
-// Below PILL, only a minimal glanceable pill renders; above EXPANDED, the node also renders the
-// `details` slot as an overlay. Neither ever changes `NODE_SIZES`, so crossing either threshold
-// only repaints the node — it never re-runs dagre.
 export const ZOOM_LOD = {
-    PILL: 0.5,
     EXPANDED: 1.3,
 } as const
 
-export type LodLevel = "pill" | "default" | "expanded"
+export const READABLE_ZOOM = 0.75
+
+export const OPENING_VIEW = {
+    PADDING_PX: 40,
+    FIT_VIEW_PADDING: 0.1,
+} as const
+
+export const MINIMAP = {
+    WIDTH_PX: 180,
+    HEIGHT_PX: 120,
+    MIN_CONTAINER_WIDTH_PX: 480,
+} as const
+
+export const NODE_DETAILS_PEEK = {
+    HOVER_INTENT_MS: 300,
+    CLOSE_GRACE_MS: 150,
+    WIDTH_PX: 255,
+    GAP_PX: 16,
+} as const
 
 export const CLUSTER_TAG_STATUS: Record<string, string> = {
     triggers: "success",

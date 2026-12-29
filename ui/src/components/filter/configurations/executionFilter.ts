@@ -1,5 +1,7 @@
 import {computed, ComputedRef} from "vue"
-import {ALL_TIME_RANGE, FilterConfiguration, Comparators, FilterMeta} from "@kestra-io/design-system"
+import {FilterConfiguration, Comparators, FilterMeta} from "@kestra-io/design-system"
+import {useMiscStore} from "override/stores/misc"
+import {defaultTimeRange} from "../../executions/timeRangeWiden"
 import {useExecutionsStore} from "../../../stores/executions"
 import {useValues} from "../composables/useValues"
 import {useI18n} from "vue-i18n"
@@ -8,6 +10,7 @@ import {labelComparatorLabels} from "./labelComparatorLabels"
 import {routeFamily} from "../../../utils/routeFamily"
 import {keepTopLevelFilters} from "../../../utils/queryFilters"
 import {namespaceValueProvider} from "./namespaceValueProvider"
+import {originFilterKey} from "./originFilterKey"
 
 /**
  * Applied filters forwarded to the flowId option lookup to narrow it by what the list already shows.
@@ -19,6 +22,7 @@ const FLOW_ID_NARROWING_FIELDS = ["namespace", "scope"]
 
 export const useExecutionFilter = (): ComputedRef<FilterConfiguration> => {
     const {t} = useI18n()
+    const miscStore = useMiscStore()
     const route = useRoute()
 
     return computed(() => {
@@ -95,6 +99,7 @@ export const useExecutionFilter = (): ComputedRef<FilterConfiguration> => {
                     visibleByDefault: true,
                     colored: true,
                 },
+                originFilterKey(t),
                 {
                     key: "scope",
                     label: t("filter.scope.label"),
@@ -106,6 +111,7 @@ export const useExecutionFilter = (): ComputedRef<FilterConfiguration> => {
                         return VALUES.SCOPES
                     },
                     showComparatorSelection: false,
+                    hidden: true,
                 },
                 {
                     key: "childFilter",
@@ -125,7 +131,8 @@ export const useExecutionFilter = (): ComputedRef<FilterConfiguration> => {
                     comparators: [Comparators.EQUALS],
                     valueType: "select",
                     groupable: false,
-                    clearedValue: ALL_TIME_RANGE,
+                    removable: false,
+                    clearedValue: defaultTimeRange(miscStore.configs?.chartDefaultDuration),
                     valueProvider: async () => {
                         const {VALUES} = useValues("executions", t)
                         return VALUES.RELATIVE_DATE_OR_ALL_TIME
@@ -161,9 +168,9 @@ export const useExecutionFilter = (): ComputedRef<FilterConfiguration> => {
                     showComparatorSelection: true,
                 },
                 {
-                    key: "outputs",
-                    label: t("filter.outputs.label"),
-                    description: t("filter.outputs.description"),
+                    key: "searchableData",
+                    label: t("filter.searchableData.label"),
+                    description: t("filter.searchableData.description"),
                     comparators: [
                         Comparators.EQUALS,
                         Comparators.NOT_EQUALS,

@@ -3,7 +3,7 @@
         <template v-if="isManageTab" #actions>
             <ul>
                 <li>
-                    <KsButton :icon="Download" @click="exportTriggers">
+                    <KsButton data-test="triggers-export-triggers" :icon="Download" @click="exportTriggers">
                         {{ $t("export_csv") }}
                     </KsButton>
                 </li>

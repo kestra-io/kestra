@@ -1,20 +1,21 @@
 <template>
     <KsDialog
+        data-test="survey-dialog"
         v-model="isVisible"
         :title="$t('setup.titles.survey')"
         :showClose="true"
         :closeOnClickModal="false"
         :closeOnPressEscape="true"
         @close="handleClose"
-        customClass="hello-survey-dialog"
         scrollable
     >
         <div class="survey-content">
             <div class="question-section">
                 <h4>{{ $t('setup.survey.company_size') }}</h4>
                 <div class="company-size-options">
-                    <KsRadioGroup v-model="companySize">
+                    <KsRadioGroup data-test="survey-dialog-company-size-radios" v-model="companySize">
                         <KsRadio
+                            data-test="survey-dialog-radio"
                             v-for="option in companySizeOptions"
                             :key="option.value"
                             :value="option.value"
@@ -30,8 +31,9 @@
             <div class="question-section">
                 <h4>{{ $t('setup.survey.use_case') }}</h4>
                 <div class="use-case-options">
-                    <KsCheckboxGroup v-model="useCases">
+                    <KsCheckboxGroup data-test="survey-dialog-use-cases-checkbox-group" v-model="useCases">
                         <KsCheckbox
+                            data-test="survey-dialog-checkbox"
                             v-for="option in useCaseOptions"
                             :key="option.value"
                             :value="option.value"
@@ -46,7 +48,7 @@
 
 
             <div class="newsletter-section">
-                <KsCheckbox v-model="subscribeNewsletter">
+                <KsCheckbox data-test="survey-dialog-subscribe-newsletter-checkbox" v-model="subscribeNewsletter">
                     <span>{{ $t("setup.survey.newsletter") }}</span>
                 </KsCheckbox>
             </div>
@@ -54,10 +56,10 @@
 
         <template #footer>
             <div class="dialog-footer">
-                <KsButton @click="handleSkip">
+                <KsButton data-test="survey-dialog-skip" @click="handleSkip">
                     {{ $t('setup.survey.skip') }}
                 </KsButton>
-                <KsButton type="primary" @click="handleSubmit">
+                <KsButton data-test="survey-dialog-submit" type="primary" @click="handleSubmit">
                     {{ $t('setup.survey.continue') }}
                 </KsButton>
             </div>
@@ -168,38 +170,6 @@
 </script>
 
 <style scoped>
-:deep(.hello-survey-dialog) {
-    border-radius: 8px;
-    border: 1px solid var(--ks-border-default);
-
-    .kel-dialog {
-        border-radius: 8px;
-    }
-
-    .kel-dialog__header {
-        background-color: var(--ks-bg-surface);
-        border-bottom: 1px solid var(--ks-border-default);
-        padding: 20px 24px;
-
-        .kel-dialog__title {
-            color: var(--ks-text-primary);
-            font-size: var(--ks-font-size-md);
-            font-weight: 600;
-        }
-    }
-
-    .kel-dialog__body {
-        padding: 24px;
-        background-color: var(--ks-bg-surface);
-    }
-
-    .kel-dialog__footer {
-        background-color: var(--ks-bg-surface);
-        border-top: 1px solid var(--ks-border-default);
-        padding: 20px 24px;
-    }
-}
-
 .survey-content {
     padding: 1rem;
 

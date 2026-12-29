@@ -1,5 +1,6 @@
 <template>
     <div
+        data-test="filter-chip-toggle-dialog"
         class="chip"
         :class="{toggled: isToggled}"
         @click="editPopover?.toggleDialog()"
@@ -27,9 +28,11 @@
             @remove="emit('remove', $event)"
         />
         <KsButton
+            v-if="isRemovable"
             link
             size="small"
             class="close"
+            data-test="filter-chip-remove"
             :aria-label="$t('filter.remove_filter')"
             :icon="Close"
             @click.stop="emit('remove', filter.id)"
@@ -38,16 +41,19 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, h, ref} from "vue"
+    import {computed, h, ref, watch} from "vue"
     import {useI18n} from "vue-i18n"
     import KsTag from "../../../KsTag/KsTag.vue"
     import {Close} from "../utils/icons"
     import {
         type AppliedFilter,
         type FilterKeyConfig,
+        type FilterValue,
         Comparators,
+        hasStaticOptions,
     } from "../utils/filterTypes"
-    import {isDateRangeValue} from "../utils/filterChipFactory"
+    import {formatFilterDate, formatFilterDateRange, isDateRangeValue} from "../utils/filterChipFactory"
+    import {normalizeRelativeDate} from "../utils/relativeDates"
     import {ALL_TIME_RANGE} from "../utils/constants"
     import FilterEditPopover from "./FilterEditPopover.vue"
 
@@ -67,7 +73,7 @@
     ]
 
     const getRelativeDateLabel = (value: string): string => {
-        const found = RELATIVE_DATE.find((item) => item.value === value)
+        const found = RELATIVE_DATE.find((item) => item.value === normalizeRelativeDate(value))
         return found ? found.label : value
     }
 
@@ -85,8 +91,10 @@
 
     const editPopover = ref<InstanceType<typeof FilterEditPopover>>()
 
+    const isRemovable = computed(() => props.filterKey?.removable !== false)
+
     const onAuxClick = (event: MouseEvent) => {
-        if (event.button !== 1) return
+        if (event.button !== 1 || !isRemovable.value) return
         event.preventDefault()
         event.stopPropagation()
         emit("remove", props.filter.id)
@@ -103,26 +111,40 @@
         () => (props.filterKey?.comparators?.length ?? 0) >= 2,
     )
 
+    const options = ref<FilterValue[]>([])
+
+    const loadStaticOptions = async (filterKey?: FilterKeyConfig | null): Promise<FilterValue[]> =>
+        hasStaticOptions(filterKey) ? filterKey.valueProvider().catch(() => []) : []
+
+    watch(() => props.filterKey, async (filterKey, _, onCleanup) => {
+        let isSuperseded = false
+        onCleanup(() => { isSuperseded = true })
+        const loaded = await loadStaticOptions(filterKey)
+        if (!isSuperseded) options.value = loaded
+    }, {immediate: true})
+
+    const optionLabel = (value: string) => options.value.find((option) => option.value === value)?.label ?? value
+
     const formatValue = (value: FilterValueType) => {
         switch (true) {
         case Array.isArray(value):
             return value.length === 1
-                ? value[0]
-                : [value[0], h(KsTag, {size: "small"}, () => `+${value.length - 1}`)]
+                ? optionLabel(value[0])
+                : [optionLabel(value[0]), h(KsTag, {size: "small"}, () => `+${value.length - 1}`)]
         case value instanceof Date:
-            return value.toLocaleDateString()
+            return formatFilterDate(value)
         case value && typeof value === "object" && "startDate" in value:
-            return `${value.startDate.toLocaleString()} - ${value.endDate.toLocaleString()}`
+            return formatFilterDateRange(value.startDate, value.endDate)
         case typeof value === "string" && (value === ALL_TIME_RANGE || /^P(T?\d+[HMD]|\d+[YMDW])/.test(value)):
             return getRelativeDateLabel(value)
         default:
-            return String(value)
+            return optionLabel(String(value))
         }
     }
 
     const formatTooltipValue = (value: FilterValueType) =>
         Array.isArray(value)
-            ? value.join(", ")
+            ? value.map(optionLabel).join(", ")
             : String(formatValue(value))
 
     const hasValue = (value: FilterValueType) => {

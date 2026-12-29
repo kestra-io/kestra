@@ -3,6 +3,7 @@ package io.kestra.core.models;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -202,14 +203,24 @@ public record QueryFilter(
                 return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
             }
         },
+        // The kind of the execution a case was opened from (TEST, PLAYGROUND, or NORMAL for production), distinct from KIND, which is the case kind.
+        @JsonProperty("executionKind")
+        EXECUTION_KIND("executionKind") {
+            @Override
+            public List<Op> supportedOp() {
+                return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
+            }
+        },
         // Governance policy scope (INSTANCE/TENANT/NAMESPACE) — distinct from SCOPE, which is bound to FlowScope
         // in both the request binder and the repository condition mapping.
+        @JsonProperty("policyScope")
         POLICY_SCOPE("policyScope") {
             @Override
             public List<Op> supportedOp() {
                 return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
             }
         },
+        @JsonProperty("enforcement")
         ENFORCEMENT("enforcement") {
             @Override
             public List<Op> supportedOp() {
@@ -237,8 +248,8 @@ public record QueryFilter(
                 return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN, Op.CONTAINS);
             }
         },
-        @JsonProperty("outputs")
-        OUTPUTS("outputs") {
+        @JsonProperty("searchableData")
+        SEARCHABLE_DATA("searchableData") {
             @Override
             public List<Op> supportedOp() {
                 return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
@@ -342,12 +353,14 @@ public record QueryFilter(
                 return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
             }
         },
+        @JsonProperty("severity")
         SEVERITY("severity") {
             @Override
             public List<Op> supportedOp() {
                 return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
             }
         },
+        @JsonProperty("assignee")
         ASSIGNEE("assignee") {
             @Override
             public List<Op> supportedOp() {
@@ -373,6 +386,13 @@ public record QueryFilter(
             @Override
             public List<Op> supportedOp() {
                 return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
+            }
+        },
+        @JsonProperty("ancestorId")
+        ANCESTOR_ID("ancestorId") {
+            @Override
+            public List<Op> supportedOp() {
+                return List.of(Op.EQUALS);
             }
         },
         @JsonProperty("origin")
@@ -422,6 +442,13 @@ public record QueryFilter(
             @Override
             public List<Op> supportedOp() {
                 return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.CONTAINS, Op.STARTS_WITH, Op.ENDS_WITH, Op.IN, Op.NOT_IN);
+            }
+        },
+        @JsonProperty("traceId")
+        TRACE_ID("traceId") {
+            @Override
+            public List<Op> supportedOp() {
+                return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
             }
         },
         @JsonProperty("taskId")
@@ -498,7 +525,7 @@ public record QueryFilter(
         RESOURCES("resources") {
             @Override
             public List<Op> supportedOp() {
-                return List.of(Op.IN);
+                return List.of(Op.EQUALS, Op.IN);
             }
         },
         @JsonProperty("details")
@@ -663,7 +690,7 @@ public record QueryFilter(
                     Field.QUERY, Field.SCOPE, Field.FLOW_ID, Field.START_DATE, Field.END_DATE,
                     Field.STATE, Field.LABELS, Field.TRIGGER_EXECUTION_ID, Field.TRIGGER_ID, Field.CHILD_FILTER,
                     Field.NAMESPACE, Field.KIND, Field.PARENT_ID, Field.TASK_ID, Field.LOOP_RUN_VALUE,
-                    Field.OPERATION_ID, Field.OPERATION_OUTCOME, Field.ID, Field.OUTPUTS
+                    Field.OPERATION_ID, Field.OPERATION_OUTCOME, Field.ID, Field.SEARCHABLE_DATA
                 );
             }
         },
@@ -675,6 +702,12 @@ public record QueryFilter(
                     Field.END_DATE, Field.FLOW_ID, Field.TRIGGER_ID, Field.LEVEL, Field.EXECUTION_ID,
                     Field.TASK_ID, Field.TASK_RUN_ID, Field.ATTEMPT_NUMBER, Field.KIND
                 );
+            }
+        },
+        TRACE {
+            @Override
+            public List<Field> supportedField() {
+                return List.of(Field.NAMESPACE, Field.FLOW_ID, Field.EXECUTION_ID, Field.TRACE_ID, Field.START_DATE, Field.END_DATE);
             }
         },
         TASK {
@@ -807,7 +840,8 @@ public record QueryFilter(
                     Field.ASSET_EXPIRY,
                     Field.UPDATED,
                     Field.LOCKED,
-                    Field.PARENT_ID
+                    Field.PARENT_ID,
+                    Field.ANCESTOR_ID
                 );
             }
         },
@@ -934,6 +968,7 @@ public record QueryFilter(
                     Field.SEVERITY,
                     Field.ASSIGNEE,
                     Field.KIND,
+                    Field.EXECUTION_KIND,
                     Field.START_DATE,
                     Field.END_DATE,
                     Field.CREATED,
@@ -945,6 +980,12 @@ public record QueryFilter(
             @Override
             public List<Field> supportedField() {
                 return List.of(Field.QUERY, Field.NAME);
+            }
+        },
+        CONCURRENCY_LIMIT {
+            @Override
+            public List<Field> supportedField() {
+                return List.of(Field.NAMESPACE);
             }
         };
 
@@ -971,7 +1012,7 @@ public record QueryFilter(
             List<Operation> operations = field.supportedOp().stream()
                 .map(Resource::toOperation)
                 .toList();
-            return new FieldOp(field.name().toLowerCase(), field.value(), operations);
+            return new FieldOp(field.name().toLowerCase(Locale.ROOT), field.value(), operations);
         }
 
         private static Operation toOperation(Op op) {

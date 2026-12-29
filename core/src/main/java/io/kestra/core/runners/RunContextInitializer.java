@@ -8,6 +8,7 @@ import java.util.function.Function;
 
 import com.google.common.collect.Lists;
 
+import io.kestra.core.assets.AssetEmitContext;
 import io.kestra.core.contexts.configuration.KestraConfiguration;
 import io.kestra.core.models.conditions.ConditionContext;
 import io.kestra.core.models.executions.TaskRun;
@@ -21,6 +22,7 @@ import io.kestra.core.storages.InternalStorage;
 import io.kestra.core.storages.NamespaceFactory;
 import io.kestra.core.storages.StorageContext;
 import io.kestra.core.storages.StorageInterface;
+import io.kestra.core.storages.kv.KVBackend;
 import io.kestra.core.utils.IdUtils;
 
 import io.micronaut.context.ApplicationContext;
@@ -50,6 +52,9 @@ public class RunContextInitializer {
 
     @Inject
     protected NamespaceService namespaceService;
+
+    @Inject
+    protected KVBackend kvBackend;
 
     @Inject
     protected RunContextCache runContextCache;
@@ -83,22 +88,6 @@ public class RunContextInitializer {
     }
 
     /**
-     * Builds a {@link RunContext} for the given {@link WorkerTask} for a WorkingDirectory task.
-     * <p>
-     * Preserves the current taskrun as {@code workerTaskrun} before overwriting with the subtask's taskrun.
-     *
-     * @param workerTask The {@link WorkerTask}.
-     * @return a fully initialized RunContext
-     */
-    public DefaultRunContext forWorkingDirectory(final WorkerTask workerTask) {
-        return forWorker(workerTask, variables ->
-        {
-            variables.put("workerTaskrun", variables.get("taskrun"));
-            return variables;
-        }, null);
-    }
-
-    /**
      * Builds a {@link RunContext} for a subtask within a WorkingDirectory, reusing the parent's
      * {@link WorkingDir} so that namespace files and prior subtask outputs remain accessible.
      *
@@ -114,7 +103,6 @@ public class RunContextInitializer {
         }, workingDir);
     }
 
-    @SuppressWarnings("unchecked")
     private DefaultRunContext forWorker(final WorkerTask workerTask,
         final Function<Map<String, Object>, Map<String, Object>> variablesModifier,
         final WorkingDir workingDir) {
@@ -128,14 +116,6 @@ public class RunContextInitializer {
         variables.put("taskrun", RunVariables.of(taskRun));
         enrichVariablesWithWorkerState(variables);
 
-        // Handle workerTaskrun value propagation (for WorkingDirectory subtasks)
-        Map<String, Object> workerTaskRun = (Map<String, Object>) variables.get("workerTaskrun");
-        if (workerTaskRun != null && workerTaskRun.containsKey("value")) {
-            Map<String, Object> taskrun = new HashMap<>((Map<String, Object>) variables.get("taskrun"));
-            taskrun.put("value", workerTaskRun.get("value"));
-            variables.put("taskrun", taskrun);
-        }
-
         final RunContextLogger runContextLogger = contextLoggerFactory.create(workerTask);
         addSecretConsumer(variables, runContextLogger);
 
@@ -143,9 +123,10 @@ public class RunContextInitializer {
 
         DefaultRunContext runContext = buildAndInitRunContext(variables, data.traceParent(), workingDir);
         runContext.setPluginConfiguration(pluginConfigurations.getConfigurationByPluginTypeOrAliases(task.getType(), task.getClass()));
-        runContext.setStorage(new InternalStorage(runContextLogger.logger(), StorageContext.forTask(taskRun), storageInterface, namespaceService, namespaceFactory));
+        runContext.setStorage(new InternalStorage(runContextLogger.logger(), StorageContext.forTask(taskRun), storageInterface, namespaceService, namespaceFactory, StorageContext.triggeringExecutionPrefix(variables), kvBackend));
         runContext.setLogger(runContextLogger);
         runContext.setTask(task);
+        runContext.setAssetEmitContext(AssetEmitContext.of(workerTask, variables));
 
         return runContext;
     }
@@ -320,7 +301,7 @@ public class RunContextInitializer {
         );
 
         runContext.setLogger(runContextLogger);
-        runContext.setStorage(new InternalStorage(runContextLogger.logger(), storageContext, storageInterface, namespaceService, namespaceFactory));
+        runContext.setStorage(new InternalStorage(runContextLogger.logger(), storageContext, storageInterface, namespaceService, namespaceFactory, null, kvBackend));
         runContext.setPluginConfiguration(pluginConfigurations.getConfigurationByPluginTypeOrAliases(trigger.getType(), trigger.getClass()));
         runContext.setTriggerExecutionId(triggerExecutionId);
         runContext.setTrigger(trigger);

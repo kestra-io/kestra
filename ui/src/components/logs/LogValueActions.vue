@@ -1,5 +1,6 @@
 <template>
     <KsPopover
+        data-test="log-value-actions-filter-for-popover"
         trigger="click"
         placement="bottom-start"
         width="fit-content"
@@ -8,25 +9,25 @@
         @update:visible="open = $event"
     >
         <template #reference>
-            <span class="log-value-trigger" :class="{'is-action': filterable || to}" role="button" tabindex="0" @keydown.enter.prevent="open = true">
+            <span data-test="log-value-actions-trigger" class="log-value-trigger" :class="{'is-action': filterable || to}" role="button" tabindex="0" @keydown.enter.prevent="open = true">
                 <slot />
             </span>
         </template>
         <template #default>
             <div class="log-value-menu">
-                <button v-if="filterable" type="button" class="log-value-action" @click="apply(false)">
+                <button data-test="log-value-actions-apply" v-if="filterable" type="button" class="log-value-action" @click="apply(false)">
                     <MagnifyPlusOutline :size="16" />
                     <span>{{ $t("filter_for") }}</span>
                 </button>
-                <button v-if="filterable" type="button" class="log-value-action" @click="apply(true)">
+                <button data-test="log-value-actions-filter-out" v-if="filterable" type="button" class="log-value-action" @click="apply(true)">
                     <MagnifyMinusOutline :size="16" />
                     <span>{{ $t("filter_out") }}</span>
                 </button>
-                <button type="button" class="log-value-action" @click="copyValue">
+                <button data-test="log-value-actions-copy-value" type="button" class="log-value-action" @click="copyValue">
                     <ContentCopy :size="16" />
                     <span>{{ $t("copy_value") }}</span>
                 </button>
-                <router-link v-if="to" :to="to" class="log-value-action" @click="open = false">
+                <router-link data-test="log-value-actions-open-page-link" v-if="to" :to="to" class="log-value-action" @click="open = false">
                     <OpenInNew :size="16" />
                     <span>{{ $t("open_page") }}</span>
                 </router-link>
@@ -37,12 +38,14 @@
 
 <script setup lang="ts">
     import {ref} from "vue"
+    import {useI18n} from "vue-i18n"
     import type {RouteLocationRaw} from "vue-router"
     import MagnifyPlusOutline from "vue-material-design-icons/MagnifyPlusOutline.vue"
     import MagnifyMinusOutline from "vue-material-design-icons/MagnifyMinusOutline.vue"
     import ContentCopy from "vue-material-design-icons/ContentCopy.vue"
     import OpenInNew from "vue-material-design-icons/OpenInNew.vue"
     import * as Utils from "../../utils/utils"
+    import {useToast} from "../../utils/toast"
 
     const props = defineProps<{
         field: string
@@ -55,6 +58,9 @@
         filter: [{field: string, value: string, negate: boolean}]
     }>()
 
+    const {t} = useI18n()
+    const toast = useToast()
+
     const open = ref(false)
 
     const apply = (negate: boolean) => {
@@ -62,9 +68,10 @@
         open.value = false
     }
 
-    const copyValue = () => {
-        Utils.copy(props.value)
+    const copyValue = async () => {
         open.value = false
+        await Utils.copy(props.value)
+        toast.success(t("copied"))
     }
 </script>
 

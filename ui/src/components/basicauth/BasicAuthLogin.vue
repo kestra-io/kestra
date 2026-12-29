@@ -10,10 +10,11 @@
         </div>
 
         <KsForm ref="form" :model="credentials" :rules="rules" class="oss-login__form" @submit.prevent="handleSubmit">
-            <input type="hidden" name="from" :value="redirectPath">
+            <input data-test="basic-auth-login-from-input" type="hidden" name="from" :value="redirectPath">
 
-            <KsFormItem prop="username">
+            <KsFormItem data-test="basic-auth-login-username-field" prop="username">
                 <KsInput
+                    data-test="basic-auth-login-username-input"
                     id="input-username"
                     v-model="credentials.username"
                     name="username"
@@ -25,8 +26,9 @@
                 </KsInput>
             </KsFormItem>
 
-            <KsFormItem prop="password">
+            <KsFormItem data-test="basic-auth-login-password-field" prop="password">
                 <KsInput
+                    data-test="basic-auth-login-password-input"
                     id="input-password"
                     v-model="credentials.password"
                     name="password"
@@ -39,6 +41,7 @@
             </KsFormItem>
 
             <KsButton
+                data-test="basic-auth-login-setup-login"
                 type="primary"
                 nativeType="submit"
                 class="oss-login__submit"
@@ -48,7 +51,7 @@
                 {{ $t("setup.login") }}
             </KsButton>
 
-            <KsButton text type="primary" @click="openTroubleshootingGuide">
+            <KsButton data-test="basic-auth-login-open-troubleshooting-guide" text type="primary" @click="openTroubleshootingGuide">
                 {{ $t("setup.troubleshooting") }}
             </KsButton>
         </KsForm>
@@ -61,7 +64,7 @@
     import {useI18n} from "vue-i18n"
     import {KsMessage, KsIcon} from "@kestra-io/design-system"
     import type {FormInstance} from "@kestra-io/design-system"
-    import {useClient} from "@kestra-io/kestra-sdk"
+    import {useClient, type MiscControllerLoginConfiguration} from "@kestra-io/kestra-sdk"
     import type {KestraHttpError} from "../../utils/kestraHttp"
 
     import AccountOutline from "vue-material-design-icons/AccountOutline.vue"
@@ -149,7 +152,7 @@
 
 
     const checkServerInitialization = async () => {
-        const response = await axios.get(`${apiUrlWithoutTenants()}/configs/login`, {timeout: 10000})
+        const response = await axios.get<MiscControllerLoginConfiguration>(`${apiUrlWithoutTenants()}/configs/login`, {timeout: 10000})
         return response.data?.isBasicAuthInitialized
     }
 

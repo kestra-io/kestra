@@ -8,7 +8,7 @@
         {{ $t('pause') }}
     </NavBarAction>
 
-    <KsDialog v-if="isDrawerOpen" v-model="isDrawerOpen" destroyOnClose :appendToBody="true">
+    <KsDialog data-test="pause-is-drawer-open-dialog" v-if="isDrawerOpen" v-model="isDrawerOpen" destroyOnClose :appendToBody="true">
         <template #header>
             <span>
                 <i18n-t keypath="pause title" tag="span" scope="global">
@@ -19,7 +19,7 @@
             </span>
         </template>
         <template #footer>
-            <KsButton :icon="Pause" type="primary" @click="pause()" nativeType="submit">
+            <KsButton data-test="pause" :icon="Pause" type="primary" @click="pause()" nativeType="submit">
                 {{ $t('pause') }}
             </KsButton>
         </template>

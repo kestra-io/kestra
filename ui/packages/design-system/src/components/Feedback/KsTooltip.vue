@@ -5,7 +5,8 @@
         transition=""
         :effect="props.effect ?? 'light'"
         v-bind="({...filteredProps(), ...$attrs} as UseTooltipProps)"
-        :popperClass="popperClass"
+        :popperClass="['ks-tooltip', props.popperClass]"
+        :popperOptions="popperOptions"
     >
         <template v-if="$slots.default" #default>
             <slot />
@@ -16,45 +17,41 @@
     </ElTooltip>
 </template>
 
-<script setup lang="ts">
-    import {computed, useAttrs} from "vue"
-    import {ElTooltip} from "element-plus"
+<script lang="ts">
     import type {UseTooltipProps} from "element-plus"
-    import {useFilteredProps} from "../../utils/filteredProps"
+
+    export interface KsTooltipProps extends Omit<UseTooltipProps, "trigger"> {
+        effect?: "light" | "dark"
+        /** "manual" attaches no trigger, so only `visible` opens the tooltip. */
+        trigger?: UseTooltipProps["trigger"] | "manual"
+    }
+</script>
+
+<script setup lang="ts">
+    import {computed} from "vue"
+    import {ElTooltip} from "element-plus"
+    import {usePassedProps} from "../../utils/filteredProps"
 
     defineOptions({inheritAttrs: false})
 
-    const props = withDefaults(defineProps<{
-        content?: string
-        trigger?: "click" | "hover" | "focus" | "contextmenu" | "manual"
-        placement?: string
-        effect?: "light" | "dark"
-        enterable?: boolean
-        rawContent?: boolean
-        disabled?: boolean
-        autoClose?: boolean | number
-    }>(), {
-        content: undefined,
-        trigger: undefined,
-        placement: undefined,
-        effect: undefined,
-        enterable: undefined,
-        autoClose: undefined,
-    })
+    const props = defineProps<KsTooltipProps>()
 
     defineSlots<{
         default?(): unknown
         content?(): unknown
     }>()
 
-    const attrs = useAttrs()
+    const VIEWPORT_GAP = 8
 
-    const popperClass = computed(() => {
-        const extra = (attrs.popperClass as string | undefined) ?? ""
-        return `ks-tooltip ${extra}`.trim()
-    })
+    const filteredProps = usePassedProps(props, ["effect", "popperClass", "popperOptions"])
 
-    const filteredProps = useFilteredProps(props, ["effect"])
+    const popperOptions = computed(() => ({
+        ...props.popperOptions,
+        modifiers: [
+            {name: "preventOverflow", options: {padding: VIEWPORT_GAP}},
+            ...(props.popperOptions?.modifiers ?? []),
+        ],
+    }))
 </script>
 
 <style lang="scss">

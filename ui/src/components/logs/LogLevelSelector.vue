@@ -1,5 +1,6 @@
 <template>
     <KsSelect
+        data-test="log-level-selector-revisions-select"
         :modelValue="value"
         @update:model-value="(level) => level !== undefined && emit('update:modelValue', level)"
         filterable

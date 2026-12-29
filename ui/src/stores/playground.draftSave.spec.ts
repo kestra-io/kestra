@@ -3,6 +3,7 @@ import {setActivePinia, createPinia} from "pinia"
 
 const flowStore = {
     isCreating: false,
+    isAllowedEdit: true,
     haveChange: true,
     flowErrors: undefined as unknown,
     flow: {id: "f", namespace: "ns", revision: 3, inputs: []} as Record<string, unknown>,
@@ -67,7 +68,6 @@ describe("playground run saves a draft", () => {
         flowStore.isCreating = true
         flowStore.saveAsDraft.mockResolvedValue("redirect_to_update")
         const store = await loadStore()
-        store.enabled = false
         let readyWhenNavigating: boolean | undefined
         push.mockImplementation(async () => {
             readyWhenNavigating = store.readyToStart
@@ -77,12 +77,13 @@ describe("playground run saves a draft", () => {
 
         expect(flowStore.saveAsDraft).toHaveBeenCalledOnce()
         expect(flowStore.saveAll).not.toHaveBeenCalled()
-        expect(push).toHaveBeenCalledWith(expect.objectContaining({
-            name: "flows/update/edit",
-            query: expect.objectContaining({playground: "on", runUntilTaskId: "a"}),
-        }))
-        expect(store.enabled).toBe(true)
+        expect(push).toHaveBeenCalledWith(expect.objectContaining({name: "flows/update/edit"}))
+        expect(push.mock.calls[0][0].query).toBeUndefined()
         expect(readyWhenNavigating).toBe(true)
+
+        flowStore.isCreating = false
+        store.runPendingRun()
+        await vi.waitFor(() => expect(triggerExecution).toHaveBeenCalledOnce())
     })
 
     it("lets the user retry when saving a new flow fails", async () => {

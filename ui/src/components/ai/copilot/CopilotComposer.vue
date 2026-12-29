@@ -1,5 +1,5 @@
 <template>
-    <div class="copilot-composer">
+    <div class="copilot-composer" :class="{'copilot-composer--locked': !!disabledReason}">
         <!-- While dictating, the live waveform replaces the textarea. -->
         <div v-if="isListening" ref="wavesContainer" class="copilot-voice" data-test="copilot-voice">
             <span
@@ -21,15 +21,30 @@
             class="copilot-textarea"
             :rows="rows ?? 1"
             :placeholder="placeholder ?? $t('ai.copilot.placeholder')"
-            :disabled="disabled"
+            :disabled="isDisabled"
+            :aria-describedby="describedBy"
             data-test="copilot-composer-input"
             @keydown="onKeydown"
             @input="autosize"
         />
 
         <div class="copilot-composer-actions">
-            <KsDropdown trigger="click" data-test="copilot-mode-selector">
-                <KsButton size="small" class="copilot-mode-trigger">
+            <KsButton
+                v-if="disabledReason"
+                size="small"
+                class="copilot-mode-trigger"
+                disabled
+                :aria-describedby="describedBy"
+                data-test="copilot-mode-selector"
+            >
+                <span class="copilot-mode-item">
+                    <component :is="currentMode?.icon" :size="16" />
+                    {{ currentMode?.label }}
+                    <ChevronDown class="copilot-mode-chevron" />
+                </span>
+            </KsButton>
+            <KsDropdown v-else trigger="click" data-test="copilot-mode-selector">
+                <KsButton data-test="copilot-composer-copilot-mode-trigger" size="small" class="copilot-mode-trigger">
                     <span class="copilot-mode-item">
                         <component :is="currentMode?.icon" :size="16" />
                         {{ currentMode?.label }}
@@ -42,6 +57,7 @@
                             v-for="option in modeOptions"
                             :key="option.value"
                             data-test="copilot-mode-option"
+                            :data-mode="option.value"
                             :class="{'copilot-mode-item--active': option.value === mode}"
                             @click="emit('update:mode', option.value)"
                         >
@@ -74,13 +90,14 @@
                 </template>
                 <template v-else>
                     <KsDropdown v-if="providers?.length" trigger="click" data-test="copilot-provider-selector">
-                        <KsButton size="small" text class="copilot-provider-trigger">
+                        <KsButton data-test="copilot-composer-chevron-down" size="small" text class="copilot-provider-trigger">
                             {{ currentProviderLabel }}
                             <ChevronDown class="copilot-mode-chevron" />
                         </KsButton>
                         <template #dropdown>
                             <KsDropdownMenu>
                                 <KsDropdownItem
+                                    data-test="copilot-composer-provider-item"
                                     v-for="p in providers"
                                     :key="p.id"
                                     :class="{'copilot-mode-item--active': p.id === provider}"
@@ -95,11 +112,23 @@
                         v-if="speechSupported"
                         text
                         :icon="Microphone"
-                        :disabled="disabled"
+                        :disabled="isDisabled"
+                        :aria-describedby="describedBy"
                         :aria-label="$t('ai.copilot.voice.start')"
                         data-test="copilot-mic"
                         @click="toggleVoiceInput"
                     />
+                    <KsTooltip v-if="usageLabel" :persistent="false">
+                        <template #content>
+                            <span>{{ usageTooltip }}</span>
+                        </template>
+                        <KsTag
+                            :type="usage?.exceeded ? 'danger' : (usage?.warning ? 'warning' : 'info')"
+                            data-test="copilot-usage"
+                        >
+                            {{ usageLabel }}
+                        </KsTag>
+                    </KsTooltip>
                     <KsButton
                         v-if="streaming"
                         circle
@@ -109,16 +138,28 @@
                         data-test="copilot-stop"
                         @click="emit('stop')"
                     />
-                    <KsButton
-                        v-else
-                        circle
-                        type="primary"
-                        :icon="ArrowUp"
-                        :disabled="!canSubmit"
-                        :aria-label="$t('ai.copilot.send')"
-                        data-test="copilot-send"
-                        @click="submit"
-                    />
+                    <KsTooltip v-else trigger="manual" :visible="sendTipVisible" :disabled="!disabledReason" :content="disabledReason">
+                        <span
+                            class="copilot-send-wrapper"
+                            :tabindex="disabledReason ? 0 : undefined"
+                            data-test="copilot-send-wrapper"
+                            @mouseenter="sendHovered = true"
+                            @mouseleave="sendHovered = false"
+                            @focus="sendFocused = true"
+                            @blur="sendFocused = false"
+                        >
+                            <KsButton
+                                circle
+                                type="primary"
+                                :icon="ArrowUp"
+                                :disabled="!canSubmit"
+                                :aria-describedby="describedBy"
+                                :aria-label="usage?.exceeded ? usageTooltip : $t('ai.copilot.send')"
+                                data-test="copilot-send"
+                                @click="submit"
+                            />
+                        </span>
+                    </KsTooltip>
                 </template>
             </div>
         </div>
@@ -139,12 +180,18 @@
     import ChatQuestionOutline from "vue-material-design-icons/ChatQuestionOutline.vue"
     import Wrench from "vue-material-design-icons/Wrench.vue"
     import MapOutline from "vue-material-design-icons/MapOutline.vue"
+    import {dateUtils} from "@kestra-io/design-system"
     import type {AgentMode, AiControllerAiProviderResponse} from "@kestra-io/kestra-sdk"
+    import type {AiUsageStatus} from "./useAiUsage"
 
     const props = defineProps<{
         mode: AgentMode
         /** Disables input while a turn is streaming or awaiting confirmation. */
         disabled?: boolean
+        /** Disables every control for a lasting reason (no AI provider); shown as the Send tooltip. */
+        disabledReason?: string
+        /** Id of the notice that explains why the controls are disabled, for `aria-describedby`. */
+        describedBy?: string
         /** Replaces send with stop while a turn is streaming. */
         streaming?: boolean
         /** Overrides the placeholder (e.g. the descriptive helper text in the empty state). */
@@ -155,6 +202,8 @@
         providers?: AiControllerAiProviderResponse[]
         /** Currently selected provider id (v-model:provider). */
         provider?: string
+        /** This provider's standing against its spend ceiling; absent or disabled shows nothing. */
+        usage?: AiUsageStatus
     }>()
 
     const emit = defineEmits<{
@@ -185,7 +234,30 @@
         return (list.find((p) => p.id === props.provider) ?? list[0])?.displayName
     })
 
-    const canSubmit = computed(() => !props.disabled && draft.value.trim().length > 0)
+    const isDisabled = computed(() => props.disabled || !!props.disabledReason)
+
+    const sendHovered = ref(false)
+    const sendFocused = ref(false)
+    const sendTipVisible = computed(() => !!props.disabledReason && (sendHovered.value || sendFocused.value))
+
+    const usageLabel = computed(() =>
+        props.usage?.enabled ? t("ai.copilot.usage.remaining", {percent: props.usage.remainingPercent}) : undefined,
+    )
+
+    const usageTooltip = computed(() => {
+        if (props.usage?.exceeded) {
+            const availableAt = props.usage.availableAt
+            return availableAt
+                ? t("ai.copilot.usage.exceededUntil", {when: dateUtils.dateFilter(availableAt)})
+                : t("ai.copilot.usage.exceeded")
+        }
+        if (props.usage?.warning) return t("ai.copilot.usage.warning")
+        return t("ai.copilot.usage.help")
+    })
+
+    const canSubmit = computed(() =>
+        !isDisabled.value && !props.usage?.exceeded && draft.value.trim().length > 0,
+    )
 
     // Grow the textarea with its content, up to the CSS max-height (then it scrolls).
     function autosize(): void {
@@ -368,7 +440,7 @@
     }
 
     // If the composer gets disabled mid-dictation (turn started), bail out of voice.
-    watch(() => props.disabled, (value) => {
+    watch(isDisabled, (value) => {
         if (value && isListening.value) cancelVoice()
     })
 
@@ -432,6 +504,18 @@
         line-height: 1.5;
     }
 
+    .copilot-composer--locked {
+        background: var(--ks-bg-inactive);
+        box-shadow: none;
+    }
+
+    .copilot-composer--locked .copilot-textarea,
+    .copilot-composer--locked .copilot-textarea::placeholder,
+    .copilot-composer--locked .copilot-mode-trigger {
+        color: var(--ks-text-inactive);
+        cursor: not-allowed;
+    }
+
     .copilot-textarea::placeholder {
         color: var(--ks-placeholder-color);
         font-size: var(--ks-placeholder-font-size);
@@ -467,6 +551,11 @@
         display: flex;
         align-items: center;
         gap: var(--ks-spacing-1);
+    }
+
+    .copilot-send-wrapper {
+        display: inline-flex;
+        border-radius: 50%;
     }
 
     /* Figma mode control: a subtle bg-tag pill (label + chevron), not a solid button. */

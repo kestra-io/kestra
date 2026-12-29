@@ -27,6 +27,21 @@ describe("KsSelect", () => {
         expect(wrapper.find(".kel-select").exists()).toBe(true)
     })
 
+    test("an option carries its value, unless that value is an object", () => {
+        const options = i18nMount(
+            defineComponent({
+                components: {KsSelect, KsOption},
+                setup: () => ({object: {id: 1}}),
+                template: `<ks-select :teleported="false" valueKey="id">
+                    <ks-option value="logs" label="Logs" />
+                    <ks-option :value="10" label="Ten" />
+                    <ks-option :value="object" label="Object" />
+                </ks-select>`,
+            }),
+        ).findAll("[role='option']")
+        expect(options.map((option) => option.attributes("data-value"))).toEqual(["logs", "10", undefined])
+    })
+
     test("small size applies kel-select--small class", () => {
         const wrapper = i18nMount(KsSelect, {
             props: {size: "small"},

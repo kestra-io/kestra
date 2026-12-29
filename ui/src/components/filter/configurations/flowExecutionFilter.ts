@@ -1,11 +1,15 @@
 import {computed, ComputedRef} from "vue"
-import {ALL_TIME_RANGE, FilterConfiguration, Comparators, FilterMeta} from "@kestra-io/design-system"
+import {FilterConfiguration, Comparators, FilterMeta} from "@kestra-io/design-system"
+import {useMiscStore} from "override/stores/misc"
+import {defaultTimeRange} from "../../executions/timeRangeWiden"
 import {useValues} from "../composables/useValues"
 import {useI18n} from "vue-i18n"
 import {labelComparatorLabels} from "./labelComparatorLabels"
+import {originFilterKey} from "./originFilterKey"
 
 export const useFlowExecutionFilter = (): ComputedRef<FilterConfiguration> => {
     const {t} = useI18n()
+    const miscStore = useMiscStore()
 
     return computed(() => {
         return {
@@ -25,6 +29,7 @@ export const useFlowExecutionFilter = (): ComputedRef<FilterConfiguration> => {
                     visibleByDefault: true,
                     colored: true,
                 },
+                originFilterKey(t),
                 {
                     key: "scope",
                     label: t("filter.scope.label"),
@@ -36,6 +41,7 @@ export const useFlowExecutionFilter = (): ComputedRef<FilterConfiguration> => {
                         return VALUES.SCOPES
                     },
                     showComparatorSelection: false,
+                    hidden: true,
                 },
                 {
                     key: "childFilter",
@@ -68,7 +74,8 @@ export const useFlowExecutionFilter = (): ComputedRef<FilterConfiguration> => {
                     comparators: [Comparators.EQUALS],
                     valueType: "select",
                     groupable: false,
-                    clearedValue: ALL_TIME_RANGE,
+                    removable: false,
+                    clearedValue: defaultTimeRange(miscStore.configs?.chartDefaultDuration),
                     valueProvider: async () => {
                         const {VALUES} = useValues("executions")
                         return VALUES.RELATIVE_DATE_OR_ALL_TIME
@@ -104,9 +111,9 @@ export const useFlowExecutionFilter = (): ComputedRef<FilterConfiguration> => {
                     showComparatorSelection: true,
                 },
                 {
-                    key: "outputs",
-                    label: t("filter.outputs.label"),
-                    description: t("filter.outputs.description"),
+                    key: "searchableData",
+                    label: t("filter.searchableData.label"),
+                    description: t("filter.searchableData.description"),
                     comparators: [
                         Comparators.EQUALS,
                         Comparators.NOT_EQUALS,

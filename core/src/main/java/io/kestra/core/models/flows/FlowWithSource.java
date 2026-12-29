@@ -34,6 +34,7 @@ public class FlowWithSource extends Flow {
             .disabled(this.disabled)
             .deleted(this.deleted)
             .draft(this.draft)
+            .message(this.message)
             .concurrency(this.concurrency)
             .quotas(this.quotas)
             .retry(this.retry)
@@ -55,6 +56,7 @@ public class FlowWithSource extends Flow {
             .revision(this.revision + 1)
             .deleted(true)
             .draft(false) // switch to false to avoid resurrecting the previous revision
+            .message(null)
             .build();
     }
 
@@ -78,6 +80,7 @@ public class FlowWithSource extends Flow {
             .disabled(flow.disabled)
             .deleted(flow.deleted)
             .draft(flow.draft)
+            .message(flow.message)
             .source(source)
             .concurrency(flow.concurrency)
             .quotas(flow.quotas)

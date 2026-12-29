@@ -14,11 +14,13 @@
         <template #extra>
             <div class="metric-controls">
                 <KsSegmented
+                    data-test="flow-metrics-current-aggregation-segmented"
                     :modelValue="currentAggregation"
                     :options="aggregationOptions"
                     @change="setAggregation"
                 />
                 <KsSegmented
+                    data-test="flow-metrics-current-chart-type-segmented"
                     :modelValue="currentChartType"
                     :options="chartTypeOptions"
                     @change="setChartType"
@@ -35,7 +37,7 @@
                 v-for="metric in displayedMetrics"
                 :key="metric"
             >
-                <KsCard class="metric-chart-card">
+                <KsCard data-test="flow-metrics-metric-chart-card" class="metric-chart-card">
                     <div class="metric-title">
                         {{ metric }}
                     </div>
@@ -56,11 +58,11 @@
                 </KsCard>
             </KsCol>
         </KsRow>
-        <KsCard v-else-if="!isLoading">
-            <KsAlert v-if="hasAnyMetrics" type="warning" :closable="false">
+        <KsCard data-test="flow-metrics-metric-filter-no-match-card" v-else-if="!isLoading">
+            <KsAlert data-test="flow-metrics-metric-filter-no-match-alert" v-if="hasAnyMetrics" type="warning" :closable="false">
                 {{ $t("metric filter no match", {term: filterTerm}) }}
             </KsAlert>
-            <KsAlert v-else type="info" :closable="false">
+            <KsAlert data-test="flow-metrics-metric-choice-alert" v-else type="info" :closable="false">
                 {{ $t("metric choice") }}
             </KsAlert>
         </KsCard>

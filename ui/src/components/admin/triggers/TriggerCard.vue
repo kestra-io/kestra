@@ -2,7 +2,7 @@
     <div class="trigger-card">
         <div class="trigger-body">
             <div class="icon">
-                <TaskIcon class="glyph" :cls="trigger.type" :icons="pluginsStore.icons" :loadIcon="pluginsStore.loadIcon" onlyIcon />
+                <TaskIcon class="glyph" :cls="trigger.type" variable="--ks-black" :icons="pluginsStore.icons" :loadIcon="pluginsStore.loadIcon" onlyIcon />
             </div>
             <div class="content">
                 <div class="header">
@@ -48,7 +48,7 @@
                     EE
                 </KsTag>
             </div>
-            <KsButton class="add" @click="$emit('add', trigger)">
+            <KsButton data-test="trigger-card-add" class="add" @click="$emit('add', trigger)">
                 <template #icon>
                     <Plus />
                 </template>

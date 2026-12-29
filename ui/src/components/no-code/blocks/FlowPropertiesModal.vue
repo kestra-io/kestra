@@ -1,5 +1,6 @@
 <template>
     <KsDialog
+        data-test="flow-properties-modal-flow-dialog"
         :modelValue="true"
         width="min(1100px, 92vw)"
         top="4vh"

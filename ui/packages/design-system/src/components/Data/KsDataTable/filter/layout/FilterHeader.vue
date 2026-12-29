@@ -7,6 +7,7 @@
         <div class="filter-header-trailing">
             <slot name="trailing" />
             <KsButton
+                data-test="filter-header-emits"
                 link
                 size="small"
                 :aria-label="$t('filter.close')"

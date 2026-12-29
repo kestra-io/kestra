@@ -63,7 +63,7 @@ test.describe("Block editor — canvas scrolling", () => {
         // centre against and the scroll stops at its maximum. What must still
         // hold is that it is fully visible and clear of the status bar, which is
         // the failure this PR exists to fix.
-        await goToSectionViaPalette(page, "After Execution")
+        await goToSectionViaPalette(page, "After execution")
         await expectRing(page, "notify")
 
         const scrollport = await boxOf(page, "[data-test='block-editor-scrollport']")

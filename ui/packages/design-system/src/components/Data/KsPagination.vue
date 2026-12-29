@@ -1,6 +1,7 @@
 <template>
     <ElConfigProvider :locale="paginationLocale" namespace="kel">
         <ElPagination
+            ref="pagination"
             v-bind="({...filteredProps(), ...$attrs} as PaginationProps)"
             @update:current-page="emit('update:currentPage', $event)"
             @update:page-size="emit('update:pageSize', $event)"
@@ -11,8 +12,8 @@
 </template>
 
 <script setup lang="ts">
-    import {computed} from "vue"
-    import {ElConfigProvider, ElPagination, type PaginationProps} from "element-plus"
+    import {computed, onMounted, onUpdated, useTemplateRef, type ComponentPublicInstance, type HTMLAttributes} from "vue"
+    import {ElConfigProvider, ElPagination, type PaginationProps, type PaginationPropsPublic} from "element-plus"
     import de from "element-plus/es/locale/lang/de"
     import en from "element-plus/es/locale/lang/en"
     import es from "element-plus/es/locale/lang/es"
@@ -25,13 +26,15 @@
     import pt from "element-plus/es/locale/lang/pt"
     import ptBr from "element-plus/es/locale/lang/pt-br"
     import ru from "element-plus/es/locale/lang/ru"
+    import tr from "element-plus/es/locale/lang/tr"
     import zhCn from "element-plus/es/locale/lang/zh-cn"
     import {designSystemLocale} from "../../i18n"
     import {useFilteredProps} from "../../utils/filteredProps"
+    import type {NativeAttributes} from "../../utils/nativeAttributes"
 
     // Element Plus locale pack for each app language; anything else falls back to English.
     const elementLocales: Record<string, typeof en> = {
-        de, en, es, fr, hi, it, ja, ko, pl, pt, pt_BR: ptBr, ru, zh_CN: zhCn,
+        de, en, es, fr, hi, it, ja, ko, pl, pt, pt_BR: ptBr, ru, tr, zh_CN: zhCn,
     }
 
     const englishLocale = {
@@ -52,7 +55,7 @@
 
     defineOptions({inheritAttrs: false})
 
-    const props = defineProps<{
+    export interface KsPaginationProps {
         total?: number
         currentPage?: number
         pageSize?: number
@@ -61,7 +64,9 @@
         size?: "small" | "default" | "large"
         background?: boolean
         disabled?: boolean
-    }>()
+    }
+
+    const props = defineProps<KsPaginationProps & /* @vue-ignore */ Omit<NativeAttributes<PaginationPropsPublic & HTMLAttributes>, keyof KsPaginationProps>>()
 
     const filteredProps = useFilteredProps(props)
 
@@ -71,6 +76,17 @@
         currentChange: [page: number]
         sizeChange: [size: number]
     }>()
+
+    const pagination = useTemplateRef<ComponentPublicInstance>("pagination")
+
+    // Element Plus draws the total and passes it no attributes, so it gets its data-test here.
+    function nameTotal() {
+        const root = pagination.value?.$el as HTMLElement | undefined
+        root?.querySelector?.(".kel-pagination__total")?.setAttribute("data-test", "ks-pagination-total")
+    }
+
+    onMounted(nameTotal)
+    onUpdated(nameTotal)
 </script>
 
 <style lang="scss">

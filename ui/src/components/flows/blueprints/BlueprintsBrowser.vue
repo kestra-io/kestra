@@ -4,6 +4,7 @@
         <slot name="nav" />
         <slot name="content">
             <KsDataTable
+                data-test="blueprints-browser-system-namespace-table"
                 ref="dataTable"
                 class="blueprints"
                 :loadData="loadData"
@@ -43,6 +44,7 @@
                         </BlueprintsFilterBar>
                         <div v-if="ready && !system && !embed" class="tags">
                             <KsCheckTag
+                                data-test="blueprints-browser-check-tag"
                                 v-for="tag in tagList"
                                 :key="tag.id"
                                 pill
@@ -65,6 +67,7 @@
                     />
                     <div v-else-if="embed && !system" class="blueprint-list">
                         <BlueprintListRow
+                            data-test="blueprints-browser-go-to-detail"
                             v-for="blueprint in blueprints?.filter((b): b is FlowBlueprint & {id: string} => typeof b.id === 'string')"
                             :key="blueprint.id"
                             :blueprint="blueprint"
@@ -75,6 +78,7 @@
                     </div>
                     <div v-else class="card-grid" :class="{system}">
                         <BlueprintCard
+                            data-test="blueprints-browser-flow-blueprint-card"
                             v-for="blueprint in blueprints?.filter((b): b is FlowBlueprint & {id: string} => typeof b.id === 'string')"
                             :key="blueprint.id"
                             :blueprint
@@ -118,6 +122,7 @@
     import useRestoreUrl from "../../../composables/useRestoreUrl"
     import {useBlueprintPlugins} from "../../../composables/useBlueprintPlugins"
     import {editorViewTypes} from "../../../utils/constants"
+    import {usePageSize} from "../../../composables/usePageSize"
     import * as Utils from "../../../utils/utils"
 
     import type {BlueprintTag, BlueprintType, FlowBlueprint} from "../../../stores/blueprints"
@@ -173,7 +178,7 @@
     const selectedTags = ref<string[]>(initSelectedTags())
 
     const urlPage = computed(() => Number(route.query.page) || 1)
-    const urlSize = computed(() => Number(route.query.size) || 25)
+    const {pageSize: urlSize, rememberPageSize} = usePageSize(computed(() => route.query.size))
     const tagList = computed(() => Object.values(tags.value ?? {}))
     const isEmpty = computed(() => ready.value && !blueprints.value?.length)
 
@@ -192,8 +197,9 @@
             : [...selectedTags.value, tagId]
     }
 
-    const onPageChanged = ({page, size}: {page: number; size: number}) => {
-        router.push({query: {...route.query, page: String(page), size: String(size)}})
+    const onPageChanged = ({page, size, replace}: {page: number; size: number; replace?: boolean}) => {
+        rememberPageSize(size)
+        router[replace ? "replace" : "push"]({query: {...route.query, page: String(page), size: String(size)}})
     }
 
     async function copy(id: string) {

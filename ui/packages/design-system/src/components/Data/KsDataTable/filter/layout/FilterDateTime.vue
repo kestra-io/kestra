@@ -1,6 +1,7 @@
 <template>
-    <div class="p-3">
+    <div class="filter-date-time">
         <KsDatePicker
+            data-test="filter-date-time-date-value-date"
             :modelValue="dateValue"
             type="datetime"
             :placeholder="`Select ${label.toLowerCase()}`"
@@ -19,3 +20,9 @@
         "update:dateValue": [value: Date | null];
     }>()
 </script>
+
+<style scoped>
+    .filter-date-time {
+        padding: var(--ks-spacing-4);
+    }
+</style>

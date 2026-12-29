@@ -11,10 +11,11 @@
                             onlyIcon
                             :loadIcon="pluginsStore.loadIcon"
                         />
-                        <span class="dp-name text-truncate">{{ pluginName }}</span>
-                        <KsTag size="small" class="dp-kind-chip">{{ pluginKind }}</KsTag>
+                        <KsText class="dp-name" truncated>{{ pluginName }}</KsText>
+                        <KsTag v-if="pluginKind" size="small" class="dp-kind-chip" data-test="plugin-doc-kind">{{ pluginKind }}</KsTag>
                         <div class="dp-actions">
                             <KsButton
+                                data-test="plugin-documentation-open-release-notes"
                                 v-if="releaseNotesUrl"
                                 :icon="GitHub"
                                 :tooltip="$t('plugins.release')"
@@ -25,9 +26,9 @@
                         </div>
                     </div>
                     <div class="dp-type">
-                        <span class="dp-cls text-truncate">{{ currentPlugin.cls }}</span>
-                        <KsTag v-if="currentPlugin.version" size="small" class="dp-version">
-                            {{ currentPlugin.version }}
+                        <KsText class="dp-cls" truncated>{{ currentPlugin.cls }}</KsText>
+                        <KsTag v-if="pluginVersion" size="small" class="dp-version" data-test="plugin-doc-version">
+                            {{ pluginVersion }}
                         </KsTag>
                         <KsTooltip
                             trigger="click"
@@ -36,6 +37,7 @@
                             placement="top"
                         >
                             <KsButton
+                                data-test="plugin-documentation-copy-type"
                                 :icon="ContentCopy"
                                 :aria-label="$t('plugins.copy_type')"
                                 size="small"
@@ -76,9 +78,10 @@
                     @section-counts="onSectionCounts"
                     @definition-navigate="selectSection('definitions')"
                 >
-                    <template #markdown="{content}">
+                    <template #markdown="{content, dense}">
                         <KsMarkdown
                             :content="content"
+                            :dense="dense"
                         />
                     </template>
                 </SchemaToHtml>
@@ -89,10 +92,10 @@
             v-else-if="overrideIntro"
             :content="overrideIntro"
             class="dp-override-intro"
-            :class="{'position-absolute': absolute}"
+            :class="{'dp-absolute': absolute}"
         />
 
-        <div v-else-if="introContent" class="dp-intro" :class="{'position-absolute': absolute}">
+        <div v-else-if="introContent" class="dp-intro" :class="{'dp-absolute': absolute}">
             <div class="dp-intro-hero">
                 <div class="dp-intro-icon">
                     <BookOpenVariant :size="22" />
@@ -107,6 +110,7 @@
 
             <div class="dp-intro-search-wrap">
                 <KsInput
+                    data-test="plugin-documentation-intro-search-input"
                     v-model="introSearch"
                     :placeholder="$t('plugins.intro_search_placeholder')"
                     clearable
@@ -121,6 +125,8 @@
 
             <nav class="dp-nav" :aria-label="$t('plugins.documentation_sections')">
                 <button
+                    data-test="plugin-documentation-intro-section"
+                    :data-value="tab.id"
                     type="button"
                     v-for="tab in introTabs"
                     :key="tab.id"
@@ -136,7 +142,7 @@
                 <template v-if="introSection === 'overview'">
                     <div class="dp-intro-sec-label">{{ $t("plugins.intro_start_here") }}</div>
                     <div class="dp-intro-qstart">
-                        <button type="button" class="dp-intro-qrow" @click="introSection = 'flow'">
+                        <button data-test="plugin-documentation-plugins-intro-step1-title" type="button" class="dp-intro-qrow" @click="introSection = 'flow'">
                             <span class="dp-intro-qnum">1</span>
                             <span class="dp-intro-qtext">
                                 <span class="dp-intro-qt">{{ $t("plugins.intro_step1_title") }}</span>
@@ -145,7 +151,7 @@
                             </span>
                             <ChevronRight :size="18" class="dp-intro-qchevron" />
                         </button>
-                        <button type="button" class="dp-intro-qrow" @click="introSection = 'tasks'">
+                        <button data-test="plugin-documentation-plugins-intro-step2-title" type="button" class="dp-intro-qrow" @click="introSection = 'tasks'">
                             <span class="dp-intro-qnum">2</span>
                             <span class="dp-intro-qtext">
                                 <span class="dp-intro-qt">{{ $t("plugins.intro_step2_title") }}</span>
@@ -154,7 +160,7 @@
                             </span>
                             <ChevronRight :size="18" class="dp-intro-qchevron" />
                         </button>
-                        <button type="button" class="dp-intro-qrow" @click="introSection = 'inputs'">
+                        <button data-test="plugin-documentation-plugins-intro-step3-title" type="button" class="dp-intro-qrow" @click="introSection = 'inputs'">
                             <span class="dp-intro-qnum">3</span>
                             <span class="dp-intro-qtext">
                                 <span class="dp-intro-qt">{{ $t("plugins.intro_step3_title") }}</span>
@@ -168,6 +174,7 @@
                     <div class="dp-intro-sec-label">{{ $t("plugins.intro_learn_more") }}</div>
                     <div class="dp-intro-linkgrid">
                         <a
+                            data-test="plugin-documentation-open-in-new-link"
                             v-for="link in learnMoreLinks"
                             :key="link.url"
                             :href="link.url"
@@ -188,12 +195,12 @@
                             <div class="dp-intro-empty-icon"><Magnify :size="22" /></div>
                             <h4>{{ $t("plugins.intro_no_matches_title", {q: introSearch}) }}</h4>
                             <p>{{ $t("plugins.intro_no_matches_sub") }}</p>
-                            <KsButton class="dp-intro-clear-btn" size="small" @click="introSearch = ''">{{ $t("plugins.intro_clear_search") }}</KsButton>
+                            <KsButton data-test="plugin-documentation-intro-search" class="dp-intro-clear-btn" size="small" @click="introSearch = ''">{{ $t("plugins.intro_clear_search") }}</KsButton>
                         </div>
                     </template>
                     <KsMarkdown
                         v-else
-                        class="dp-intro-md"
+                        reference
                         :content="filteredFlowContent"
                     />
                 </template>
@@ -204,12 +211,12 @@
                             <div class="dp-intro-empty-icon"><Magnify :size="22" /></div>
                             <h4>{{ $t("plugins.intro_no_matches_title", {q: introSearch}) }}</h4>
                             <p>{{ $t("plugins.intro_no_matches_sub") }}</p>
-                            <KsButton class="dp-intro-clear-btn" size="small" @click="introSearch = ''">{{ $t("plugins.intro_clear_search") }}</KsButton>
+                            <KsButton data-test="plugin-documentation-plugins-intro-clear-search" class="dp-intro-clear-btn" size="small" @click="introSearch = ''">{{ $t("plugins.intro_clear_search") }}</KsButton>
                         </div>
                     </template>
                     <KsMarkdown
                         v-else
-                        class="dp-intro-md"
+                        reference
                         :content="filteredTaskContent"
                     />
                 </template>
@@ -220,12 +227,12 @@
                             <div class="dp-intro-empty-icon"><Magnify :size="22" /></div>
                             <h4>{{ $t("plugins.intro_no_matches_title", {q: introSearch}) }}</h4>
                             <p>{{ $t("plugins.intro_no_matches_sub") }}</p>
-                            <KsButton class="dp-intro-clear-btn" size="small" @click="introSearch = ''">{{ $t("plugins.intro_clear_search") }}</KsButton>
+                            <KsButton data-test="plugin-documentation-dp-intro-clear-btn" class="dp-intro-clear-btn" size="small" @click="introSearch = ''">{{ $t("plugins.intro_clear_search") }}</KsButton>
                         </div>
                     </template>
                     <KsMarkdown
                         v-else
-                        class="dp-intro-md"
+                        reference
                         :content="filteredInputContent"
                     />
                 </template>
@@ -236,7 +243,7 @@
                             <div class="dp-intro-empty-icon"><Magnify :size="22" /></div>
                             <h4>{{ $t("plugins.intro_no_matches_title", {q: introSearch}) }}</h4>
                             <p>{{ $t("plugins.intro_no_matches_sub") }}</p>
-                            <KsButton class="dp-intro-clear-btn" size="small" @click="introSearch = ''">{{ $t("plugins.intro_clear_search") }}</KsButton>
+                            <KsButton data-test="plugin-documentation-clear-search" class="dp-intro-clear-btn" size="small" @click="introSearch = ''">{{ $t("plugins.intro_clear_search") }}</KsButton>
                         </div>
                         <template v-else>
                             <p class="dp-intro-result-count">{{ $t("plugins.intro_result_count", {count: filteredPebbleRows.length}) }}</p>
@@ -246,8 +253,8 @@
                                     :key="row.name"
                                     class="dp-intro-fn"
                                 >
-                                    <span class="dp-intro-fn-name" v-html="row.nameHtml" />
-                                    <div class="dp-intro-fn-desc" v-html="row.descHtml" />
+                                    <span class="dp-intro-fn-name"><HighlightedText :segments="row.nameSegments" /></span>
+                                    <div class="dp-intro-fn-desc"><HighlightedText :segments="row.descSegments" /></div>
                                     <code v-if="row.example" class="dp-intro-fn-ex">{{ row.example }}</code>
                                 </div>
                             </div>
@@ -255,14 +262,14 @@
                     </template>
                     <KsMarkdown
                         v-else
-                        class="dp-intro-md"
+                        reference
                         :content="pebbleContent"
                     />
                 </template>
 
                 <template v-else-if="introSection === 'examples'">
                     <KsMarkdown
-                        class="dp-intro-md"
+                        reference
                         :content="examplesContent"
                     />
                 </template>
@@ -272,14 +279,15 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, ref, watch} from "vue"
+    import {computed, onMounted, ref, watch} from "vue"
     import SchemaToHtml from "./schema/SchemaToHtml.vue"
-    import {KsButton, KsInput, KsMarkdown, KsTag, KsTooltip} from "@kestra-io/design-system"
+    import {KsButton, KsInput, KsMarkdown, KsTag, KsText, KsTooltip} from "@kestra-io/design-system"
     import TaskIcon from "./TaskIcon.vue"
-    import {buildHighlightHtml} from "../../utils/crossResourceSearch"
-    import {getPluginReleaseUrl} from "../../utils/pluginUtils"
-    import {getTheme, copy} from "../../utils/utils"
-    import {useMiscStore} from "override/stores/misc"
+    import {buildHighlightSegments, type HighlightSegment} from "../../utils/crossResourceSearch"
+    import HighlightedText from "../layout/HighlightedText.vue"
+    import {getPluginReleaseUrl, pluginElementType} from "../../utils/pluginUtils"
+    import {copy} from "../../utils/utils"
+    import {useTheme} from "../../composables/useTheme"
     import {usePluginsStore} from "../../stores/plugins"
     import type {PluginComponent} from "../../stores/plugins"
     import {useI18n} from "vue-i18n"
@@ -310,18 +318,15 @@
         plugin: null,
     })
 
-    const {t} = useI18n()
-    const miscStore = useMiscStore()
+    const {t, te} = useI18n()
     const pluginsStore = usePluginsStore()
     const activeSection = ref("overview")
     const sectionCounts = ref<{properties?: number; outputs?: number; examples?: boolean; metrics?: number; definitions?: number}>({})
     const introSection = ref("overview")
     const introSearch = ref("")
 
-    const isDarkTheme = computed(() => {
-        void miscStore.theme
-        return getTheme() === "dark"
-    })
+    const theme = useTheme()
+    const isDarkTheme = computed(() => theme.value === "dark")
 
     const currentPlugin = computed(() => {
         return props.plugin ?? pluginsStore.editorPlugin
@@ -340,10 +345,18 @@
     })
 
     const pluginKind = computed(() => {
-        const cls = currentPlugin.value?.cls ?? ""
-        if (cls.includes(".trigger.")) return "Trigger"
-        if (cls.includes(".condition.")) return "Condition"
-        return "Task"
+        const cls = currentPlugin.value?.cls
+        const key = pluginElementType(pluginsStore.findPluginByCls(cls), cls)
+        const i18nKey = `pluginPage.elementType.${key}`
+        return key && te(i18nKey) ? t(i18nKey) : undefined
+    })
+
+    const pluginVersion = computed(() => {
+        return currentPlugin.value?.version ?? pluginsStore.findPluginByCls(currentPlugin.value?.cls)?.version
+    })
+
+    onMounted(() => {
+        pluginsStore.ensurePlugins()
     })
 
     const releaseNotesUrl = computed(() => {
@@ -467,9 +480,9 @@
 
     interface PebbleRow {
         name: string;
-        nameHtml: string;
+        nameSegments: HighlightSegment[];
         desc: string;
-        descHtml: string;
+        descSegments: HighlightSegment[];
         example: string;
     }
 
@@ -484,7 +497,7 @@
             const exMatch = rest.match(/`([^`]+)`\s*(?:—|-)/)
             const example = exMatch ? exMatch[1] : ""
             const desc = rest.replace(/`[^`]+`\s*(?:—|-)\s*/, "").replace(/\\\|/g, "|").trim()
-            rows.push({name, nameHtml: buildHighlightHtml(name, ""), desc, descHtml: buildHighlightHtml(desc, ""), example})
+            rows.push({name, nameSegments: buildHighlightSegments(name, ""), desc, descSegments: buildHighlightSegments(desc, ""), example})
         }
         return rows
     })
@@ -496,8 +509,8 @@
             .filter(r => r.name.toLowerCase().includes(q) || r.desc.toLowerCase().includes(q) || r.example.toLowerCase().includes(q))
             .map(r => ({
                 ...r,
-                nameHtml: buildHighlightHtml(r.name, q),
-                descHtml: buildHighlightHtml(r.desc, q),
+                nameSegments: buildHighlightSegments(r.name, q),
+                descSegments: buildHighlightSegments(r.desc, q),
             }))
     })
 
@@ -583,6 +596,10 @@
   .dp-override-intro {
     width: 100%;
     padding: var(--ks-spacing-5) var(--ks-spacing-4) var(--ks-spacing-6);
+  }
+
+  .dp-absolute {
+    position: absolute;
   }
 
   .dp-sticky {
@@ -1051,111 +1068,6 @@
     margin-top: var(--ks-spacing-1);
     white-space: pre-wrap;
     overflow-x: auto;
-  }
-
-  .dp-intro-md :deep(h1),
-  .dp-intro-md :deep(h2),
-  .dp-intro-md :deep(h3) {
-    font-size: var(--ks-font-size-2xs);
-    font-weight: var(--ks-font-weight-bold);
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
-    color: var(--ks-text-muted);
-    margin: var(--ks-spacing-6) 0 var(--ks-spacing-3);
-  }
-
-  .dp-intro-md :deep(> *:first-child),
-  .dp-intro-md :deep(h3:first-child) {
-    margin-top: 0;
-  }
-
-  .dp-intro-md :deep(h3:first-of-type) {
-    font-size: var(--ks-font-size-xl);
-    font-weight: var(--ks-font-weight-bold);
-    text-transform: none;
-    letter-spacing: -0.01em;
-    color: var(--ks-text-primary);
-    margin-top: 0;
-  }
-
-  .dp-intro-md :deep(p),
-  .dp-intro-md :deep(li) {
-    font-size: var(--ks-font-size-base);
-    line-height: var(--ks-line-height-base);
-    color: var(--ks-text-secondary);
-  }
-
-  .dp-intro-md :deep(p) {
-    margin: 0 0 var(--ks-spacing-3);
-  }
-
-  .dp-intro-md :deep(table) {
-    display: block;
-    width: 100%;
-    margin: 0 0 var(--ks-spacing-4);
-  }
-
-  .dp-intro-md :deep(thead) {
-    display: none;
-  }
-
-  .dp-intro-md :deep(tbody) {
-    display: block;
-  }
-
-  .dp-intro-md :deep(tr) {
-    display: block;
-    padding: var(--ks-spacing-3) 0;
-    border-top: 1px solid var(--ks-border-subtle);
-  }
-
-  .dp-intro-md :deep(tr:first-child) {
-    border-top: none;
-    padding-top: 0;
-  }
-
-  .dp-intro-md :deep(td) {
-    display: block;
-    padding: 0;
-    border: none;
-    color: var(--ks-text-secondary);
-    font-size: var(--ks-font-size-base);
-    line-height: var(--ks-line-height-base);
-  }
-
-  .dp-intro-md :deep(td:first-child) {
-    margin-bottom: var(--ks-spacing-2);
-  }
-
-  .dp-intro-md :deep(code) {
-    font-family: var(--ks-font-family-mono);
-    font-size: 0.9em;
-    background: var(--ks-bg-tag);
-    color: var(--ks-text-primary);
-    padding: 1px 6px;
-    border-radius: var(--ks-radius-xs);
-  }
-
-  .dp-intro-md :deep(a) {
-    color: var(--ks-text-link);
-    text-decoration: none;
-  }
-
-  .dp-intro-md :deep(a:hover) {
-    text-decoration: underline;
-  }
-
-  .dp-intro-md :deep(pre) {
-    border: 1px solid var(--ks-border-default);
-    border-radius: var(--ks-radius-base);
-    padding: var(--ks-spacing-3);
-    overflow-x: auto;
-  }
-
-  .dp-intro-md :deep(pre code) {
-    background: none;
-    padding: 0;
-    font-size: var(--ks-font-size-xs);
   }
 
   .dp-intro-fn-name mark,

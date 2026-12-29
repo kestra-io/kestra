@@ -1,10 +1,14 @@
 package io.kestra.webserver.services;
 
+import java.net.http.HttpHeaders;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
 import io.kestra.core.http.HttpRequest;
+import io.kestra.core.http.HttpResponse;
 
 import io.micronaut.http.MediaType;
 
@@ -82,5 +86,30 @@ class MicronautHttpServiceTest {
 
         // Then — an empty body is reported as no body at all, as it was before binary bodies were supported
         assertThat(request.getBody()).isNull();
+    }
+
+    @Test
+    void shouldLeaveOutCookiesWhenConvertingRequest() {
+        HttpRequest request = MicronautHttpService.from(
+            io.micronaut.http.HttpRequest.GET(URI).header("cookie", "a=b").header("X-Custom", "value")
+        );
+
+        assertThat(request.getHeaders().firstValue("Cookie")).isEmpty();
+        assertThat(request.getHeaders().firstValue("X-Custom")).contains("value");
+    }
+
+    @Test
+    void shouldLeaveOutSetCookieWhenConvertingResponse() {
+        HttpHeaders headers = HttpHeaders.of(
+            Map.of("set-cookie", List.of("a=b"), "X-Custom", List.of("value")),
+            (name, value) -> true
+        );
+
+        io.micronaut.http.HttpResponse<?> response = MicronautHttpService.to(
+            HttpResponse.builder().status(HttpResponse.Status.OK).headers(headers).build()
+        );
+
+        assertThat(response.getHeaders().contains("Set-Cookie")).isFalse();
+        assertThat(response.getHeaders().get("X-Custom")).isEqualTo("value");
     }
 }

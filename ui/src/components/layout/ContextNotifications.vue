@@ -3,6 +3,7 @@
         <header class="header">
             <h4>{{ $t("notifications.heading") }}</h4>
             <KsButton
+                data-test="context-notifications-mark-all-read"
                 v-if="store.unreadCount > 0"
                 size="small"
                 link
@@ -28,9 +29,9 @@
             </div>
         </section>
 
-        <KsTabs v-model="activeTab" type="segmented" class="tabs">
-            <KsTabPane name="all" :label="$t('notifications.tabs.all')" />
-            <KsTabPane name="unread" :label="$t('notifications.tabs.unread')" />
+        <KsTabs data-test="context-notifications-active-tab-tabs" v-model="activeTab" type="segmented" class="tabs">
+            <KsTabPane data-test="context-notifications-tabs-all-tab" name="all" :label="$t('notifications.tabs.all')" />
+            <KsTabPane data-test="context-notifications-tabs-unread-tab" name="unread" :label="$t('notifications.tabs.unread')" />
         </KsTabs>
 
         <p v-if="visible.length === 0" class="empty">
@@ -53,7 +54,6 @@
                     :key="item.id"
                     :item="item"
                     :active="active"
-                    :sizeDependencies="[item.title, item.read, item.referenceId, item.totalItems]"
                     :data-index="item.id"
                 >
                     <NotificationRow
@@ -71,7 +71,7 @@
 <script setup lang="ts">
     import {computed, onMounted, ref, useTemplateRef} from "vue"
     import {useRouter} from "vue-router"
-    import {DynamicScroller, DynamicScrollerItem} from "vue-virtual-scroller"
+    import {DynamicScroller, DynamicScrollerItem} from "../../utils/virtualScroller"
     import "vue-virtual-scroller/dist/vue-virtual-scroller.css"
     import CheckAll from "vue-material-design-icons/CheckAll.vue"
     import {useMiscStore} from "override/stores/misc"
@@ -81,7 +81,7 @@
     import OperationCard from "./OperationCard.vue"
     import {useScrollMemory} from "../../composables/useScrollMemory"
     import {useNotificationsStore, type Notification} from "../../stores/notifications"
-    import {resolveNotificationRoute} from "../../utils/notificationRoute"
+    import {isAbsoluteNotificationUrl, isRelativeNotificationUrl, resolveNotificationRoute} from "../../utils/notificationRoute"
 
     const store = useNotificationsStore()
     const miscStore = useMiscStore()
@@ -111,6 +111,16 @@
         if (!notification.read) {
             await setRead(notification, true)
         }
+
+        if (isRelativeNotificationUrl(notification.url)) {
+            await beforeNotificationNavigation(notification)
+            miscStore.contextInfoBarOpenTab = ""
+            await router.push(notification.url)
+            return
+        }
+
+        // An absolute url is a real link in the row, so the browser handles the navigation.
+        if (isAbsoluteNotificationUrl(notification.url)) return
 
         const route = await resolveNotificationRoute(notification)
         if (route === null) return

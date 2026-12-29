@@ -93,6 +93,12 @@ public abstract class AbstractWorkerJobProcessor<T extends WorkerJob> implements
                 Attributes.of(TraceUtils.ATTR_UID, workerJobCallable.getUid()),
                 () ->
                 {
+                    // What the job starts, like kotlp or an HTTP call, must be a child of the worker span and not of the executor span.
+                    var traceParent = TraceUtils.traceParent(Span.current().getSpanContext());
+                    if (traceParent != null) {
+                        workerJobCallable.getRunContext().setTraceParent(traceParent);
+                    }
+
                     var state = workerSecurityService.callInSecurityContext(workerJobCallable);
                     if (state != null && state.isTerminatedInError()) {
                         Span.current().setStatus(StatusCode.ERROR, "Task ended in state " + state.name());

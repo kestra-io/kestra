@@ -3,14 +3,16 @@
         <KsProgress
             v-if="loopIterationCount > 0"
             :percentage="completedPercentage"
-            :format="formatPercentage"
             :strokeWidth="7"
             :radius="81"
             class="progress-bar"
-        />
+        >
+            <span class="progress-text">{{ formatPercentage() }}</span>
+        </KsProgress>
 
         <div class="pill-list">
             <KsButton
+                data-test="task-run-loop-progress-muted-pill"
                 v-for="segment in loopSegments"
                 :key="segment.key"
                 :tag="segment.filterStates ? RouterLink : 'div'"
@@ -37,6 +39,7 @@
     import {State} from "@kestra-io/design-system"
     import {RouterLink} from "vue-router"
     import {useI18n} from "vue-i18n"
+    import {capitalize} from "../../utils/global"
     import {loopIterationsRoute, type LoopParentExecution} from "../../utils/executionUtils"
 
     const {t} = useI18n({useScope: "global"})
@@ -89,7 +92,7 @@
             .filter(([, count]) => count > 0)
             .map(([state, count]) => ({
                 key: state,
-                label: state.toLowerCase().capitalize(),
+                label: capitalize(state.toLowerCase()),
                 count,
                 color: loopStateColors[state],
                 filterStates: [state],
@@ -133,11 +136,11 @@
   .progress-bar {
     margin-block: .3rem;
     flex: 1;
+  }
 
-    & :deep(.kel-progress__text) {
-      font-size: var(--ks-font-size-sm) !important;
-      color: var(--ks-text-secondary);
-    }
+  .progress-text {
+    font-size: var(--ks-font-size-sm);
+    color: var(--ks-text-secondary);
   }
 
   .pill-list{

@@ -6,10 +6,12 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.net.URI;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
@@ -30,12 +32,14 @@ import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
+import static io.kestra.core.utils.Rethrow.throwConsumer;
+
 @Schema(
     title = "Filter line-oriented files with a Pebble expression.",
     description = """
         Reads a line-delimited file from internal storage, evaluates `filterCondition` per item, and writes matched lines to a new file. `filterType` controls include vs exclude; `errorOrNullBehavior` handles expression errors or nulls.
 
-        Expressions can reference columns directly (rendered as strings unless cast) and must return a boolean."""
+        Expressions can reference columns directly (rendered as strings unless cast) and must return a boolean. Columns named `flow`, `execution` or `trigger` cannot be referenced directly, since these names hold the context of the current execution."""
 )
 @Plugin(
     examples = {
@@ -115,17 +119,14 @@ public class FilterItems extends Task implements RunnableTask<FilterItems.Output
         final PebbleExpressionPredicate predicate = getExpressionPredication(runContext);
 
         final Path path = runContext.workingDir().createTempFile(".ion");
-        long processedItemsTotal = 0L;
-        long droppedItemsTotal = 0L;
+        final AtomicLong processedItemsTotal = new AtomicLong();
+        final AtomicLong droppedItemsTotal = new AtomicLong();
         try (
             final OutputStream output = new BufferedOutputStream(new FileOutputStream(path.toFile()), FileSerde.BUFFER_SIZE);
             final var input = new BufferedInputStream(runContext.storage().getFile(from), FileSerde.BUFFER_SIZE)
         ) {
-
-            var records = new java.util.ArrayList<>();
-            FileSerde.read(input, records::add);
-
-            for (Object record : records) {
+            FileSerde.read(input, throwConsumer(record ->
+            {
                 String item = PebbleExpressionPredicate.MAPPER.writeValueAsString(record);
                 IllegalVariableEvaluationException exception = null;
                 Boolean match = null;
@@ -164,16 +165,16 @@ public class FilterItems extends Task implements RunnableTask<FilterItems.Output
 
                 switch (action) {
                     case INCLUDE -> FileSerde.write(output, record);
-                    case EXCLUDE -> droppedItemsTotal++;
+                    case EXCLUDE -> droppedItemsTotal.incrementAndGet();
                 }
-                processedItemsTotal++;
-            }
+                processedItemsTotal.incrementAndGet();
+            }));
         }
         URI uri = runContext.storage().putFile(path.toFile());
         return Output.builder()
             .uri(uri)
-            .processedItemsTotal(processedItemsTotal)
-            .droppedItemsTotal(droppedItemsTotal)
+            .processedItemsTotal(processedItemsTotal.get())
+            .droppedItemsTotal(droppedItemsTotal.get())
             .build();
     }
 
@@ -208,9 +209,10 @@ public class FilterItems extends Task implements RunnableTask<FilterItems.Output
 
         /** {@inheritDoc} */
         @Override
+        @SuppressWarnings("unchecked")
         public Boolean apply(String data) throws Exception {
             try {
-                String rendered = extract(MAPPER.readTree(data));
+                String rendered = extract(MAPPER.readValue(data, Map.class));
                 return rendered == null ? null : TruthUtils.isTruthy(rendered.trim());
             } catch (JsonProcessingException e) {
                 throw new RuntimeException(e);
@@ -228,10 +230,11 @@ public class FilterItems extends Task implements RunnableTask<FilterItems.Output
             this.expression = expression;
         }
 
-        public String extract(final JsonNode jsonNode) throws Exception {
-            @SuppressWarnings("unchecked")
-            Map<String, Object> map = MAPPER.convertValue(jsonNode, Map.class);
-            return runContext.render(expression, map);
+        public String extract(final Map<String, Object> item) throws Exception {
+            // The fields of a record must not replace the variables describing the current execution.
+            Map<String, Object> fields = new HashMap<>(item);
+            fields.keySet().removeAll(Set.of("execution", "trigger"));
+            return runContext.render(expression, fields);
         }
     }
 

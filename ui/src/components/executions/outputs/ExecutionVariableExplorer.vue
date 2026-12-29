@@ -1,5 +1,5 @@
 <template>
-    <div class="variable-explorer">
+    <div ref="root" class="variable-explorer">
         <DefineViewer>
             <div class="viewer" :class="{'viewer--fill': isRawEditor}">
                 <div v-if="isMobile" class="viewer__header viewer__header--mobile">
@@ -13,6 +13,7 @@
                         {{ $t("variable_explorer.searchable") }}
                     </KsTag>
                     <KsIconButton
+                        data-test="execution-variable-explorer-copy-value"
                         v-if="selectedValue !== undefined && !fileSelectedOutput"
                         :aria-label="$t('copy')"
                         @click="copyValue"
@@ -20,6 +21,7 @@
                         <ContentCopy :size="16" />
                     </KsIconButton>
                     <KsSegmented
+                        data-test="execution-variable-explorer-view-mode-segmented"
                         v-if="isExpandableValue && !fileSelectedOutput"
                         v-model="viewMode"
                         :options="viewModes"
@@ -29,6 +31,7 @@
                 </div>
                 <div v-else class="viewer__header">
                     <KsSegmented
+                        data-test="execution-variable-explorer-value-view-mode-segmented"
                         v-if="isExpandableValue && !fileSelectedOutput"
                         v-model="viewMode"
                         :options="viewModes"
@@ -41,6 +44,7 @@
                         </KsTag>
                     </span>
                     <KsIconButton
+                        data-test="execution-variable-explorer-copy"
                         v-if="selectedValue !== undefined && !fileSelectedOutput"
                         :aria-label="$t('copy')"
                         @click="copyValue"
@@ -77,6 +81,7 @@
                         </KsAlert>
                     </div>
                     <KsEditor
+                        data-test="execution-variable-explorer-raw-preview-text-editor"
                         v-bind="editorBindings"
                         :readOnly="true"
                         :inline="true"
@@ -94,14 +99,21 @@
                     />
                 </div>
 
-                <KsJsonTree
-                    v-else-if="isExpandableValue"
-                    :value="selectedValue"
-                    :basePath="selectedBase"
-                    :selectedPath="expressionPath"
-                    defaultExpanded
-                    @select="onSelectPath"
-                />
+                <template v-else-if="customViewer || isExpandableValue">
+                    <component
+                        :is="customViewer"
+                        v-if="customViewer"
+                        :value="selectedValue"
+                    />
+                    <KsJsonTree
+                        v-if="isExpandableValue"
+                        :value="selectedValue"
+                        :basePath="selectedBase"
+                        :selectedPath="expressionPath"
+                        defaultExpanded
+                        @select="onSelectPath"
+                    />
+                </template>
 
                 <template v-else>
                     <div v-if="isRawTruncated" class="truncated-banner">
@@ -134,8 +146,8 @@
                 />
                 <ReuseViewer v-if="detailOpen" />
             </div>
-            <KsCollapse v-model="debugOpen" class="variable-explorer__mobile-debug">
-                <KsCollapseItem name="expression" :title="$t('variable_explorer.expression')">
+            <KsCollapse data-test="execution-variable-explorer-debug-open-collapse" v-if="!hideDebugger" v-model="debugOpen" class="variable-explorer__mobile-debug">
+                <KsCollapseItem data-test="execution-variable-explorer-expression-section" name="expression" :title="$t('variable_explorer.expression')">
                     <ExpressionDebugger
                         hideTitle
                         :execution="execution"
@@ -146,12 +158,12 @@
             </KsCollapse>
         </div>
 
-        <KsSplitter v-else layout="horizontal">
+        <KsSplitter v-else layout="horizontal" class="variable-explorer__splitter">
             <!-- Left + Center: searchable list and tree/raw viewer as a single unified block -->
             <KsSplitterPanel class="variable-explorer__panel variable-explorer__panel--main">
-                <KsSplitter layout="horizontal" class="variable-explorer__inner-splitter">
+                <KsSplitter layout="horizontal" class="variable-explorer__inner-splitter" @resize-end="sidebarResized = true">
                     <!-- Left: searchable list of context variables grouped by source -->
-                    <KsSplitterPanel v-model:size="leftWidth" :min="'25%'" :max="'60%'" class="variable-explorer__panel variable-explorer__panel--sidebar">
+                    <KsSplitterPanel v-model:size="leftWidth" :min="'25%'" :max="`${SIDEBAR_MAX_RATIO * 100}%`" class="variable-explorer__panel variable-explorer__panel--sidebar" data-test="explorer-sidebar">
                         <SidebarList
                             :sections="sections"
                             :selectedExpression="selectedBase"
@@ -168,7 +180,7 @@
             </KsSplitterPanel>
 
             <!-- Right: evaluate a Pebble expression against the live execution -->
-            <KsSplitterPanel v-model:size="rightWidth" :min="'20%'" :max="'40%'" class="variable-explorer__panel variable-explorer__panel--debug">
+            <KsSplitterPanel v-if="!hideDebugger" v-model:size="rightWidth" :min="'20%'" :max="'40%'" class="variable-explorer__panel variable-explorer__panel--debug">
                 <div class="debug">
                     <ExpressionDebugger
                         :execution="execution"
@@ -183,7 +195,7 @@
 
 <script setup lang="ts">
     import {ref, computed, watch} from "vue"
-    import {createReusableTemplate, useDebounceFn} from "@vueuse/core"
+    import {createReusableTemplate, useDebounceFn, useResizeObserver} from "@vueuse/core"
     import {useI18n} from "vue-i18n"
     import {useRoute} from "vue-router"
 
@@ -213,21 +225,39 @@
     import {handledIf} from "../../../utils/kestraHttp"
     import {useEditorBindings} from "../../../composables/useEditorBindings"
     import {useIsMobile} from "../../../composables/useIsMobile"
+    import {useToast} from "../../../utils/toast"
 
     import SidebarList, {ExplorerItem, ExplorerSection} from "./SidebarList.vue"
     import ExpressionDebugger from "./ExpressionDebugger.vue"
     import {taskOutputLabel} from "./explorerSearch"
     import * as Utils from "../../../utils/utils"
     import {loopTaskIds} from "../../../utils/flowUtils"
+    import {useVariableValueRenderer} from "override/components/executions/outputs/variableValueExtension"
     import FilePreview from "../FilePreview.vue"
     import LoopIterationsNotice from "../LoopIterationsNotice.vue"
 
+    const props = withDefaults(defineProps<{
+        scope?: {
+            execution: Execution;
+            taskId: string;
+            outputs: Record<string, unknown>;
+        };
+        hideDebugger?: boolean;
+        sidebarWidth?: `${number}%`;
+        debugWidth?: `${number}%`;
+    }>(), {
+        scope: undefined,
+        sidebarWidth: "25%",
+        debugWidth: "30%",
+    })
+
     const {t} = useI18n({useScope: "global"})
+    const toast = useToast()
     const route = useRoute()
     const editorBindings = useEditorBindings()
 
     const executionsStore = useExecutionsStore()
-    const execution = computed(() => executionsStore.execution)
+    const execution = computed(() => props.scope?.execution ?? executionsStore.execution)
 
     /* ----------------------------- Pebble paths ----------------------------- */
 
@@ -277,6 +307,12 @@
             .map((output) => output.id),
     ))
 
+    const searchableInputIds = computed(() => new Set(
+        (executionsStore.flow?.inputs ?? [])
+            .filter((input) => input.searchable === true)
+            .map((input) => input.id),
+    ))
+
     function itemsFromRecord(record: Record<string, unknown> | undefined, prefix: string): ExplorerItem[] {
         if (!record) return []
         return Object.entries(record).map(([label, value]) => ({
@@ -315,6 +351,7 @@
     watch(
         () => [execution.value?.id, execution.value?.state?.current] as const,
         async ([id], previous) => {
+            if (props.scope) return
             if (id !== previous?.[0]) {
                 tasksWithOutputs.value = undefined
                 taskOutputMetaByRunId.value = {}
@@ -431,10 +468,17 @@
 
     const sections = computed<ExplorerSection[]>(() => {
         const exec = execution.value
+        if (props.scope) {
+            return [{
+                key: "taskOutputs",
+                label: t("variable_explorer.task_outputs"),
+                items: itemsFromRecord(props.scope.outputs, `outputs${formatStep(props.scope.taskId)}`),
+            }]
+        }
         return [
             {key: "variables", label: t("variables"), items: itemsFromRecord(exec?.variables, "vars")},
             {key: "triggers", label: t("triggers"), items: itemsFromRecord(triggerRecord(exec?.trigger), "trigger")},
-            {key: "inputs", label: t("flow_inputs"), items: itemsFromRecord(exec?.inputs, "inputs")},
+            {key: "inputs", label: t("flow_inputs"), items: itemsFromRecord(exec?.inputs, "inputs").map((item) => ({...item, searchable: searchableInputIds.value.has(item.label)}))},
             {key: "tasksOutputs", label: t("variable_explorer.tasks_outputs"), items: taskItems.value},
             {key: "flowOutputs", label: t("flow_outputs"), items: itemsFromRecord(flowOutputs.value, "outputs").map((item) => ({...item, searchable: searchableOutputIds.value.has(item.label)}))},
         ]
@@ -444,6 +488,7 @@
 
     /** `?expression=trigger.body` seeds the debugger with that expression. */
     function seededExpression() {
+        if (props.scope) return ""
         const seed = route.query.expression?.toString()
         return seed ? `{{ ${seed} }}` : ""
     }
@@ -453,7 +498,7 @@
 
     function applySeededSelection(available: ExplorerSection[]) {
         const target = route.query.select?.toString()
-        if (selectionApplied || !target) {
+        if (props.scope || selectionApplied || !target) {
             return
         }
         const item = available.flatMap((section) => section.items)
@@ -474,7 +519,12 @@
     const selectedValue = ref<unknown>(undefined)
     const selectedBase = ref<string>("")
     const selectedFlowOutputId = ref<string>()
-    const selectedSearchable = computed(() => selectedFlowOutputId.value !== undefined && searchableOutputIds.value.has(selectedFlowOutputId.value))
+    const selectedFlowInputId = ref<string>()
+    const selectedSearchable = computed(() =>
+        (selectedFlowOutputId.value !== undefined && searchableOutputIds.value.has(selectedFlowOutputId.value))
+        || (selectedFlowInputId.value !== undefined && searchableInputIds.value.has(selectedFlowInputId.value)))
+    const variableValueRenderer = useVariableValueRenderer()
+    const customViewer = computed(() => selectedBase.value && selectedValue.value !== null ? variableValueRenderer(selectedBase.value, executionsStore.flow) : undefined)
     const selectedTaskId = ref<string | undefined>(undefined)
     const expressionPath = ref<string>("")
     const previewedValue = ref<unknown>(undefined)
@@ -540,9 +590,11 @@
         previewedValue.value = selectedValue.value
         // if the selectedValue is in the flow Outputs section,
         // it needs the `execution.` prefix to be debuggable.
-        const isFlowOutput = sections.value.find((section) =>
-            section.items.some(i => i.expression === item.expression))?.key === "flowOutputs"
+        const sectionKey = sections.value.find((section) =>
+            section.items.some(i => i.expression === item.expression))?.key
+        const isFlowOutput = sectionKey === "flowOutputs"
         selectedFlowOutputId.value = isFlowOutput ? item.label : undefined
+        selectedFlowInputId.value = sectionKey === "inputs" ? item.label : undefined
         const baseExpressionPath = isFlowOutput
             ? `execution.${item.expression}`
             : item.expression
@@ -609,8 +661,9 @@
 
     const isRawEditor = computed(() => viewMode.value === "raw" && isExpandableValue.value)
 
-    function copyValue() {
-        copyToClipboard(rawValue.value)
+    async function copyValue() {
+        await copyToClipboard(rawValue.value)
+        toast.success(t("copied"))
     }
 
     function downloadValue() {
@@ -623,9 +676,25 @@
 
     /* --------------------------------- Layout -------------------------------- */
 
-    const leftWidth = ref("25%")
-    const rightWidth = ref("30%")
+    const SIDEBAR_MIN_WIDTH_PX = 240
+    const SIDEBAR_MAX_RATIO = 0.6
+
+    const root = ref<HTMLElement>()
+    const leftWidth = ref<string | number>(props.sidebarWidth)
+    const rightWidth = ref(props.debugWidth)
     const isMobile = useIsMobile()
+
+    const sidebarResized = ref(false)
+    // Element Plus only enforces `min` while dragging, so a narrow pane (the playground tab) needs a floor until the user drags the bar.
+    useResizeObserver(root, ([entry]) => {
+        const width = entry.contentRect.width
+        if (!width || sidebarResized.value) return
+        const mainWidth = width * (1 - (props.hideDebugger ? 0 : parseFloat(props.debugWidth)) / 100)
+        const floor = Math.min(SIDEBAR_MIN_WIDTH_PX, mainWidth * SIDEBAR_MAX_RATIO)
+        const size = mainWidth * parseFloat(props.sidebarWidth) / 100 < floor ? `${floor}px` : props.sidebarWidth
+        // The splitter clamps a new size to its own container width, which it only measures later in the same frame.
+        requestAnimationFrame(() => leftWidth.value = size)
+    })
 
     const [DefineViewer, ReuseViewer] = createReusableTemplate()
     const detailOpen = ref(false)
@@ -634,6 +703,17 @@
     function closeDetail() {
         detailOpen.value = false
     }
+
+    watch(
+        () => props.scope?.outputs,
+        () => {
+            if (!props.scope || isMobile.value) return
+            const items = sections.value.flatMap((section) => section.items)
+            const target = items.find((item) => item.expression === selectedBase.value) ?? items[0]
+            if (target) void selectItem(target)
+        },
+        {immediate: true},
+    )
 </script>
 
 <style scoped>
@@ -669,8 +749,8 @@
     padding: var(--ks-spacing-4) var(--ks-spacing-4) 0;
 }
 
-:deep(.kel-splitter),
-:deep(.kel-splitter-panel) {
+.variable-explorer__splitter,
+.variable-explorer__inner-splitter {
     height: 100%;
     min-height: 0;
 }

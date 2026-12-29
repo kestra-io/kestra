@@ -64,4 +64,9 @@ export default {
             "learn_more": "了解更多",
         },
     },
+    "tr": {
+        "ks_empty_state": {
+            "learn_more": "Daha fazla bilgi al",
+        },
+    },
 }

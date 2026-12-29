@@ -9,8 +9,9 @@
     </section>
 
     <template v-else>
-        <KsTabs class="ks-tabs-bar" :class="{top}" v-model="activeName" type="box" @tab-change="handleTabChange">
+        <KsTabs data-test="tabs-active-name-tabs" class="ks-tabs-bar" :class="{top}" v-model="activeName" type="box" hideDisabledArrows @tab-change="handleTabChange">
             <KsTabPane
+                data-test="tabs-tab"
                 v-for="tab in visibleTabs"
                 :key="tab.name ?? 'default'"
                 :label="tab.title"
@@ -21,6 +22,7 @@
                     <component
                         :is="isEmbedded || tab.disabled ? 'a' : 'router-link'"
                         :to="isEmbedded ? undefined : toRoute(tab)"
+                        class="tab-link"
                     >
                         <KsTooltip
                             v-if="tab.disabled && (tab as Tab).props?.showTooltip"
@@ -309,18 +311,16 @@
         overflow: hidden;
     }
 
-    .editor-splitter {
-        height: 100%;
-
-        & :deep(.kel-splitter-panel) {
-            display: flex;
-            flex-direction: column;
-        }
-    }
-
     .sidebar {
         height: 100%;
         width: 100%;
+    }
+
+    /* Stretches the link over the tab's padding, which only the label text covered otherwise. */
+    .tab-link[href]::after {
+        content: "";
+        position: absolute;
+        inset: 0;
     }
 
     .tab-label-wrapper {
@@ -328,28 +328,5 @@
         align-items: center;
         gap: 8px;
         font-weight: var(--ks-font-weight-regular);
-    }
-
-    .ks-tabs-bar {
-        & :deep(.kel-tabs__item.is-disabled) {
-            &:after {
-                top: 0;
-                content: "";
-                position: absolute;
-                display: block;
-                width: 100%;
-                height: 100%;
-                z-index: var(--ks-z-dropdown);
-            }
-
-            a {
-                color: var(--ks-text-inactive);
-            }
-        }
-
-        & :deep(.kel-tabs__nav-next.is-disabled),
-        & :deep(.kel-tabs__nav-prev.is-disabled) {
-            display: none;
-        }
     }
 </style>

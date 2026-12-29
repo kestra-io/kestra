@@ -1,6 +1,7 @@
 <template>
     <div class="wrapper" :class="{'wrapper--toggle': hasToggle, 'wrapper--boolean': schema?.type === 'boolean'}">
         <KsDatePicker
+            data-test="task-string-no-code-choose-placeholder-date"
             v-if="!pebble && schema?.format === 'date-time'"
             :modelValue="typeof modelValue === 'string' ? modelValue : undefined"
             type="date"
@@ -23,9 +24,10 @@
             v-if="disabled"
             :modelValue="String(modelValue ?? '')"
             disabled
-            class="disabled-field"
+            noMargin
         />
         <KsEditor
+            data-test="task-string-editor-value-editor"
             v-else-if="pebble || (!schema?.format && schema?.type !== 'boolean')"
             ref="editorRef"
             class="string-editor"
@@ -134,11 +136,8 @@
 </script>
 
 <style scoped>
-:deep(.placeholder) {
-    top: -7px !important;
-}
-
 .wrapper {
+    --ks-editor-placeholder-top: -7px;
     display: flex;
     align-items: stretch;
     justify-content: stretch;
@@ -147,21 +146,16 @@
     overflow: hidden;
     width: 100%;
     transition: border-color 0.12s ease, box-shadow 0.12s ease;
+    --input-text-width: 100%;
 
-    & :deep(.disabled-field) {
-        margin: 0!important;
-        border-radius: 4px;
-        width: 100%;
-    }
-
-    & :deep(.ks-editor){
+    & .string-editor {
         flex: 1;
     }
 }
 
-.wrapper:not(.wrapper--toggle) :deep(.kel-input__wrapper),
-.wrapper:not(.wrapper--toggle) :deep(.editor-container) {
-    box-shadow: none;
+.wrapper:not(.wrapper--toggle) {
+    --ks-input-border-color: transparent;
+    --ks-editor-single-line-border-color: transparent;
 }
 
 .wrapper:not(.wrapper--toggle):focus-within {

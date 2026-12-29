@@ -1,6 +1,7 @@
 <template>
     <div class="legend" :class="{center}">
         <span
+            data-test="chart-legend"
             v-for="item in visible"
             :key="item.label"
             class="item"
@@ -8,20 +9,21 @@
             @click="toggle(item.label)"
         >
             <span :style="swatchStyle(item.color)" />
-            {{ categoryLabel(item.label) }} ({{ formatCount(item.count) }})
+            {{ item.displayName ?? item.label }} ({{ formatCount(item.count) }})
         </span>
 
         <KsTooltip v-if="hidden.length" placement="top">
             <template #content>
                 <div style="display:flex; flex-direction:column; font-size:var(--ks-font-size-2xs); color:var(--ks-text-secondary); font-variant-numeric:tabular-nums;">
                     <span
+                        data-test="chart-legend-hidden-item"
                         v-for="item in hidden"
                         :key="item.label"
                         :style="{display:'flex', alignItems:'center', gap:'6px', whiteSpace:'nowrap', cursor:'pointer', opacity: toggledOff.has(item.label) ? 0.4 : 1}"
                         @click="toggle(item.label)"
                     >
                         <span :style="swatchStyle(item.color)" />
-                        <span style="flex:1;">{{ categoryLabel(item.label) }}</span>
+                        <span style="flex:1;">{{ item.displayName ?? item.label }}</span>
                         <span>{{ formatCount(item.count) }}</span>
                     </span>
                 </div>
@@ -30,13 +32,14 @@
         </KsTooltip>
 
         <span
+            data-test="chart-legend-duration"
             v-if="durationLabel"
             class="item"
             :class="{off: toggledOff.has(durationLabel)}"
             @click="toggle(durationLabel)"
         >
             <span class="line" />
-            {{ categoryLabel(durationLabel) }}
+            {{ durationLabel }}
         </span>
     </div>
 </template>
@@ -44,12 +47,14 @@
 <script setup lang="ts">
     import {computed, ref} from "vue"
     import type {EChartsType} from "echarts/core"
-    import {categoryLabel, KsTooltip} from "@kestra-io/design-system"
+    import {KsTooltip} from "@kestra-io/design-system"
 
     interface ChartLegendItem {
         label: string;
         color: string;
         count: number;
+        displayName?: string;
+        rank?: number;
     }
 
     const props = withDefaults(defineProps<{
@@ -74,11 +79,11 @@
     const aggregated = computed<ChartLegendItem[]>(() => {
         const byLabel = new Map<string, ChartLegendItem>()
         for (const item of props.items) {
-            const entry = byLabel.get(item.label) ?? {label: item.label, color: item.color, count: 0}
+            const entry = byLabel.get(item.label) ?? {...item, count: 0}
             entry.count += item.count || 0
             byLabel.set(item.label, entry)
         }
-        return [...byLabel.values()].sort((a, b) => b.count - a.count)
+        return [...byLabel.values()].sort((a, b) => (a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER) || b.count - a.count)
     })
 
     const visible = computed(() => aggregated.value.slice(0, props.maxVisible))

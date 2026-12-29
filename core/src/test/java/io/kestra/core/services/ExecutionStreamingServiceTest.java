@@ -86,10 +86,10 @@ class ExecutionStreamingServiceTest {
         CompletableFuture<Void> completed = new CompletableFuture<>();
 
         Flux.<Event<Execution>> create(
-            sink -> executionStreamingService.registerSubscriber(execution.getId(), subscriberId, sink, flow)
+            sink -> executionStreamingService.registerSubscriber(flow.getTenantId(), execution.getId(), subscriberId, sink, flow)
         )
             .timeout(java.time.Duration.ofSeconds(5))
-            .doFinally(sig -> executionStreamingService.unregisterSubscriber(execution.getId(), subscriberId))
+            .doFinally(sig -> executionStreamingService.unregisterSubscriber(flow.getTenantId(), execution.getId(), subscriberId))
             .subscribe(
                 event ->
                 {
@@ -164,10 +164,10 @@ class ExecutionStreamingServiceTest {
         CompletableFuture<Void> completed = new CompletableFuture<>();
 
         Flux.<Event<Execution>> create(
-            sink -> executionStreamingService.registerSubscriber(runningExecution.getId(), subscriberId, sink, flow)
+            sink -> executionStreamingService.registerSubscriber(flow.getTenantId(), runningExecution.getId(), subscriberId, sink, flow)
         )
             .timeout(java.time.Duration.ofSeconds(5))
-            .doFinally(sig -> executionStreamingService.unregisterSubscriber(runningExecution.getId(), subscriberId))
+            .doFinally(sig -> executionStreamingService.unregisterSubscriber(flow.getTenantId(), runningExecution.getId(), subscriberId))
             .subscribe(
                 event -> { /* progress events — not relevant here */ },
                 completed::completeExceptionally,

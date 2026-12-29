@@ -53,6 +53,8 @@ public abstract class RunContext implements PropertyContext {
 
     public abstract Object renderTyped(String inline) throws IllegalVariableEvaluationException;
 
+    public abstract Object renderTyped(String inline, Map<String, Object> variables) throws IllegalVariableEvaluationException;
+
     public abstract String render(String inline, Map<String, Object> variables) throws IllegalVariableEvaluationException;
 
     public abstract <T> RunContextProperty<T> render(Property<T> inline);
@@ -262,4 +264,9 @@ public abstract class RunContext implements PropertyContext {
     public abstract Map<String, Object> currentOutput();
 
     public abstract Checkpoints checkpoints();
+
+    /**
+     * Get access to the traces handler (OpenTelemetry, Tracer and span creation helper).
+     */
+    public abstract Traces traces();
 }

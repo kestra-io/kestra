@@ -114,7 +114,7 @@ export const EnumAndPatternBranches: Story = {
         const canvas = within(canvasElement);
         const result = canvas.getByTestId("result");
 
-        expect(canvas.queryByText("Unknown Schema")).toBeNull();
+        expect(canvas.queryByText("Unknown schema")).toBeNull();
 
         const combobox = await canvas.findByRole("combobox", {}, {timeout: 15000});
         fireEvent.click(combobox);
@@ -146,7 +146,7 @@ export const PatternOnlyBranches: Story = {
     async play({canvasElement}) {
         const canvas = within(canvasElement);
 
-        expect(canvas.queryByText("Unknown Schema")).toBeNull();
+        expect(canvas.queryByText("Unknown schema")).toBeNull();
         expect(canvas.queryByRole("combobox")).toBeNull();
     },
 };

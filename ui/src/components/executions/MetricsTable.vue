@@ -1,5 +1,6 @@
 <template>
     <KsDataTable
+        data-test="metrics-table-current-page-table"
         ref="dataTable"
         v-model:currentPage="currentPage"
         v-model:pageSize="pageSize"
@@ -36,7 +37,9 @@
                     <template v-else>
                         <KsIcon><Counter /></KsIcon>
                     </template>
-                    &nbsp;<code>{{ scope.row.name }}</code>
+                    &nbsp;<KsTooltip :content="metricDescription(scope.row as MetricEntry)" :disabled="!metricDescription(scope.row as MetricEntry)">
+                        <code>{{ scope.row.name }}</code>
+                    </KsTooltip>
                 </template>
             </KsTableColumn>
 
@@ -69,14 +72,14 @@
 
         <KsTableColumn className="row-action">
             <template #default="scope">
-                <KsIconButton :tooltip="$t('view metrics')" @click="openChart(scope.row as {name: string; type: string; taskId?: string | null})">
+                <KsIconButton data-test="metrics-table-open-chart" :tooltip="$t('view metrics')" @click="openChart(scope.row as {name: string; type: string; taskId?: string | null})">
                     <ChartAreaspline />
                 </KsIconButton>
             </template>
         </KsTableColumn>
     </KsDataTable>
 
-    <KsDrawer v-model="chartOpen" :title="chartMetricName">
+    <KsDrawer data-test="metrics-table-chart-open-drawer" v-model="chartOpen" :title="chartMetricName">
         <KsBar
             class="chart"
             :data="chartSeries"
@@ -101,6 +104,7 @@
 
     import type {Execution} from "../../stores/executions"
     import {date, humanizeDuration, humanizeNumber} from "../../utils/filters"
+    import {useMetricDescriptions} from "./metricDescriptions"
 
     import {useTableColumns} from "@kestra-io/design-system"
 
@@ -141,6 +145,8 @@
     const currentPage = ref(1)
     const pageSize = ref(25)
 
+    const metricDescription = useMetricDescriptions(() => props.execution, metrics)
+
     const dataTable = useTemplateRef("dataTable")
 
     const loadData = async ({page, size, sort}: {page?: number; size?: number; sort?: string} = {}) => {
@@ -173,14 +179,22 @@
         chartCategories.value = []
 
         try {
-            const response = await MetricsAPI.searchByExecution({
-                executionId: props.execution?.id ?? "",
-                taskRunId: props.taskRunId,
-                taskId: props.taskRunId ? undefined : row.taskId,
-                size: 1000,
-                sort: ["timestamp:asc"],
-            })
-            const entries = (response.results ?? []).filter(
+            const results: MetricEntry[] = []
+            for (let page = 1; ; page++) {
+                const response = await MetricsAPI.searchByExecution({
+                    executionId: props.execution?.id ?? "",
+                    taskRunId: props.taskRunId,
+                    taskId: props.taskRunId ? undefined : row.taskId,
+                    page,
+                    size: 1000,
+                    sort: ["timestamp:asc"],
+                })
+                results.push(...(response.results ?? []))
+                if (!response.results?.length || results.length >= response.total) {
+                    break
+                }
+            }
+            const entries = results.filter(
                 (entry) => entry.name === row.name && entry.taskId === row.taskId,
             )
 

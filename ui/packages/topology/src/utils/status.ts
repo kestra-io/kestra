@@ -10,6 +10,7 @@ import RotatingDots from "../assets/icons/RotatingDots.vue"
 export interface StatusStyle {
     icon: Component;
     textVar: string;
+    chipVar?: string;
     bg?: string;
     border?: string;
     dimIcon?: boolean;
@@ -19,6 +20,7 @@ export interface StatusStyle {
 const SUCCESS: StatusStyle = {
     icon: CheckCircleOutline,
     textVar: "--ks-text-success",
+    chipVar: "--ks-status-success",
     bg: "var(--ks-topology-bg-success)",
     border: "var(--ks-border-success)",
 }
@@ -26,6 +28,7 @@ const SUCCESS: StatusStyle = {
 const ERROR: StatusStyle = {
     icon: CloseCircleOutline,
     textVar: "--ks-text-error",
+    chipVar: "--ks-status-error",
     bg: "var(--ks-topology-bg-errors)",
     border: "var(--ks-topology-border-errors)",
 }
@@ -119,7 +122,8 @@ export interface AggregateTaskRun {
     state: {current: string};
 }
 
-/** The worst state among `childTaskIds`' own task runs, or `undefined` when none of them ran yet. */
+/** The worst state among `childTaskIds`' own task runs, or `undefined` when none of them ran yet.
+ *  A skipped child was skipped on purpose, so it only counts when every child was skipped. */
 export function computeAggregateState(
     childTaskIds: string[],
     taskRunList: AggregateTaskRun[],
@@ -127,5 +131,6 @@ export function computeAggregateState(
     const states = childTaskIds.flatMap((taskId) =>
         taskRunList.filter((run) => run.taskId === taskId).map((run) => run.state.current),
     )
-    return pickWorstState(states)
+    const ran = states.filter((state) => state !== "SKIPPED")
+    return pickWorstState(ran.length ? ran : states)
 }

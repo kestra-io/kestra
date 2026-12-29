@@ -15,6 +15,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import io.kestra.core.trace.SpanForwarder;
+import jakarta.inject.Inject;
 import org.slf4j.Logger;
 import org.slf4j.event.Level;
 import org.slf4j.spi.LoggingEventBuilder;
@@ -33,6 +35,7 @@ import io.kestra.core.runners.AssetEmitter;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.utils.ListUtils;
+import io.kestra.core.utils.MapUtils;
 
 import jakarta.inject.Singleton;
 
@@ -64,6 +67,9 @@ public class TaskLogLineMatcher {
     private static final Pattern ENCRYPTED_LOG_DATA = Pattern.compile("::\\{.*?" + ENCRYPTED_OUTPUTS_KEY + ".*?}::");
 
     private static final String REDACTED = "******";
+
+    @Inject
+    private SpanForwarder spanForwarder;
 
     /**
      * Attempts to match and extract structured data from a given log line.
@@ -261,6 +267,8 @@ public class TaskLogLineMatcher {
                 }
             });
 
+        spanForwarder.forward(record.resourceSpans(), runContext);
+
         return outputs;
     }
 
@@ -402,7 +410,7 @@ public class TaskLogLineMatcher {
         Map<String, String> checkpoints) {
         @Override
         public Map<String, Object> outputs() {
-            return Optional.ofNullable(outputs).orElse(Map.of());
+            return MapUtils.emptyOnNull(outputs);
         }
     }
 

@@ -67,6 +67,18 @@ describe("KsSegmented", () => {
         expect(iconSize("small")).toContain("--ks-icon-size-xs")
     })
 
+    test("each item carries the value of its option, also when the options change", async () => {
+        const wrapper = mount(KsSegmented, {
+            props: {modelValue: "chart", options: [{label: "Chart", value: "chart"}, {label: "Timeline", value: "timeline"}]},
+            global: globalConfig,
+        })
+        const values = () => wrapper.findAll(".kel-segmented__item").map((item) => item.attributes("data-value"))
+        expect(values()).toEqual(["chart", "timeline"])
+
+        await wrapper.setProps({options: ["b", 1]})
+        expect(values()).toEqual(["b", "1"])
+    })
+
     test("selected item gets is-selected class", () => {
         const wrapper = mount(KsSegmented, {
             props: {modelValue: "b", options: ["a", "b", "c"]},

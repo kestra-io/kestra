@@ -65,7 +65,8 @@ test.describe("Namespace Files page", () => {
         expect(await filesApi.readFile("data.json")).toBe("{\"level\": \"root\"}")
         expect(await filesApi.revisionCount("data.json")).toBe(1)
 
-        await editor.openFileFromTree("data.json")
+        await expect(editor.treeEntry("data.json")).toHaveCount(2)
+        await editor.openFileFromSearch("data.json")
         await editor.expectContent(fileTabId("data.json"), "root")
         await expect(editor.tab(fileTabId(nested))).toBeVisible()
     })
@@ -92,8 +93,6 @@ test.describe("Namespace Files page", () => {
     })
 
     test("keeps the unsaved edits of a tab the user switches away from and back to", async ({namespace, filesApi}) => {
-        test.fixme(true, "activating a tab fetches its file again and the fetched content replaces the unsaved edits (14 of 14 probe runs); the rare pass under heavy load makes test.fail flaky. Tracked in kestra-io/kestra-ee#4972")
-
         await filesApi.writeFile("a.txt", "alpha")
         await filesApi.writeFile("b.txt", "beta")
 

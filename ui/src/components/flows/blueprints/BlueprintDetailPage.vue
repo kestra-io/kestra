@@ -29,12 +29,12 @@
                             v-if="hasMissingPlugins"
                             :content="$t('blueprints.missingPlugins.card', {tasks: missingTasks.join(', ')})"
                         >
-                            <KsButton type="primary" disabled>
+                            <KsButton data-test="blueprint-detail-page" type="primary" disabled>
                                 {{ $t(openInEditorKey) }}
                             </KsButton>
                         </KsTooltip>
-                        <router-link v-else :to="editorRoute">
-                            <KsButton type="primary" @click="trackBlueprintUse">
+                        <router-link data-test="blueprint-detail-page-link" v-else :to="editorRoute">
+                            <KsButton data-test="blueprint-detail-page-track-blueprint-use" type="primary" @click="trackBlueprintUse">
                                 {{ $t(openInEditorKey) }}
                             </KsButton>
                         </router-link>
@@ -225,7 +225,7 @@
         } else if (blueprint.value?.source && !blueprint.value.template) {
             // A template's source still holds its arguments as placeholders, so no topology can be computed from it.
             const graph = await flowStore.getGraphFromSourceResponse({flow: blueprint.value.source})
-            flowGraph.value = graph as unknown as FlowGraph
+            flowGraph.value = graph
         }
     })
 </script>

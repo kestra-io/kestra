@@ -8,7 +8,7 @@ import {useExecutionsQueryScope} from "./useExecutionsQueryScope"
 const configuration = {
     title: "Executions",
     searchPlaceholder: "Search",
-    keys: [{key: "namespace"}, {key: "flowId"}, {key: "state"}, {key: "timeRange"}],
+    keys: [{key: "namespace"}, {key: "flowId"}, {key: "state"}, {key: "origin"}, {key: "timeRange"}],
 } as unknown as FilterConfiguration
 
 function createTestRouter(): Router {
@@ -80,6 +80,16 @@ describe("useExecutionsQueryScope", () => {
         expect(query["filters[namespace][PREFIX]"]).toBe("company")
     })
 
+    it("should match the namespace exactly when the scope is a flow, so a same-id flow in a child namespace stays out", async () => {
+        const mounted = await mountScope(createTestRouter(), {}, {namespace: "company", flowId: "etl"})
+        wrapper = mounted.wrapper
+
+        const query = mounted.api.loadQuery({})
+
+        expect(query["filters[namespace][EQUALS]"]).toBe("company")
+        expect(query["filters[namespace][PREFIX]"]).toBeUndefined()
+    })
+
     it("should keep an explicit state filter from the URL instead of overwriting it with the scope's statuses", async () => {
         const mounted = await mountScope(
             createTestRouter(),
@@ -109,5 +119,15 @@ describe("useExecutionsQueryScope", () => {
 
         expect(query["filters[labels][EQUALS][env]"]).toBe("prod")
         expect(query["filters[childFilter][EQUALS]"]).toBe("MAIN")
+    })
+
+    it("should send the origin filter to the API as the system.from label it stands for", async () => {
+        const mounted = await mountScope(createTestRouter(), {"filters[origin][NOT_IN]": "ui"})
+        wrapper = mounted.wrapper
+
+        const query = mounted.api.loadQuery({})
+
+        expect(query["filters[origin][NOT_IN]"]).toBeUndefined()
+        expect(query["filters[and][0][labels][NOT_IN][system.from]"]).toEqual(["ui"])
     })
 })

@@ -13,7 +13,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
 
 import io.kestra.core.exceptions.InvalidQueryFiltersException;
-import io.kestra.core.models.dashboards.filters.*;
 import io.kestra.core.utils.Enums;
 import io.kestra.core.utils.RegexUtils;
 
@@ -117,40 +116,6 @@ public record QueryFilter(
         public static Op fromString(String value) {
             return Enums.getForNameIgnoreCase(value, Op.class);
         }
-    }
-
-    @SuppressWarnings("unchecked")
-    private List<Object> asValues(Object value) {
-        if (value instanceof String valueStr) {
-            Object[] parts = valueStr.split(",");
-            return Arrays.asList(parts);
-        }
-        return (List<Object>) value;
-    }
-
-    public <T extends Enum<T>> AbstractFilter<T> toDashboardFilterBuilder(T field, Object value) {
-        if (isNode()) {
-            throw new IllegalStateException("toDashboardFilterBuilder is only supported on leaf QueryFilter instances");
-        }
-        return switch (this.operation) {
-            case EQUALS -> EqualTo.<T> builder().field(field).value(value).build();
-            case NOT_EQUALS -> NotEqualTo.<T> builder().field(field).value(value).build();
-            case GREATER_THAN -> GreaterThan.<T> builder().field(field).value(value).build();
-            case LESS_THAN -> LessThan.<T> builder().field(field).value(value).build();
-            case GREATER_THAN_OR_EQUAL_TO -> GreaterThanOrEqualTo.<T> builder().field(field).value(value).build();
-            case LESS_THAN_OR_EQUAL_TO -> LessThanOrEqualTo.<T> builder().field(field).value(value).build();
-            case IN -> In.<T> builder().field(field).values(asValues(value)).build();
-            case NOT_IN -> NotIn.<T> builder().field(field).values(asValues(value)).build();
-            case STARTS_WITH -> StartsWith.<T> builder().field(field).value(value.toString()).build();
-            case ENDS_WITH -> EndsWith.<T> builder().field(field).value(value.toString()).build();
-            case CONTAINS -> Contains.<T> builder().field(field).value(value.toString()).build();
-            case NOT_CONTAINS -> NotContains.<T> builder().field(field).value(value.toString()).build();
-            case IS_NULL -> IsNull.<T> builder().field(field).build();
-            case IS_NOT_NULL -> IsNotNull.<T> builder().field(field).build();
-            case REGEX -> Regex.<T> builder().field(field).value(value.toString()).build();
-            case PREFIX -> Prefix.<T> builder().field(field).value(value.toString()).build();
-            default -> throw new UnsupportedOperationException("Unsupported dashboard filter operation: %s.".formatted(this.operation));
-        };
     }
 
     public enum Field {

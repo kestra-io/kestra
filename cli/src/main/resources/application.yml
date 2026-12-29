@@ -222,7 +222,7 @@ kestra:
 
   jdbc:
     queues:
-      min-poll-interval: 25ms
+      min-poll-interval: 10ms
       max-poll-interval: 500ms
       poll-switch-interval: 60s
 

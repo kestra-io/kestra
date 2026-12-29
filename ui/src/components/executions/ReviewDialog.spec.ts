@@ -23,6 +23,10 @@ vi.mock("vue-router", () => ({
     useRouter: () => ({push}),
 }))
 
+vi.mock("override/components/executions/overview/OverviewExtensions", () => ({
+    approvalRequestComponent: {props: ["execution"], template: "<span data-test=\"request\">{{ execution.id }}</span>"},
+}))
+
 import ReviewDialog from "./ReviewDialog.vue"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 import type {Execution, InputMetaData} from "../../stores/executions"
@@ -105,6 +109,16 @@ describe("ReviewDialog", () => {
         await flushPromises()
 
         expect(wrapper.find("[data-test='review-title']").text()).toBe("Deploy release 1.4 to prod")
+    })
+
+    it("shows the deadline and the request its reviewer decides on", async () => {
+        loadTaskRunOutputs.mockResolvedValue({due: "2026-12-30T10:00:00Z"})
+        const wrapper = mountDialog()
+        expect(wrapper.find("[data-test='review-deadline']").exists()).toBe(false)
+        await flushPromises()
+
+        expect(wrapper.find("[data-test='review-deadline']").exists()).toBe(true)
+        expect(wrapper.find("[data-test='request']").text()).toBe("e1")
     })
 
     it("names the decisions as the approval request rendered them", async () => {

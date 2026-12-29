@@ -3,7 +3,15 @@
         <div class="fields">
             <KsText v-if="title" tag="p" size="large" class="title" data-test="review-title">{{ title }}</KsText>
             <slot :due :outputs />
-            <KsForm v-if="!readonly" :model="inputs" labelPosition="top" ref="form" @submit.prevent="false">
+            <KsForm
+                v-if="!readonly"
+                :model="inputs"
+                labelPosition="top"
+                scrollToError
+                :scrollIntoViewOptions="{block: 'center'}"
+                ref="form"
+                @submit.prevent="false"
+            >
                 <InputsForm
                     v-if="inputsList.length > 0"
                     :initialInputs="inputsList"
@@ -85,13 +93,13 @@
 
     function submit(decision: ReviewDecision) {
         submitAttempted.value = true
-        if (lacksComment(decision)) {
-            commentMissing.value = true
-            commentField.value?.$el?.scrollIntoView({block: "nearest"})
-            return
-        }
+        commentMissing.value = lacksComment(decision)
 
         form.value?.validate(async (valid: boolean) => {
+            if (valid && commentMissing.value) {
+                commentField.value?.$el?.scrollIntoView({block: "nearest"})
+                return
+            }
             if (!valid || !await send(decision, inputsToFormData(inputsList.value, inputs.value) ?? undefined)) {
                 return
             }

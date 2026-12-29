@@ -747,6 +747,79 @@ public abstract class AbstractLogDataStoreTest {
         assertThat(result).isEqualTo(logDataStore.canAggregate() ? 3.0 : 0.0);
     }
 
+    @Test
+    void shouldApplyLevelGlobalFilterOnLogsChart() throws Exception {
+        String tenant = randomTenant();
+        logDataStore.saveBatch(
+            List.of(
+                log(Level.INFO, "level-chart").tenantId(tenant).taskId("info-task").build(),
+                log(Level.ERROR, "level-chart").tenantId(tenant).taskId("error-task").build()
+            )
+        );
+        awaitVisible(tenant, "level-chart");
+
+        assertGlobalFilterKeepsOnlyTask(tenant, cond(Field.LEVEL, Op.GREATER_THAN_OR_EQUAL_TO, "WARN"), "error-task");
+    }
+
+    @Test
+    void shouldIncludeAllKindsWhenGlobalFiltersHoldExecutionId() throws Exception {
+        String tenant = randomTenant();
+        logDataStore.saveBatch(
+            List.of(
+                log(Level.INFO, "kind-chart-normal").tenantId(tenant).taskId("normal-task").executionKind(ExecutionKind.NORMAL).build(),
+                log(Level.INFO, "kind-chart-playground").tenantId(tenant).taskId("playground-task").executionKind(ExecutionKind.PLAYGROUND).build()
+            )
+        );
+        awaitVisible(tenant, "kind-chart-playground");
+
+        assertGlobalFilterKeepsOnlyTask(tenant, cond(Field.EXECUTION_ID, Op.EQUALS, "kind-chart-playground"), "playground-task");
+    }
+
+    @Test
+    void shouldApplyTaskIdGlobalFilterOnLogsChart() throws Exception {
+        String tenant = randomTenant();
+        logDataStore.saveBatch(
+            List.of(
+                log(Level.INFO, "task-chart").tenantId(tenant).taskId("t1").build(),
+                log(Level.INFO, "task-chart").tenantId(tenant).taskId("t2").build()
+            )
+        );
+        awaitVisible(tenant, "task-chart");
+
+        assertGlobalFilterKeepsOnlyTask(tenant, cond(Field.TASK_ID, Op.EQUALS, "t1"), "t1");
+    }
+
+    private void assertGlobalFilterKeepsOnlyTask(String tenant, QueryFilter globalFilter, String expectedTaskId) throws Exception {
+        var query = new ChartQuery(tenant, List.of(globalFilter), ZonedDateTime.now().minusDays(1), ZonedDateTime.now().plusDays(1), null);
+
+        var rows = logDataStore.fetchData(
+            Logs.builder().type(Logs.class.getName())
+                .columns(
+                    Map.of(
+                        "task", ColumnDescriptor.<Logs.Fields> builder().field(Logs.Fields.TASK_ID).build(),
+                        "count", ColumnDescriptor.<Logs.Fields> builder().field(Logs.Fields.LEVEL).agg(AggregationType.COUNT).build()
+                    )
+                )
+                .build(),
+            query
+        );
+        var value = logDataStore.fetchValue(
+            LogsKPI.builder().type(LogsKPI.class.getName())
+                .columns(ColumnDescriptor.<Logs.Fields> builder().field(Logs.Fields.LEVEL).agg(AggregationType.COUNT).build())
+                .build(),
+            query,
+            false
+        );
+
+        if (logDataStore.canAggregate()) {
+            assertThat(rows).extracting(row -> row.get("task")).containsExactly(expectedTaskId);
+            assertThat(value).isEqualTo(1.0);
+        } else {
+            assertThat(rows).isEmpty();
+            assertThat(value).isZero();
+        }
+    }
+
     // ------------------------------------------------------------------ purge / delete (self-provisioned; canPurge branch)
 
     @Test

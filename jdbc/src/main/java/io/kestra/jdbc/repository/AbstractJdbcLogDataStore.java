@@ -171,7 +171,7 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
         // Default to NORMAL kind only; an explicit KIND filter overrides that and selects the requested kind(s).
         // The only exception is when a filter specifies an executionId; in this case we should not restrict to any kind so the logs of that execution are always returned.
         var condition = this.filter(filters, DATE_COLUMN, Resource.LOG);
-        if (!QueryFilter.hasField(filters, QueryFilter.Field.KIND) && !QueryFilter.hasField(filters, QueryFilter.Field.EXECUTION_ID)) {
+        if (defaultsToNormalKind(filters)) {
             condition = NORMAL_KIND_CONDITION.and(condition);
         }
         return toOffsetPage(findPage(pageable, tenantId, condition), pageable);
@@ -211,7 +211,7 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
         // Default to NORMAL kind only; an explicit KIND filter overrides that and selects the requested kind(s).
         // The only exception is when a filter specifies an executionId; in this case we should not restrict to any kind so the logs of that execution are always returned.
         var condition = this.filter(filters, DATE_COLUMN, Resource.LOG);
-        if (!QueryFilter.hasField(filters, QueryFilter.Field.KIND) && !QueryFilter.hasField(filters, QueryFilter.Field.EXECUTION_ID)) {
+        if (defaultsToNormalKind(filters)) {
             condition = NORMAL_KIND_CONDITION.and(condition);
         }
         // Built on the caller's thread: the access control reads the current request, which the stream's thread does not see.
@@ -236,7 +236,7 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
         int pageSize) {
         // Same default-kind rule as findAsync: NORMAL only unless a KIND or executionId filter is present.
         var condition = this.filter(filters, DATE_COLUMN, Resource.LOG);
-        if (!QueryFilter.hasField(filters, QueryFilter.Field.KIND) && !QueryFilter.hasField(filters, QueryFilter.Field.EXECUTION_ID)) {
+        if (defaultsToNormalKind(filters)) {
             condition = NORMAL_KIND_CONDITION.and(condition);
         }
 
@@ -564,7 +564,7 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
 
             SelectConditionStep selectStep = context.select(field).from(this.jdbcRepository.getTable()).where(this.defaultFilter(query.tenantId()));
 
-            var selectConditionStep = where(selectStep, filterService, filters, getFieldsMapping()).and(NORMAL_KIND_CONDITION);
+            var selectConditionStep = where(selectStep, filterService, filters, getFieldsMapping()).and(globalCondition(query.globalFilters()));
 
             Record result = selectConditionStep.fetchOne();
             if (result != null) {
@@ -598,7 +598,7 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
             SelectConditionStep<Record> selectConditionStep = select(context, filterService, columnsWithoutDate, dateFields, this.getFieldsMapping(), this.jdbcRepository.getTable(), query.tenantId());
 
             // Apply Where filter
-            selectConditionStep = where(selectConditionStep, filterService, descriptors.getWhere(), getWhereMapping()).and(NORMAL_KIND_CONDITION);
+            selectConditionStep = where(selectConditionStep, filterService, descriptors.getWhere(), getWhereMapping()).and(globalCondition(query.globalFilters()));
 
             List<? extends ColumnDescriptor<Logs.Fields>> columnsWithoutDateWithOutAggs = columnsWithoutDate.values().stream().filter(column -> column.getAgg() == null).toList();
 
@@ -611,6 +611,15 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
             // Fetch and paginate if provided
             return fetchSeekStep(selectSeekStep, query.pageable());
         });
+    }
+
+    private Condition globalCondition(List<QueryFilter> globalFilters) {
+        var condition = this.filter(globalFilters, DATE_COLUMN, Resource.LOG);
+        return defaultsToNormalKind(globalFilters) ? NORMAL_KIND_CONDITION.and(condition) : condition;
+    }
+
+    private static boolean defaultsToNormalKind(List<QueryFilter> filters) {
+        return !QueryFilter.hasField(filters, QueryFilter.Field.KIND) && !QueryFilter.hasField(filters, QueryFilter.Field.EXECUTION_ID);
     }
 
     @Override

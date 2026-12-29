@@ -8,6 +8,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import io.kestra.core.junit.annotations.KestraTest;
+import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.dashboards.ChartQuery;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.flows.State;
@@ -20,6 +21,7 @@ import io.kestra.core.serializers.YamlParser;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
 import io.kestra.plugin.core.dashboard.chart.KPI;
+import io.kestra.plugin.core.dashboard.data.Logs;
 
 import io.micronaut.data.model.Pageable;
 import jakarta.inject.Inject;
@@ -65,6 +67,30 @@ public abstract class AbstractChartDataServiceTest {
         ArrayListTotal<Map<String, Object>> result = chartDataService.generate(chart, new ChartQuery(tenant, List.of(), ZonedDateTime.now().minusDays(30), ZonedDateTime.now(), Pageable.UNPAGED));
 
         assertThat(result).isNotNull();
+    }
+
+    @Test
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    void shouldIgnoreUnsupportedGlobalFilterOnLogsChart() throws IOException {
+        DataChart chart = (DataChart) YamlParser.parse("""
+            id: table_logs
+            type: io.kestra.plugin.core.dashboard.chart.Table
+            data:
+              type: io.kestra.plugin.core.dashboard.data.Logs
+              columns:
+                level:
+                  field: LEVEL
+                  agg: COUNT
+            """, Chart.class);
+        List<QueryFilter> globalFilters = List.of(
+            QueryFilter.builder().field(QueryFilter.Field.STATE).operation(QueryFilter.Op.EQUALS).value(State.Type.SUCCESS).build()
+        );
+
+        ArrayListTotal<Map<String, Object>> result = chartDataService
+            .generate(chart, new ChartQuery(tenant, globalFilters, ZonedDateTime.now().minusDays(1), ZonedDateTime.now(), Pageable.UNPAGED));
+
+        assertThat(result).isNotNull();
+        assertThat(((Logs<?>) chart.getData()).ignoredGlobalFilterFields(globalFilters)).containsExactly(QueryFilter.Field.STATE);
     }
 
     @Test

@@ -26,14 +26,15 @@ import io.kestra.core.encryption.EncryptionService;
 import io.kestra.core.exceptions.InputOutputValidationException;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.flows.*;
+import io.kestra.core.models.flows.input.EmailInput;
 import io.kestra.core.models.flows.input.FileInput;
+import io.kestra.core.models.flows.input.FloatInput;
 import io.kestra.core.models.flows.input.FormInput;
 import io.kestra.core.models.flows.input.InputAndValue;
-import io.kestra.core.models.flows.input.EmailInput;
-import io.kestra.core.models.flows.input.FloatInput;
 import io.kestra.core.models.flows.input.IntInput;
 import io.kestra.core.models.flows.input.MultiselectInput;
 import io.kestra.core.models.flows.input.SecretInput;
+import io.kestra.core.models.flows.input.SelectInput;
 import io.kestra.core.models.flows.input.StringInput;
 import io.kestra.core.models.flows.input.URIInput;
 import io.kestra.core.models.property.Property;
@@ -345,7 +346,7 @@ class FlowInputOutputTest {
             assertThatThrownBy(() -> flowInputOutput.readExecutionInputs(flow, DEFAULT_TEST_EXECUTION, Map.of("d", linkInsideAllowedPath.toString())))
                 .isInstanceOf(InputOutputValidationException.class)
                 .hasMessageContaining("is not authorized")
-                .hasMessageContaining(unauthorizedTarget.toRealPath().toString());
+                .hasMessageNotContaining(unauthorizedTarget.getFileName().toString());
         } finally {
             Files.deleteIfExists(linkInsideAllowedPath);
             Files.deleteIfExists(unauthorizedTarget);
@@ -353,7 +354,23 @@ class FlowInputOutputTest {
     }
 
     @Test
-    void shouldReportMissingHostFileForFileInput() {
+    void shouldReportMissingHostFileForFileInputWhenPathIsAllowed() {
+        // Given
+        Flow flow = Flow.builder()
+            .id("lfi-child")
+            .tenantId(MAIN_TENANT)
+            .namespace("io.kestra.test")
+            .inputs(List.of(FileInput.builder().id("d").type(Type.FILE).required(true).build()))
+            .build();
+
+        // When / Then
+        assertThatThrownBy(() -> flowInputOutput.readExecutionInputs(flow, DEFAULT_TEST_EXECUTION, Map.of("d", "build/resources/test/nope.txt")))
+            .isInstanceOf(InputOutputValidationException.class)
+            .hasMessageContaining("does not exist");
+    }
+
+    @Test
+    void shouldNotTellWhetherHostFileExistsForFileInputWhenPathIsNotAllowed() {
         // Given
         Flow flow = Flow.builder()
             .id("lfi-child")
@@ -365,7 +382,26 @@ class FlowInputOutputTest {
         // When / Then
         assertThatThrownBy(() -> flowInputOutput.readExecutionInputs(flow, DEFAULT_TEST_EXECUTION, Map.of("d", "/nonexistent/nope.txt")))
             .isInstanceOf(InputOutputValidationException.class)
-            .hasMessageContaining("does not exist");
+            .hasMessageContaining("is not authorized")
+            .hasMessageNotContaining("does not exist");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "build.gradle", "nope.txt", "\ud800" })
+    void shouldNotDiscloseWorkingDirectoryForFileInputWhenPathIsRelative(String path) {
+        // Given
+        Flow flow = Flow.builder()
+            .id("lfi-child")
+            .tenantId(MAIN_TENANT)
+            .namespace("io.kestra.test")
+            .inputs(List.of(FileInput.builder().id("d").type(Type.FILE).required(true).build()))
+            .build();
+
+        // When / Then
+        assertThatThrownBy(() -> flowInputOutput.readExecutionInputs(flow, DEFAULT_TEST_EXECUTION, Map.of("d", path)))
+            .isInstanceOf(InputOutputValidationException.class)
+            .hasMessageContaining("The file '" + path + "'")
+            .hasMessageNotContaining(Path.of("").toAbsolutePath().toString());
     }
 
     @Test
@@ -705,6 +741,40 @@ class FlowInputOutputTest {
     }
 
     @Test
+    void shouldNotEvaluateExpressionsContainedInAnAutoSelectedOption() {
+        // Given
+        String option = "{{ 40 + 2 }}";
+        StringInput source = StringInput.builder()
+            .id("source")
+            .type(Type.STRING)
+            .build();
+        SelectInput select = SelectInput.builder()
+            .id("select")
+            .type(Type.SELECT)
+            .expression("{{ [inputs.source] }}")
+            .dependsOn(new DependsOn(List.of("source"), null))
+            .autoSelectFirst(true)
+            .allowCustomValue(true)
+            .build();
+        MultiselectInput multiselect = MultiselectInput.builder()
+            .id("multiselect")
+            .type(Type.MULTISELECT)
+            .expression("{{ [inputs.source] }}")
+            .dependsOn(new DependsOn(List.of("source"), null))
+            .autoSelectFirst(true)
+            .allowCustomValue(true)
+            .build();
+
+        // When
+        List<InputAndValue> values = flowInputOutput.resolveInputs(
+            List.of(source, select, multiselect), null, DEFAULT_TEST_EXECUTION, Map.of("source", option)
+        );
+
+        // Then
+        assertThat(values).extracting(InputAndValue::value).containsExactly(option, option, List.of(option));
+    }
+
+    @Test
     void shouldFlagRenderFailuresAsRenderErrorsButNotValueErrors() {
         // A dynamic-values input whose expression fails to render -> the field is broken (render error)
         MultiselectInput brokenExpression = MultiselectInput.builder()
@@ -728,7 +798,8 @@ class FlowInputOutputTest {
             .build();
 
         List<InputAndValue> values = flowInputOutput.resolveInputs(
-            List.of(brokenExpression, brokenDefault, requiredMissing), null, DEFAULT_TEST_EXECUTION, Map.of());
+            List.of(brokenExpression, brokenDefault, requiredMissing), null, DEFAULT_TEST_EXECUTION, Map.of()
+        );
 
         assertThat(values.get(0).exceptions())
             .as("expression render failure is a render error")
@@ -934,9 +1005,11 @@ class FlowInputOutputTest {
         FormInput form = FormInput.builder()
             .id("environment")
             .type(Type.FORM)
-            .inputs(List.of(
-                StringInput.builder().id("region").type(Type.STRING).build()
-            ))
+            .inputs(
+                List.of(
+                    StringInput.builder().id("region").type(Type.STRING).build()
+                )
+            )
             .build();
 
         // When expanded
@@ -955,16 +1028,20 @@ class FlowInputOutputTest {
         Flow flow = Flow.builder()
             .id("test-flow")
             .namespace("io.kestra.test")
-            .inputs(List.of(
-                FormInput.builder()
-                    .id("environment")
-                    .type(Type.FORM)
-                    .inputs(List.of(
-                        StringInput.builder().id("region").type(Type.STRING).required(true).build()
-                    ))
-                    .build(),
-                StringInput.builder().id("api_key").type(Type.STRING).required(true).build()
-            ))
+            .inputs(
+                List.of(
+                    FormInput.builder()
+                        .id("environment")
+                        .type(Type.FORM)
+                        .inputs(
+                            List.of(
+                                StringInput.builder().id("region").type(Type.STRING).required(true).build()
+                            )
+                        )
+                        .build(),
+                    StringInput.builder().id("api_key").type(Type.STRING).required(true).build()
+                )
+            )
             .build();
 
         // When submitting dotted part names
@@ -986,15 +1063,19 @@ class FlowInputOutputTest {
         Flow flow = Flow.builder()
             .id("test-flow")
             .namespace("io.kestra.test")
-            .inputs(List.of(
-                FormInput.builder()
-                    .id("environment")
-                    .type(Type.FORM)
-                    .inputs(List.of(
-                        StringInput.builder().id("region").type(Type.STRING).defaults(Property.ofValue("EU")).build()
-                    ))
-                    .build()
-            ))
+            .inputs(
+                List.of(
+                    FormInput.builder()
+                        .id("environment")
+                        .type(Type.FORM)
+                        .inputs(
+                            List.of(
+                                StringInput.builder().id("region").type(Type.STRING).defaults(Property.ofValue("EU")).build()
+                            )
+                        )
+                        .build()
+                )
+            )
             .build();
 
         // When submitting nothing
@@ -1011,20 +1092,24 @@ class FlowInputOutputTest {
         Flow flow = Flow.builder()
             .id("test-flow")
             .namespace("io.kestra.test")
-            .inputs(List.of(
-                FormInput.builder()
-                    .id("credentials")
-                    .type(Type.FORM)
-                    .inputs(List.of(
-                        SecretInput.builder()
-                            .id("api_key")
-                            .type(Type.SECRET)
-                            .defaults(Property.ofExpression("{{ secret('???') }}"))
-                            .required(false)
-                            .build()
-                    ))
-                    .build()
-            ))
+            .inputs(
+                List.of(
+                    FormInput.builder()
+                        .id("credentials")
+                        .type(Type.FORM)
+                        .inputs(
+                            List.of(
+                                SecretInput.builder()
+                                    .id("api_key")
+                                    .type(Type.SECRET)
+                                    .defaults(Property.ofExpression("{{ secret('???') }}"))
+                                    .required(false)
+                                    .build()
+                            )
+                        )
+                        .build()
+                )
+            )
             .build();
 
         // When reading inputs (read path does not obfuscate)
@@ -1044,16 +1129,20 @@ class FlowInputOutputTest {
         Flow flow = Flow.builder()
             .id("test-flow")
             .namespace("io.kestra.test")
-            .inputs(List.of(
-                FormInput.builder()
-                    .id("environment")
-                    .type(Type.FORM)
-                    .inputs(List.of(
-                        StringInput.builder().id("region").type(Type.STRING).required(true).build()
-                    ))
-                    .build(),
-                StringInput.builder().id("api_key").type(Type.STRING).required(true).build()
-            ))
+            .inputs(
+                List.of(
+                    FormInput.builder()
+                        .id("environment")
+                        .type(Type.FORM)
+                        .inputs(
+                            List.of(
+                                StringInput.builder().id("region").type(Type.STRING).required(true).build()
+                            )
+                        )
+                        .build(),
+                    StringInput.builder().id("api_key").type(Type.STRING).required(true).build()
+                )
+            )
             .build();
 
         // When resolving submitted dotted part names. resolveInputs is the synchronous core of
@@ -1084,7 +1173,8 @@ class FlowInputOutputTest {
 
         // When
         List<InputAndValue> values = flowInputOutput.resolveInputs(
-            List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("integerValue", ""));
+            List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("integerValue", "")
+        );
 
         // Then — resolves to null without throwing
         assertThat(values).hasSize(1);
@@ -1104,7 +1194,8 @@ class FlowInputOutputTest {
 
         // When
         List<InputAndValue> values = flowInputOutput.resolveInputs(
-            List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("integerValue", ""));
+            List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("integerValue", "")
+        );
 
         // Then — the declared default is applied instead of throwing
         assertThat(values).hasSize(1);
@@ -1124,7 +1215,8 @@ class FlowInputOutputTest {
 
         // When
         List<InputAndValue> values = flowInputOutput.resolveInputs(
-            List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("integerValue", ""));
+            List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("integerValue", "")
+        );
 
         // Then — a "missing required" validation error, not a parse error
         assertThat(values).hasSize(1);
@@ -1145,7 +1237,8 @@ class FlowInputOutputTest {
 
         // When
         List<InputAndValue> values = flowInputOutput.resolveInputs(
-            List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("textValue", ""));
+            List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("textValue", "")
+        );
 
         // Then — "" is preserved as-is for text types
         assertThat(values).hasSize(1);
@@ -1164,7 +1257,8 @@ class FlowInputOutputTest {
 
         // When
         List<InputAndValue> values = flowInputOutput.resolveInputs(
-            List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("floatValue", ""));
+            List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("floatValue", "")
+        );
 
         // Then — resolves to null without throwing
         assertThat(values).hasSize(1);
@@ -1184,7 +1278,8 @@ class FlowInputOutputTest {
 
         // When
         List<InputAndValue> values = flowInputOutput.resolveInputs(
-            List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("emailValue", ""));
+            List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("emailValue", "")
+        );
 
         // Then — "" is preserved for EMAIL inputs
         assertThat(values).hasSize(1);

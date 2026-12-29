@@ -5,6 +5,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.nio.file.InvalidPathException;
 import java.nio.file.NoSuchFileException;
 import java.time.Duration;
 import java.time.Instant;
@@ -351,7 +352,7 @@ public class FlowInputOutput {
         // FORM inputs are expanded to dotted leaves first, and defaults are injected into the flat map
         // before nesting so they end up under the form key (e.g. inputs.environment.region).
         Map<String, Object> nullDefaults = new HashMap<>();
-        for (Input<?> input : flow == null ? List.<Input<?>>of() : flow.resolvableInputs()) {
+        for (Input<?> input : flow == null ? List.<Input<?>> of() : flow.resolvableInputs()) {
             if (input.getDefaults() != null) {
                 nullDefaults.put(input.getId(), null);
             }
@@ -537,10 +538,9 @@ public class FlowInputOutput {
                 Object current = in == null ? null : in.get(output.getId());
                 try {
                     if (current == null) {
-                        if ( Boolean.FALSE.equals(output.getRequired())) {
+                        if (Boolean.FALSE.equals(output.getRequired())) {
                             return Optional.of(new AbstractMap.SimpleEntry<>(output.getId(), null));
-                        }
-                        else {
+                        } else {
                             throw InputOutputValidationException.of("Output '" + output.getId() + "' is required", output);
                         }
                     }
@@ -631,7 +631,7 @@ public class FlowInputOutput {
                 case INT -> {
                     if (current instanceof Integer) {
                         yield current;
-                    } 
+                    }
                     try {
                         yield Integer.valueOf(current.toString());
                     } catch (NumberFormatException e) {
@@ -673,6 +673,15 @@ public class FlowInputOutput {
                             );
                         } catch (NoSuchFileException e) {
                             throw new IllegalArgumentException("The file '" + requestedFile + "' does not exist.", e);
+                        } catch (InvalidPathException e) {
+                            throw new IllegalArgumentException("The file '%s' does not have a valid path.".formatted(requestedFile), e);
+                        } catch (SecurityException e) {
+                            // The original message holds the absolute path, which discloses the working directory of the server when the given path is relative.
+                            throw new IllegalArgumentException(
+                                "The file '%s' is not authorized. Its path must be allowed inside the Kestra configuration using the `%s` property."
+                                    .formatted(requestedFile, LocalPath.ALLOWED_PATHS_CONFIG),
+                                e
+                            );
                         }
                     }
                 }

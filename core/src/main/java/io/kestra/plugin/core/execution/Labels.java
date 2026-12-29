@@ -84,13 +84,14 @@ public class Labels extends Task implements ExecutionUpdatableTask {
     @Schema(
         title = "Labels to add to the current execution",
         description = "The value should result in a list of labels or a labelKey:labelValue map",
+        additionalPropertiesSchema = String.class,
         oneOf = {
             String.class,
             Label[].class,
             Map.class
         }
     )
-    @PluginProperty(dynamic = true, additionalProperties = String.class)
+    @PluginProperty(dynamic = true)
     @NotNull
     private Object labels;
 

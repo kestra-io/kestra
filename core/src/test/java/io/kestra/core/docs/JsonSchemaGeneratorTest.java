@@ -2,6 +2,7 @@ package io.kestra.core.docs;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.time.ZoneId;
@@ -1174,5 +1175,81 @@ class JsonSchemaGeneratorTest {
 
         assertThat(props.get("number").get("$ticketingRole"), is("TICKET_KEY"));
         assertThat(props.get("link").get("$ticketingRole"), is("TICKET_URL"));
+    }
+
+    @SuperBuilder
+    @ToString
+    @EqualsAndHashCode
+    @Getter
+    @NoArgsConstructor
+    @Plugin
+    public static class TaskWithMapProperties extends Task implements RunnableTask<VoidOutput> {
+        private Map<String, Integer> plainMap;
+
+        @PluginProperty(dynamic = true)
+        private Map<String, Integer> dynamicMap;
+
+        @PluginProperty
+        private Map<String, List<String>> listMap;
+
+        private Property<Map<String, String>> propertyMap;
+
+        private Map<String, URI> uriMap;
+
+        @SuppressWarnings("removal")
+        @PluginProperty(additionalProperties = Double.class)
+        private Object legacyOverride;
+
+        @Override
+        public VoidOutput run(RunContext runContext) throws Exception {
+            return null;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void shouldInferMapValueTypeWhenPluginPropertyOmitsAdditionalProperties() {
+        Map<String, Object> generate = jsonSchemaGenerator.properties(Task.class, TaskWithMapProperties.class);
+        Map<String, Map<String, Object>> props = (Map<String, Map<String, Object>>) generate.get("properties");
+
+        assertThat(((Map<String, Object>) props.get("plainMap").get("additionalProperties")).get("type"), is("integer"));
+        assertThat(((Map<String, Object>) props.get("dynamicMap").get("additionalProperties")).get("type"), is("integer"));
+        assertThat(props.get("dynamicMap").get("$dynamic"), is(true));
+
+        Map<String, Object> listMapAdditional = (Map<String, Object>) props.get("listMap").get("additionalProperties");
+        assertThat(listMapAdditional.get("type"), is("array"));
+        assertThat(((Map<String, Object>) listMapAdditional.get("items")).get("type"), is("string"));
+
+        assertThat(((Map<String, Object>) props.get("propertyMap").get("additionalProperties")).get("type"), is("string"));
+        assertThat(props.get("propertyMap").get("$dynamic"), is(true));
+
+        Map<String, Object> uriMapAdditional = (Map<String, Object>) props.get("uriMap").get("additionalProperties");
+        assertThat(uriMapAdditional.get("type"), is("string"));
+        assertThat(uriMapAdditional.get("format"), is("uri"));
+
+        assertThat(((Map<String, Object>) props.get("legacyOverride").get("additionalProperties")).get("type"), is("number"));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void shouldKeepInferredAndSchemaAdditionalPropertiesOnCorePlugins() {
+        var labels = properties(jsonSchemaGenerator.properties(Task.class, io.kestra.plugin.core.execution.Labels.class)).get("labels");
+        assertThat(((Map<String, Object>) labels.get("additionalProperties")).get("type"), is("string"));
+        assertThat(labels.get("$dynamic"), is(true));
+
+        var switchCases = properties(jsonSchemaGenerator.properties(Task.class, io.kestra.plugin.core.flow.Switch.class)).get("cases");
+        var switchAdditional = (Map<String, Object>) switchCases.get("additionalProperties");
+        assertThat(switchAdditional.get("type"), is("array"));
+        assertThat(((Map<String, Object>) switchAdditional.get("items")).get("$ref"), is("#/$defs/io.kestra.core.models.tasks.Task"));
+        assertThat(switchCases.get("$dynamic"), is(false));
+
+        var webhookHeaders = properties(jsonSchemaGenerator.properties(AbstractTrigger.class, io.kestra.plugin.core.trigger.Webhook.class)).get("responseHeaders");
+        assertThat(((Map<String, Object>) webhookHeaders.get("additionalProperties")).get("type"), is("string"));
+        assertThat(webhookHeaders.get("$dynamic"), is(true));
+
+        var requestHeaders = properties(jsonSchemaGenerator.outputs(Task.class, io.kestra.plugin.core.http.Request.class)).get("headers");
+        var requestHeadersAdditional = (Map<String, Object>) requestHeaders.get("additionalProperties");
+        assertThat(requestHeadersAdditional.get("type"), is("array"));
+        assertThat(((Map<String, Object>) requestHeadersAdditional.get("items")).get("type"), is("string"));
     }
 }

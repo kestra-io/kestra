@@ -83,7 +83,7 @@ public class ExampleTask extends AbstractTask implements ExampleInterface {
         protected final PropertyChildEnum childEnum;
 
         @Schema(title = "List of string")
-        @PluginProperty(dynamic = true, additionalProperties = Float.class)
+        @PluginProperty(dynamic = true)
         @Valid
         @NotEmpty
         protected final Map<String, Float> map;

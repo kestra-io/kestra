@@ -6,7 +6,6 @@ import java.util.Map;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-import io.kestra.core.models.annotations.PluginProperty;
 import io.kestra.core.models.tasks.Output;
 import io.kestra.core.models.tasks.runners.TaskRunnerDetailResult;
 
@@ -33,7 +32,6 @@ public class ScriptOutput implements Output {
     @Schema(
         title = "The output files' URIs in Kestra's internal storage."
     )
-    @PluginProperty(additionalProperties = URI.class)
     private final Map<String, URI> outputFiles;
 
     @JsonIgnore

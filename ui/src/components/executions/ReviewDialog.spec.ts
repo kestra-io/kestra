@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it, vi} from "vitest"
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {flushPromises} from "@vue/test-utils"
 
 const validateReview = vi.hoisted(() => vi.fn())
@@ -23,6 +23,10 @@ vi.mock("vue-router", () => ({
     useRouter: () => ({push}),
 }))
 
+vi.mock("override/components/executions/overview/OverviewExtensions", () => ({
+    approvalRequestComponent: {props: ["execution"], template: "<span data-test=\"request\">{{ execution.id }}</span>"},
+}))
+
 import ReviewDialog from "./ReviewDialog.vue"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 import type {Execution, InputMetaData} from "../../stores/executions"
@@ -37,7 +41,7 @@ const messages = {
     },
 }
 
-function mountDialog(decisions?: {approve?: string; deny?: string}, inputs?: InputMetaData[], commentRequired?: string) {
+function mountDialog(decisions?: {approve?: string; deny?: string}, inputs?: InputMetaData[], commentRequired?: string, stubs = {}) {
     return i18nMount(ReviewDialog, {
         messages,
         props: {
@@ -65,6 +69,7 @@ function mountDialog(decisions?: {approve?: string; deny?: string}, inputs?: Inp
                 KsInput: {props: ["modelValue"], emits: ["update:modelValue"], template: "<textarea data-test=\"review-comment\" :value=\"modelValue\" @input=\"$emit('update:modelValue', $event.target.value)\" />"},
                 KsText: {props: ["type"], template: "<span :data-type=\"type\"><slot /></span>"},
                 KsButton: {template: "<button><slot /></button>"},
+                ...stubs,
             },
         },
     })
@@ -78,6 +83,10 @@ describe("ReviewDialog", () => {
         success.mockReset()
         push.mockReset()
         loadTaskRunOutputs.mockReset().mockResolvedValue({})
+    })
+
+    afterEach(() => {
+        vi.restoreAllMocks()
     })
 
     it("confirms a decision and closes", async () => {
@@ -105,6 +114,16 @@ describe("ReviewDialog", () => {
         await flushPromises()
 
         expect(wrapper.find("[data-test='review-title']").text()).toBe("Deploy release 1.4 to prod")
+    })
+
+    it("shows the deadline and the request its reviewer decides on", async () => {
+        loadTaskRunOutputs.mockResolvedValue({due: "2026-12-30T10:00:00Z"})
+        const wrapper = mountDialog()
+        expect(wrapper.find("[data-test='review-deadline']").exists()).toBe(false)
+        await flushPromises()
+
+        expect(wrapper.find("[data-test='review-deadline']").exists()).toBe(true)
+        expect(wrapper.find("[data-test='request']").text()).toBe("e1")
     })
 
     it("names the decisions as the approval request rendered them", async () => {
@@ -235,6 +254,28 @@ describe("ReviewDialog", () => {
 
         await wrapper.find("[data-test='review-comment']").setValue("too expensive")
         expect(wrapper.find("[data-test='review-comment-field']").attributes("data-status")).toBeUndefined()
+    })
+
+    it("shows an empty input and a missing comment together, and scrolls to the input", async () => {
+        const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {})
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        const wrapper = mountDialog(undefined, [{id: "cost_center", type: "STRING"}], "ALWAYS", {
+            KsForm: false,
+            KsFormItem: false,
+            InputsForm: {
+                emits: ["update:modelValue", "ready", "validation"],
+                data: () => ({rules: [{required: true, message: "Cost center is required"}]}),
+                template: "<KsFormItem prop=\"cost_center\" :rules data-test=\"cost-center\" />",
+            },
+        })
+        await flushPromises()
+
+        await wrapper.find("[data-test='review-approve']").trigger("click")
+        await vi.waitFor(() => expect(wrapper.find("[data-test='cost-center']").text()).toBe("Cost center is required"))
+
+        expect(wrapper.find("[data-test='review-comment-hint']").attributes("data-type")).toBe("danger")
+        expect(scrollIntoView.mock.contexts).toEqual([wrapper.find("[data-test='cost-center']").element])
+        expect(review).not.toHaveBeenCalled()
     })
 
     it("does not send a decision the server rejects the inputs of", async () => {

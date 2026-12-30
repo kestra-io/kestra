@@ -1,4 +1,5 @@
 import {describe, test, expect, afterEach} from "vitest"
+import {flushPromises} from "@vue/test-utils"
 import {defineComponent, nextTick, ref} from "vue"
 import {ElSelect} from "element-plus"
 import KsSelect from "./KsSelect.vue"
@@ -135,6 +136,28 @@ describe("KsSelect", () => {
         const option = wrapper.find(".kel-select-dropdown__item span")
         expect(option.text()).toBe("Option A")
         expect(option.attributes("style")).toBeUndefined()
+    })
+
+    test("Enter keeps the value when a remote search replaced the options", async () => {
+        const wrapper = i18nMount(
+            defineComponent({
+                components: {KsSelect, KsOption},
+                template: `<ks-select v-model="value" remote filterable :remoteMethod="() => {}">
+                    <ks-option v-for="option in options" :key="option" :value="option" :label="option" />
+                </ks-select>`,
+                setup: () => ({value: ref("alice"), options: ref(["bob", "alice"])}),
+            }),
+            {attachTo: document.body},
+        )
+        const input = wrapper.find("input")
+        await input.trigger("click")
+        await flushPromises()
+
+        wrapper.vm.options = ["carol", "carl"]
+        await flushPromises()
+        await input.trigger("keydown", {code: "Enter"})
+        expect(wrapper.vm.value).toBe("alice")
+        wrapper.unmount()
     })
 
     describe("selectAll", () => {

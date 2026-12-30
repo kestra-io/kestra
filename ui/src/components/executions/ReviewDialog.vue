@@ -14,7 +14,14 @@
             </i18n-t>
         </template>
 
-        <ReviewForm ref="form" hideDecisions :execution :taskRun :task @reviewed="onReviewed" />
+        <ReviewForm ref="form" hideDecisions :execution :taskRun :task @reviewed="onReviewed">
+            <template #default="{due}">
+                <KsText v-if="due" class="deadline" type="secondary" size="small" data-test="review-deadline">
+                    {{ $t("approval.deadline") }} <KsDateAgo :date="due" />
+                </KsText>
+                <component :is="approvalRequestComponent" v-if="approvalRequestComponent" :execution />
+            </template>
+        </ReviewForm>
 
         <template #footer>
             <ReviewDecisions :task :submitting="form?.submitting" :names="form?.decisionNames" @decide="form?.submit($event)" />
@@ -26,6 +33,7 @@
     import {useTemplateRef} from "vue"
     import ReviewDecisions from "./ReviewDecisions.vue"
     import ReviewForm from "./ReviewForm.vue"
+    import {approvalRequestComponent} from "override/components/executions/overview/OverviewExtensions"
     import type {ApprovalTask, ApprovalTaskRun} from "../../utils/approval"
     import type {Execution, ReviewDecision} from "../../stores/executions"
 
@@ -46,3 +54,9 @@
         emit("reviewed", decision)
     }
 </script>
+
+<style scoped>
+    .deadline {
+        align-self: flex-start;
+    }
+</style>

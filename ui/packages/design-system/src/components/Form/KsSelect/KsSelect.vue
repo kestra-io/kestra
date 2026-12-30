@@ -38,7 +38,7 @@
 
 <script setup lang="ts" generic="T, C extends boolean | undefined = undefined">
     import type {NativeAttributes} from "../../../utils/nativeAttributes"
-    import {type Component, computed, h, markRaw, provide, ref, toRef, type HTMLAttributes} from "vue"
+    import {type Component, computed, h, markRaw, provide, ref, toRef, watch, type HTMLAttributes} from "vue"
     import {ElSelect, type SelectPropsPublic} from "element-plus"
     import Loading from "vue-material-design-icons/Loading.vue"
     import KsIcon from "../../Basic/KsIcon.vue"
@@ -104,14 +104,31 @@
     })
 
     type SelectOptionState = {visible: boolean; value: unknown}
+    type ElSelectState = {
+        optionsArray?: SelectOptionState[]
+        defaultFirstOption: boolean
+        states: {hoveringIndex: number; selected: {value: unknown}[]}
+        getValueKey: (option: {value: unknown}) => unknown
+    }
 
     const elSelectRef = ref<InstanceType<typeof ElSelect>>()
 
-    // Options passing ElSelect's own filter. `optionsArray` is exposed as a ComputedRef in the
-    // Element Plus types but unwrapped on the instance proxy, hence the cast.
-    const visibleOptions = computed<SelectOptionState[]>(() =>
-        ((elSelectRef.value as {optionsArray?: SelectOptionState[]} | undefined)?.optionsArray ?? []).filter(o => o.visible),
-    )
+    // `optionsArray` is exposed as a ComputedRef in the Element Plus types but unwrapped on the
+    // instance proxy, hence the cast.
+    const elSelect = computed(() => elSelectRef.value as unknown as ElSelectState | undefined)
+
+    // Options passing ElSelect's own filter.
+    const visibleOptions = computed<SelectOptionState[]>(() => (elSelect.value?.optionsArray ?? []).filter(o => o.visible))
+
+    // ElSelect keeps the highlighted position when a remote search replaces the options, so Enter would pick whichever option landed there.
+    watch(() => props.remote && JSON.stringify(elSelect.value?.optionsArray?.map(elSelect.value.getValueKey)), () => {
+        const select = elSelect.value
+        if (!select?.optionsArray || select.defaultFirstOption) return
+        const selected = select.states.selected.at(-1)
+        select.states.hoveringIndex = selected
+            ? select.optionsArray.findIndex(option => select.getValueKey(option) === select.getValueKey(selected))
+            : -1
+    }, {flush: "post"})
 
     // Selecting nothing is meaningless, so the action stays hidden until there is something to select.
     const showSelectAll = computed(() => Boolean(props.selectAll && props.multiple && visibleOptions.value.length))

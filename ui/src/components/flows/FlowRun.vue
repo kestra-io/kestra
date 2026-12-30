@@ -40,6 +40,7 @@
                 </KsTabPane>
                 <KsTabPane data-test="flow-run-advanced-configuration-tab" name="labels" :label="$t('advanced configuration')" class="execution-pane">
                     <KsFormItem
+                        v-if="!replay"
                         data-test="flow-run-execution-labels-field"
                         :label="$t('execution labels')"
                     >
@@ -48,6 +49,7 @@
                         />
                     </KsFormItem>
                     <KsFormItem
+                        v-if="!replay"
                         data-test="flow-run-schedule-date-field"
                         :label="$t('scheduleDate')"
                     >
@@ -338,8 +340,8 @@
     const showExecuteButton = computed(() => !hasFormInputs.value || inputsOnRecap.value)
 
     const canPrefill = computed(() =>
-        (openTab.value === "inputs" || openTab.value === "labels") &&
-        Boolean(execution.value && (execution.value.inputs || hasExecutionLabels())),
+        (openTab.value === "inputs" || (!props.replay && openTab.value === "labels")) &&
+        Boolean(execution.value && (execution.value.inputs || (!props.replay && hasExecutionLabels()))),
     )
 
     function submit() {
@@ -393,9 +395,11 @@
     }
 
     function fillInputsFromExecution() {
-        // Add all labels except the one from flow to prevent duplicates
-        const toIgnore: string[] = miscStore.configs?.hiddenLabelsPrefixes ?? []
-        executionLabels.value = getExecutionLabels().filter(item => !toIgnore.some(prefix => item.key.startsWith(prefix)))
+        if (!props.replay) {
+            // Add all labels except the one from flow to prevent duplicates
+            const toIgnore: string[] = miscStore.configs?.hiddenLabelsPrefixes ?? []
+            executionLabels.value = getExecutionLabels().filter(item => !toIgnore.some(prefix => item.key.startsWith(prefix)))
+        }
 
         const inputsForm = inputsFormRef.value
         if (!inputsForm || !flow.value?.inputs) {

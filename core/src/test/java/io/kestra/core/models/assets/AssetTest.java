@@ -1,5 +1,7 @@
 package io.kestra.core.models.assets;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -114,5 +116,17 @@ class AssetTest {
 
         // Then
         assertThat(updated.getNamespace()).isNull();
+    }
+
+    @Test
+    void shouldStampTheDeletionTimeWhenDeleting() {
+        Instant createdAt = Instant.now().minus(3, ChronoUnit.DAYS);
+        Custom asset = Custom.builder().namespace("io.kestra").id("my-asset").type("EC2").created(createdAt).updated(createdAt).build();
+
+        Asset deleted = asset.toDeleted();
+
+        assertThat(deleted.isDeleted()).isTrue();
+        assertThat(deleted.getCreated()).isEqualTo(createdAt);
+        assertThat(deleted.getUpdated()).isAfter(createdAt);
     }
 }

@@ -93,8 +93,10 @@ public abstract class AbstractTriggerRepositoryTest {
     @Test
     void shouldApplyScopeGlobalFilterOnTriggersChart() throws IOException {
         var tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
-        var userTrigger = triggerStateStore.save(trigger(tenant).triggerId("user-trigger").build());
-        triggerStateStore.save(trigger(tenant).namespace(SystemFlowsConfiguration.DEFAULT_NAMESPACE).triggerId("system-trigger").build());
+        // Triggers charts only return triggers whose next evaluation date is past, on Elasticsearch.
+        var nextEvaluationDate = Instant.now().minus(1, ChronoUnit.MINUTES);
+        var userTrigger = triggerStateStore.save(trigger(tenant).triggerId("user-trigger").nextEvaluationDate(nextEvaluationDate).build());
+        triggerStateStore.save(trigger(tenant).namespace(SystemFlowsConfiguration.DEFAULT_NAMESPACE).triggerId("system-trigger").nextEvaluationDate(nextEvaluationDate).build());
 
         var chart = Triggers.builder()
             .type(Triggers.class.getName())

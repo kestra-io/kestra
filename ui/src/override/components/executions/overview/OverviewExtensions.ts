@@ -22,3 +22,6 @@ export function useApprovalLink(
 
 // No-op in OSS; EE links the approval and shows its assignees, given the `execution`, the `taskRun` and its `outputs`.
 export const approvalReviewDetailsComponent: Component | undefined = undefined
+
+// No-op in OSS; EE shows who made the request and the values they entered, given the `execution`.
+export const approvalRequestComponent: Component | undefined = undefined

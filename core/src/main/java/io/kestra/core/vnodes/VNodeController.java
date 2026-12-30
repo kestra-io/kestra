@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -93,7 +94,9 @@ public class VNodeController implements AutoCloseable {
                 try {
                     final CountDownLatch countDownLatch = new CountDownLatch(activeServices.size());
                     final AtomicBoolean isControllerRejected = new AtomicBoolean(false);
-                    final Set<String> replyServices = new HashSet<>();
+                    // Replies are delivered by the queue subscriber's threads, which may run
+                    // concurrently, so a plain HashSet could drop a service and leave it without vNodes.
+                    final Set<String> replyServices = ConcurrentHashMap.newKeySet();
                     disposable = channel.subscribe(event ->
                     {
                         if (event instanceof VNodesAssignmentEvent.VNodesAssignmentReply reply) {

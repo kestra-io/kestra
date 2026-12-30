@@ -260,11 +260,11 @@ Rules:
 
 ### Types
 
-**A prop or event the component does not declare is a type error.** `@vue/content-mapper` reports both, accepting `data-*`, `aria-*` and the listeners in the design system's `nativeListeners.ts`. Such a prop is dead (remove it) or reaches `$attrs` untyped (type it, see "When extending" above).
+**A prop or event the component does not declare is a type error.** `@vue/content-mapper` reports both, accepting `data-*`, `aria-*` and the listeners in `nativeListeners.ts`. Such a prop is dead (remove it) or reaches `$attrs` untyped (type it).
 
 **Keep `v-model`; fit the bound state to the child's model type.** When the model type rejects a binding (`undefined` from a cleared field, a wider union), widen the parent's ref (`ref<number | undefined>(0)`, read with `?? 0`) instead of splitting it into `:modelValue` + `@update:modelValue` with a conversion. Only a wrapper's binding to the Element Plus component it wraps stays split, since widening the wrapper's model would break every caller's `v-model` (`KsCheckbox`).
 
-**`typescript` 7.1 exports only `{version}`.** TS 6 tools load `@typescript/typescript6` via `scripts/typescript6.mjs`, which says why `@typescript/old` must match it.
+**`typescript` 7.1 exports only `{version}`.** TS 6 tools go through `scripts/typescript6.mjs`, which says why `@typescript/old` must match.
 
 **Import `DynamicScroller` from `src/utils/virtualScroller.ts`**, not from `vue-virtual-scroller`. `no-restricted-imports` rejects the direct import. Its 3.0.5 types (the latest) leave out what it forwards to `RecycleScroller` (`buffer`, `prerender`, `emitUpdate`, `updateInterval`, HTML attributes), and the re-export adds them.
 

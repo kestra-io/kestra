@@ -161,6 +161,24 @@ class StatefulTriggerInterfaceTest {
     }
 
     @Test
+    void readStateFailsWithGuidanceWhenTheStateIsNotStoredAsBytes() throws Exception {
+        var runContext = runContext();
+        var kvStore = runContext.namespaceKv(runContext.flowInfo().namespace());
+
+        // A String or List written through the KV API or a kv.Set task under the same key is not a byte[], so the
+        // cast fails; the read must still fail with the "delete the key" guidance, not a bare ClassCastException.
+        for (Object value : java.util.List.of("not bytes", java.util.List.of("a", "b"))) {
+            var key = defaultKey("ns", "test-flow", "trigger-" + value.getClass().getSimpleName());
+            kvStore.put(key, new KVValueAndMetadata(new KVMetadata("trigger state", (Duration) null), value));
+
+            var e = assertThrows(UncheckedIOException.class, () -> readState(runContext, key, Optional.empty()));
+
+            assertThat(e.getMessage(), containsString("'" + key + "'"));
+            assertThat(e.getMessage(), containsString("delete the key to reset the state"));
+        }
+    }
+
+    @Test
     void readStateIsEmptyWhenTheStoredStateExpired() throws Exception {
         var kv = mock(KVStore.class);
         when(kv.getValue("state-key")).thenThrow(new ResourceExpiredException("expired"));

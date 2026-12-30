@@ -48,11 +48,14 @@ public class StatefulTriggerService {
 
         List<Entry> entries;
         try {
+            // A trigger state is always written as byte[], but the same key could hold a String or List written
+            // through the KV API or a kv.Set task, in which case the cast throws a ClassCastException.
             entries = JacksonMapper.ofJson().readValue((byte[]) kv.get().value(), new TypeReference<List<Entry>>() {
             });
-        } catch (IOException e) {
+        } catch (IOException | ClassCastException e) {
+            IOException cause = e instanceof IOException io ? io : new IOException(e);
             throw new UncheckedIOException(
-                "Failed to parse the trigger state in KV key '" + key + "'; delete the key to reset the state, every current hit will then fire again", e
+                "Failed to parse the trigger state in KV key '" + key + "'; delete the key to reset the state, every current hit will then fire again", cause
             );
         }
 

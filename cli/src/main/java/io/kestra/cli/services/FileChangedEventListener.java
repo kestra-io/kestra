@@ -21,6 +21,7 @@ import io.kestra.core.queues.BroadcastQueueInterface;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.services.FlowParsingService;
 import io.kestra.core.services.FlowService;
+import io.kestra.core.utils.IdUtils;
 
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.scheduling.io.watch.FileWatchConfiguration;
@@ -288,7 +289,9 @@ public class FileChangedEventListener {
     }
 
     private Path buildPath(FlowInterface flow) {
-        return fileWatchConfiguration.getPaths().getFirst().resolve(flow.uidWithoutRevision() + ".yml");
+        // Not the flow uid: '|' is not allowed in a Windows file name, and the files already watched are named with '_'.
+        String filename = IdUtils.fromPartsAndSeparator('_', flow.getTenantId(), flow.getNamespace(), flow.getId());
+        return fileWatchConfiguration.getPaths().getFirst().resolve(filename + ".yml");
     }
 
     static String getTenantIdFromPath(Path path, GenericFlow flow) {

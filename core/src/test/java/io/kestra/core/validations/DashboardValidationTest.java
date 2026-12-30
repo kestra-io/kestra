@@ -48,4 +48,25 @@ class DashboardValidationTest {
         assertThat(modelValidator.isValid(dashboard))
             .hasValueSatisfying(violation -> assertThat(violation.getMessage()).contains("Duplicate chart id [dup]"));
     }
+
+    @Test
+    void shouldRejectDashboardWhenItsIdContainsAPipe() {
+        Dashboard dashboard = YamlParser.parse("""
+            id: team|overview
+            title: Dashboard
+            """, Dashboard.class);
+
+        assertThat(modelValidator.isValid(dashboard))
+            .hasValueSatisfying(violation -> assertThat(violation.getMessage()).contains("id"));
+    }
+
+    @Test
+    void shouldAcceptTheBuiltInDefaultDashboardId() {
+        Dashboard dashboard = YamlParser.parse("""
+            id: _default
+            title: Dashboard
+            """, Dashboard.class);
+
+        assertThat(modelValidator.isValid(dashboard)).isEmpty();
+    }
 }

@@ -126,6 +126,31 @@ class StorageContextTest {
     }
 
     @Test
+    void shouldPercentEncodeSpecialCharactersInInputFileNames() {
+        Execution execution = Execution.builder()
+            .tenantId("tenantId")
+            .id("executionid")
+            .namespace("namespace")
+            .flowId("flowid")
+            .build();
+        Map<String, String> fileNames = Map.of(
+            "my report.csv", "my%20report.csv",
+            "100%.csv", "100%25.csv",
+            "[draft].csv", "%5Bdraft%5D.csv",
+            "report.csv", "report.csv",
+            "résultat.csv", "résultat.csv"
+        );
+
+        fileNames.forEach((fileName, encodedFileName) ->
+        {
+            URI uri = StorageContext.forInput(execution, "input", fileName).getContextStorageURI();
+
+            assertThat(uri).as(fileName).isEqualTo(URI.create("///namespace/flowid/executions/executionid/inputs/input/" + encodedFileName));
+            assertThat(uri.getPath()).as(fileName).endsWith("/" + fileName);
+        });
+    }
+
+    @Test
     void shouldAcceptPathWhenInsideExecutionStorage() {
         Execution execution = execution("io.kestra.tests", "my-flow", "exec1");
 

@@ -25,6 +25,7 @@
         >
             <KsEchart
                 ref="ksEchartRef"
+                data-test="time-series-chart"
                 :maxPixelRatio="DASHBOARD_CHART_MAX_PIXEL_RATIO"
                 class="canvas"
                 :options="echartsOption"

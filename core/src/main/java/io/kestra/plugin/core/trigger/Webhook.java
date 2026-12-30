@@ -264,7 +264,7 @@ public class Webhook extends AbstractWebhookTrigger implements TriggerOutput<Web
     @PluginProperty(additionalProperties = String.class)
     @Schema(
         title = "Custom response headers.",
-        description = "Headers returned to the webhook caller. Values can use expressions from the execution context. Set `wait` to `true` when an expression uses task or flow outputs."
+        description = "Headers returned to the webhook caller, except `Set-Cookie`, which is ignored. Values can use expressions from the execution context. Set `wait` to `true` when an expression uses task or flow outputs. `Content-Security-Policy` is always set to `sandbox`, so a browser opening the webhook URL does not run scripts from the response."
     )
     private Property<Map<String, String>> responseHeaders;
 
@@ -571,7 +571,7 @@ public class Webhook extends AbstractWebhookTrigger implements TriggerOutput<Web
         )
         private Map<String, List<String>> formFields;
 
-        @Schema(title = "The headers for the webhook request")
+        @Schema(title = "The headers for the webhook request", description = "The `Cookie` header is not included.")
         @NotNull
         private Map<String, List<String>> headers;
 

@@ -13,13 +13,11 @@
             <span v-else>{{ $t('datepicker.duration example') }}</span>
             <div class="duration-examples">
                 <strong>{{ $t("datepicker.examples") }}</strong>
-                <table class="duration-table">
-                    <tbody>
-                        <tr v-for="example in DURATION_EXAMPLES" :key="example">
-                            <td>{{ example }}</td><td>&rarr; {{ humanExample(example) }}</td>
-                        </tr>
-                    </tbody>
-                </table>
+                <div class="duration-table">
+                    <template v-for="example in DURATION_EXAMPLES" :key="example">
+                        <span>{{ example }}</span><span>&rarr; {{ humanExample(example) }}</span>
+                    </template>
+                </div>
             </div>
         </template>
         <KsInput class="custom-duration-input" data-test="custom-duration" :modelValue="timeRange" :placeholder="$t('datepicker.custom duration')" @update:model-value="onTimeRangeChange" />
@@ -163,12 +161,11 @@
 }
 
 .duration-table {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    column-gap: var(--ks-spacing-3);
     margin-top: var(--ks-spacing-1);
-    border-collapse: collapse;
-
-    td:first-child {
-        padding-right: var(--ks-spacing-3);
-    }
 }
 
 .custom-duration-input {

@@ -18,6 +18,7 @@ import io.kestra.core.runners.FlowInputOutput;
 import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.services.ExecutionOutputService;
 import io.kestra.core.services.ExecutionService;
+import io.kestra.core.services.FlowExecutionAccessControl;
 import io.kestra.core.utils.MapUtils;
 
 import io.micronaut.context.annotation.Requires;
@@ -93,6 +94,9 @@ public class SubflowFunction implements KestraFunction {
 
     @Inject
     private Provider<ExecutionOutputService> executionOutputService;
+
+    @Inject
+    private Provider<FlowExecutionAccessControl> flowExecutionAccessControl;
 
     /**
      * Stand-in registered where the real function is not wired, so that a call fails with an actionable
@@ -178,9 +182,16 @@ public class SubflowFunction implements KestraFunction {
 
         DEPTH.set(depth + 1);
         try {
+            // Checked before the lookup so that a caller who may not execute the flow cannot learn whether it exists.
+            if (!flowExecutionAccessControl.get().canExecute(tenantId, namespace)) {
+                throw new PebbleException(
+                    null, "Cannot execute flow '%s'.'%s': the 'FLOW.EXECUTE' permission is required on namespace '%s'.".formatted(namespace, id, namespace),
+                    lineNumber, self.getName()
+                );
+            }
+
             // ACL is scoped to the caller flow (callerNamespace/callerId), matching the Subflow task trust model:
-            // if the caller flow may reference the target, so may subflow(). Note this is reachable at execute-form
-            // render time, not only at execution time, so anyone able to open the form triggers this resolution.
+            // if the caller flow may reference the target, so may subflow(), on top of the caller's own permission above.
             // resolved for runtime so a governance rejection surfaces as a FlowWithException here, rather than
             // becoming a created-then-failed execution
             FlowWithSource targetFlow = flowMetaStore.get()

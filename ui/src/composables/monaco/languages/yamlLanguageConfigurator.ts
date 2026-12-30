@@ -4,8 +4,6 @@ import {configureMonacoYaml} from "monaco-yaml"
 import * as monaco from "monaco-editor/editor/editor.api"
 import {languages} from "monaco-editor/editor/editor.api"
 import {yamlSchemas} from "override/utils/yamlSchemas"
-import {StandaloneServices} from "monaco-editor/editor/standalone/browser/standaloneServices"
-import {ILanguageFeaturesService} from "monaco-editor/editor/common/services/languageFeatures"
 import AbstractLanguageConfigurator from "./abstractLanguageConfigurator"
 import {YamlAutoCompletion} from "../../../services/autoCompletionProvider"
 import RegexProvider from "../../../utils/regex"
@@ -40,14 +38,13 @@ import {
     taskIdentityAtCursor,
 } from "./taskCompletionScoping"
 import {splitPluginTypeLabel} from "./pluginTypeCompletionLabel"
+import {parseValueCompletion, valueColumns} from "./valueCompletion"
 import {registerIndentedBlockScalarTokenizer} from "./yamlBlockScalarTokenizer"
 import {registerPebbleDefinitionProvider} from "./pebbleDefinitionProvider"
 import {registerPebbleHoverProvider, registerPebbleHoverToggle} from "./pebbleHoverProvider"
-import type {IPosition, IDisposable, CancellationToken} from "monaco-editor/editor/editor.api"
+import type {IPosition, IDisposable, CancellationToken, Position} from "monaco-editor/editor/editor.api"
 import {storageKeys} from "../../../utils/constants"
 import IModel = monaco.editor.IModel;
-import ProviderResult = monaco.languages.ProviderResult;
-import CompletionList = monaco.languages.CompletionList;
 import CompletionItem = languages.CompletionItem;
 import CompletionContext = languages.CompletionContext;
 
@@ -68,8 +65,18 @@ export class YamlLanguageConfigurator extends AbstractLanguageConfigurator {
     async configureLanguage(pluginsStore: ReturnType<typeof usePluginsStore>) {
         const validateYAML = computed(() => useBlueprintsStore().validateYAML)
 
+        const yamlCompletionProviders: languages.CompletionItemProvider[] = []
         // Base YAML language setup shared across all YAML editors.
-        const monacoYaml = configureMonacoYaml(monaco, {
+        const monacoYaml = configureMonacoYaml({
+            ...monaco,
+            languages: {
+                ...monaco.languages,
+                registerCompletionItemProvider: (selector: languages.LanguageSelector, provider: languages.CompletionItemProvider) => {
+                    yamlCompletionProviders.push(provider)
+                    return monaco.languages.registerCompletionItemProvider(selector, provider)
+                },
+            },
+        }, {
             enableSchemaRequest: true,
             hover: localStorage.getItem(storageKeys.HOVER_TEXT_EDITOR) === "true",
             completion: true,
@@ -87,34 +94,18 @@ export class YamlLanguageConfigurator extends AbstractLanguageConfigurator {
             monacoYaml.update({validate: shouldValidate ?? true}),
         )
 
-        const yamlCompletion = (
-            StandaloneServices.get(ILanguageFeaturesService).completionProvider
-                // oxlint-disable-next-line no-underscore-dangle
-                ._entries as {
-                selector: string;
-                provider: {
-                    provideCompletionItems: (
-                        model: IModel,
-                        position: IPosition,
-                        context: CompletionContext,
-                        token: CancellationToken,
-                    ) => ProviderResult<CompletionList>;
-                };
-            }[]
-        ).find((completion) => completion.selector === "yaml")
-
-        if (yamlCompletion === undefined) {
+        const yamlCompletionProvider = yamlCompletionProviders.at(0)
+        if (yamlCompletionProvider === undefined) {
             return
         }
 
-        const initialCompletion =
-            yamlCompletion.provider.provideCompletionItems
+        const initialCompletion = yamlCompletionProvider.provideCompletionItems
 
         // Wrap Monaco YAML completion so we can tune ordering and matching behavior
         // for Kestra plugin type values without replacing the default provider.
-        yamlCompletion.provider.provideCompletionItems = async function (
+        yamlCompletionProvider.provideCompletionItems = async function (
             model: IModel,
-            position: IPosition,
+            position: Position,
             context: CompletionContext,
             token: CancellationToken,
         ) {
@@ -428,6 +419,9 @@ export class YamlLanguageConfigurator extends AbstractLanguageConfigurator {
                         elementUnderCursor.range![0],
                     ).lineNumber
 
+                    const lineContent = model.getLineContent(position.lineNumber)
+                    const value = valueColumns(lineContent, position.column, elementUnderCursor.key)
+
                     let autoCompletions = []
                     try {
                         autoCompletions = await yamlAutoCompletion.valueAutoCompletion(
@@ -441,48 +435,38 @@ export class YamlLanguageConfigurator extends AbstractLanguageConfigurator {
 
                     return {
                         suggestions: autoCompletions.map((autoCompletion) => {
-                            const [label, isKey] = autoCompletion.split(
-                                ":",
-                            ) as [string, string | undefined]
-                            let insertText = label
-                            const endColumn = endOfWordColumn(position, model)
-
-                            // If completion is a value, insert a leading space when cursor is after `:`.
-                            if (isKey === undefined) {
-                                if (source.charAt(cursorPosition - 1) === ":") {
-                                    insertText = ` ${label}`
-                                }
-                            } else {
-                                // If completion is a key, keep indentation and `key: ` formatting.
-                                if (parentStartLine === position.lineNumber) {
-                                    insertText = `\n  ${label}: `
-                                } else {
-                                    insertText =
-                                        model
-                                            .getLineContent(position.lineNumber)
-                                            .charAt(endColumn - 1) === ":"
-                                            ? label
-                                            : `${label}: `
+                            const {label, isKey} = parseValueCompletion(autoCompletion)
+                            if (!isKey) {
+                                return {
+                                    kind: monaco.languages.CompletionItemKind.Value,
+                                    label,
+                                    insertText: lineContent.charAt(value.startColumn - 2) === ":" ? ` ${label}` : label,
+                                    range: {
+                                        startLineNumber: position.lineNumber,
+                                        endLineNumber: position.lineNumber,
+                                        ...value,
+                                    },
                                 }
                             }
 
+                            // Keep indentation and `key: ` formatting.
+                            const endColumn = endOfWordColumn(position, model)
+                            let insertText = `${label}: `
+                            if (parentStartLine === position.lineNumber) {
+                                insertText = `\n  ${label}: `
+                            } else if (lineContent.charAt(endColumn - 1) === ":") {
+                                insertText = label
+                            }
+
                             return {
-                                kind:
-                                    isKey === undefined
-                                        ? monaco.languages.CompletionItemKind
-                                            .Value
-                                        : monaco.languages.CompletionItemKind
-                                            .Property,
+                                kind: monaco.languages.CompletionItemKind.Property,
                                 label,
-                                insertText: insertText,
+                                insertText,
                                 range: {
                                     startLineNumber: position.lineNumber,
                                     endLineNumber: position.lineNumber,
-                                    startColumn:
-                                        position.column -
-                                        (currentWord?.matches?.[0]?.length ??
-                                            0),
-                                    endColumn: endColumn,
+                                    startColumn: position.column - (currentWord?.matches?.[0]?.length ?? 0),
+                                    endColumn,
                                 },
                             }
                         }),

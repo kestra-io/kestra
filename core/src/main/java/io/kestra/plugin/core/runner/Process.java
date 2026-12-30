@@ -159,8 +159,8 @@ public class Process extends TaskRunner<TaskRunnerDetailResult> {
 
         LogRunnable stdOutRunnable = new LogRunnable(process.getInputStream(), defaultLogConsumer, false);
         LogRunnable stdErrRunnable = new LogRunnable(process.getErrorStream(), defaultLogConsumer, true);
-        Thread stdOut = Thread.startVirtualThread(stdOutRunnable);
-        Thread stdErr = Thread.startVirtualThread(stdErrRunnable);
+        Thread stdOut = Thread.ofPlatform().daemon().name("process-log-out-%d".formatted(pid)).start(stdOutRunnable);
+        Thread stdErr = Thread.ofPlatform().daemon().name("process-log-err-%d".formatted(pid)).start(stdErrRunnable);
 
         try {
             int exitCode = process.waitFor();

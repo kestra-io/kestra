@@ -452,8 +452,8 @@ public class ExecutorService {
                     }
                     return taskRuns;
                 }
-            } catch (ConstraintViolationException e) {
-                // An invalid flowable config (e.g. a negative concurrency) is surfaced to the caller,
+            } catch (ConstraintViolationException | InternalException e) {
+                // An invalid config or an unresolvable property is surfaced to the caller,
                 // which fails the flowable task run so the execution terminates cleanly.
                 throw e;
             } catch (Exception e) {
@@ -640,6 +640,9 @@ public class ExecutorService {
                         } else {
                             list.add(flowableResult.get());
                             TaskRun resolvedTaskRun = flowableResult.get().getTaskRun();
+                            if (task instanceof Pause pause && pause.getOnPause() != null && resolvedTaskRun.getState().isPaused()) {
+                                onPauseTaskRuns.add(TaskRun.of(executor.getExecution(), FlowableUtils.resolveTasks(List.of(pause.getOnPause()), taskRun).getFirst()));
+                            }
                             if (task instanceof PausableTask pausableTask && resolvedTaskRun.getState().isTerminated()) {
                                 pausableTask.executionLevelOutcome(runContext, executor.getExecution(), resolvedTaskRun)
                                     .ifPresent(outcome -> executionLevelOutcomes.put(resolvedTaskRun.getId(), outcome));
@@ -652,9 +655,9 @@ public class ExecutorService {
                     }
                 } catch (ConstraintViolationException | InternalException e) {
                     // An invalid flowable configuration fails the flowable task run, which terminates the execution cleanly (failing the execution while the task run stays RUNNING would loop).
-                    // An InternalException is thrown when the onChildFailure value is CONTINUE or UNKNOWN, which never trigger an interrupt.
+                    // An InternalException is thrown when the onChildFailure value is CONTINUE or UNKNOWN, which never trigger an interrupt, or when a next task's property cannot be resolved.
                     runContext.logger().error("Failed to process flowable task {}: {}", taskRun.getId(), e.getMessage(), e);
-                    executor.withExecution(executor.getExecution().withTaskRun(taskRun.withState(State.Type.FAILED)), "flowableValidation");
+                    executor.withExecution(executor.getExecution().withTaskRun(taskRun.withStateAndAttempt(State.Type.FAILED)), "flowableValidation");
                 }
             }
 
@@ -760,14 +763,6 @@ public class ExecutorService {
                                 }
                             }
                         }
-                        case Pause pause when pause.getOnPause() != null -> {
-                            // if a Pause task defines an onPause, we must create a TaskRun for it; handleWorkerTasks will dispatch it.
-                            // A Pause whose runIf is false is skipped when its worker task is handled, so it has no onPause.
-                            RunContext runContext = runContextFactory.of(executor.getFlow(), pause, executor.getExecution(), taskRun);
-                            if (TruthUtils.isTruthy(runContext.render(pause.getRunIf()))) {
-                                onPauseTaskRuns.add(TaskRun.of(executor.getExecution(), ResolvedTask.of(pause.getOnPause())));
-                            }
-                        }
                         case Loop loop -> {
                             if (!loop.isMySubExecution(executor.getExecution(), taskRun)) {
                                 if (taskRun.getState().getCurrent() == State.Type.CREATED) {
@@ -834,6 +829,7 @@ public class ExecutorService {
                 List<TaskRun> updated = executor.getExecution().findChildren(taskRun).stream()
                     .filter(child -> !child.getState().isTerminated())
                     .filter(child -> flow.findTaskByTaskIdOrNull(child.getTaskId()) instanceof FlowableTask<?>)
+                    .filter(child -> !(task instanceof Pause pause && pause.isOnPause(child)))
                     .map(throwFunction(child -> child.withState(taskRun.getState().getCurrent())))
                     .toList();
                 if (!updated.isEmpty()) {
@@ -852,7 +848,7 @@ public class ExecutorService {
             // newly merged children, since it is invisible to the for-loop above (only merged after it completes),
             // otherwise it would sit CREATED in front of handleWorkerTasks' generic CREATED->RUNNING transition below.
             for (TaskRun nextTaskRun : nextTaskRuns) {
-                this.handleFlowableChildCreated(executor, nextTaskRun, onPauseTaskRuns);
+                this.handleFlowableChildCreated(executor, nextTaskRun);
             }
         }
 
@@ -991,22 +987,14 @@ public class ExecutorService {
     }
 
     /**
-     * Runs the CREATED-only part of a flowable's custom executor logic (Loop's sub-execution spawning, creating a
-     * Pause's onPause task run) for a flowable child {@link #handleFlowableTasks} just created this pass.
+     * Runs the CREATED-only part of a flowable's custom executor logic (Loop's sub-execution spawning)
+     * for a flowable child {@link #handleFlowableTasks} just created this pass.
      */
-    private void handleFlowableChildCreated(ExecutorContext executor, TaskRun taskRun, List<TaskRun> onPauseTaskRuns) throws InternalException {
+    private void handleFlowableChildCreated(ExecutorContext executor, TaskRun taskRun) throws InternalException {
         Task task = executor.getFlow().findTaskByTaskIdOrNull(taskRun.getTaskId());
         try {
             if (task instanceof Loop loop && !loop.isMySubExecution(executor.getExecution(), taskRun) && taskRun.getState().getCurrent() == State.Type.CREATED) {
                 this.handleLoopCreated(executor, loop, taskRun);
-            } else if (task instanceof Pause pause && pause.getOnPause() != null) {
-                // if a Pause task defines an onPause, we must create a TaskRun for it; handleWorkerTasks
-                // dispatches it like any other CREATED task run, immediately since it runs right after.
-                // A Pause whose runIf is false is skipped when its worker task is handled, so it has no onPause.
-                RunContext runContext = runContextFactory.of(executor.getFlow(), pause, executor.getExecution(), taskRun);
-                if (TruthUtils.isTruthy(runContext.render(pause.getRunIf()))) {
-                    onPauseTaskRuns.add(TaskRun.of(executor.getExecution(), ResolvedTask.of(pause.getOnPause())));
-                }
             }
         } catch (Exception e) {
             RunContext runContext = runContextFactory.of(executor.getFlow(), task, executor.getExecution(), taskRun);
@@ -1262,6 +1250,9 @@ public class ExecutorService {
             Task parentTask;
             do {
                 parentTask = executor.getFlow().findParentTasksByTaskId(taskId);
+                if (parentTask instanceof Pause pause && pause.isOnPause(taskId)) {
+                    return null;
+                }
                 if (parentTask != null) {
                     taskId = parentTask.getId();
                 }

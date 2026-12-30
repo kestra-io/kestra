@@ -19,6 +19,25 @@
         </KsTabs>
 
         <KsSelect
+            v-if="statusOptions?.length && shownStatuses"
+            v-model="shownStatuses"
+            class="status-select"
+            size="small"
+            multiple
+            collapseTags
+            :placeholder="$t('dependency.dag.status_filter')"
+            :aria-label="$t('dependency.dag.status_filter')"
+            data-test="status-filter"
+        >
+            <KsOption
+                v-for="option in statusOptions"
+                :key="option.status"
+                :label="$t('dependency.dag.status_filter_option', {label: option.label, count: option.count})"
+                :value="option.status"
+            />
+        </KsSelect>
+
+        <KsSelect
             data-test="dag-toolbar-group-field-select"
             v-model="groupField"
             class="group-select"
@@ -87,6 +106,7 @@
     import {edgeKindToken, RELATION_KINDS} from "../../utils/relationKind"
     import {ASSET} from "../../utils/types"
     import type {Node} from "../../utils/types"
+    import type {StatusOption} from "../../utils/lifecycleFilter"
 
     const props = defineProps<{
         nodes: Node[];
@@ -95,6 +115,8 @@
         activeGroup?: string;
         /** Relation kinds present in the current graph's edges; drives which legend swatches show. */
         relationKinds?: Set<string>;
+        /** The statuses of the graph's assets; the filter shows only when the graph has some. */
+        statusOptions?: StatusOption[];
     }>()
 
     const emit = defineEmits<{
@@ -104,6 +126,7 @@
 
     const layoutMode = defineModel<LayoutMode>("layoutMode", {required: true})
     const groupField = defineModel<string | undefined>("groupField", {required: true})
+    const shownStatuses = defineModel<string[] | null>("shownStatuses", {default: null})
 
     const {t} = useI18n({useScope: "global"})
 
@@ -113,7 +136,10 @@
 
     const legendKinds = computed(() => RELATION_KINDS.filter((kind) => props.relationKinds?.has(kind)))
 
-    const kindLabelKey = (kind: string): string => `dependency.dag.kind.${kind.toLowerCase()}`
+    // Both views draw PART_OF and DEPENDS_ON parent to child, so their legend names the reverse of the stored relation.
+    const DRAWN_LABELS: Record<string, string> = {PART_OF: "contains", DEPENDS_ON: "required_by"}
+
+    const kindLabelKey = (kind: string): string => `dependency.dag.kind.${DRAWN_LABELS[kind] ?? kind.toLowerCase()}`
 
     const summaryParts = computed<[key: string, value: string | number][]>(() => {
         if (!assets.value.length) {
@@ -177,6 +203,11 @@
 
         .group-select {
             flex: 0 1 11rem;
+            min-width: 0;
+        }
+
+        .status-select {
+            flex: 0 1 13rem;
             min-width: 0;
         }
 

@@ -1,6 +1,6 @@
 import {ElMessage} from "element-plus"
 import type {MessageHandler, MessageOptions, MessageParams, MessageParamsWithType} from "element-plus"
-import type {Component} from "vue"
+import {h, type Component} from "vue"
 import CheckCircleOutline from "vue-material-design-icons/CheckCircleOutline.vue"
 import InformationOutline from "vue-material-design-icons/InformationOutline.vue"
 import AlertCircleOutline from "vue-material-design-icons/AlertCircleOutline.vue"
@@ -23,6 +23,11 @@ function injectIcon(options: MessageParamsWithType | string, type: NonNullable<M
 
     if (!opts.icon) {
         opts.icon = TYPE_ICONS[type]
+    }
+
+    // Element Plus passes the message no attributes, so a plain text message is wrapped to carry a name.
+    if (typeof opts.message === "string" && !opts.dangerouslyUseHTMLString) {
+        opts.message = h("span", {"data-test": `ks-message-${type}`}, opts.message)
     }
 
     return opts as MessageParamsWithType

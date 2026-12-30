@@ -6,7 +6,6 @@
     --ks-node-primary: var(--ks-primary-500);
     --ks-node-danger: var(--ks-red-500);
     --ks-node-blue: var(--ks-blue-500);
-    /* design-system-disable-next-line: the default node blue has no palette entry, and the palette is generated from Figma */
     --ks-node-default: #7081b9;
     --ks-node-warning: var(--ks-orange-300);
 }

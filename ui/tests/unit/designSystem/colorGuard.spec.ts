@@ -4,8 +4,21 @@ import {tmpdir} from "node:os"
 import {dirname, join, resolve} from "node:path"
 import {fileURLToPath} from "node:url"
 import {findHardcodedColors} from "./colorGuard"
+import {countByFile} from "./deepSelectorGuard"
 
 const UI = resolve(dirname(fileURLToPath(import.meta.url)), "../../..")
+
+const BRAND_ARTWORK = "the Kestra mark, whose colours are the asset rather than a themed surface"
+
+const ALLOWED: Record<string, {lines: number; reason: string}> = {
+    "src/components/utils/icons/icons.ts": {lines: 2, reason: `${BRAND_ARTWORK}; Type.vue renders it through an <img> data URI, which no CSS variable reaches`},
+    "src/components/ai/copilot/CopilotMarkAnimation.vue": {lines: 10, reason: BRAND_ARTWORK},
+    "packages/topology/src/topology.css": {lines: 1, reason: "the default node blue has no entry in the palette, which is generated from Figma"},
+}
+
+const GENERATED: Record<string, string> = {
+    "packages/topology/src/standalone.css": "generated from the design-system palette by generate-standalone-css.mjs and checked by standalone.test.ts",
+}
 
 const scan = (styles: string): string[] => {
     const dir = mkdtempSync(join(tmpdir(), "color-guard-"))
@@ -20,12 +33,23 @@ const scanScript = (script: string): string[] => {
 }
 
 describe("design system", () => {
-    it.each(["src", "packages/topology/src"])("takes every colour from a --ks-* token across ui/%s", (root) => {
-        const offenders = findHardcodedColors(resolve(UI, root))
+    const fileOf = (offence: string): string => offence.slice(0, offence.indexOf(":"))
+    const offences = ["src", "packages/topology/src"]
+        .flatMap((root) => findHardcodedColors(resolve(UI, root)).map((offence) => `${root}/${offence}`))
+        .filter((offence) => !(fileOf(offence) in GENERATED))
+    const counts = countByFile(offences.map((offence) => offence.slice(0, offence.indexOf(" ("))))
+
+    it("takes every colour from a --ks-* token across ui/src and ui/packages/topology/src", () => {
+        const offenders = offences.filter((offence) => counts[fileOf(offence)] > (ALLOWED[fileOf(offence)]?.lines ?? 0))
         expect(
             offenders,
-            `Replace the hardcoded colour with a --ks-* token (see ui/AGENTS.md):\n${offenders.join("\n")}`,
+            `Replace the hardcoded colour with a --ks-* token (see ui/AGENTS.md). Artwork whose colours are the asset goes in ALLOWED with its reason and needs a review:\n${offenders.join("\n")}`,
         ).toEqual([])
+    })
+
+    it("lists each allowed file with its current number of colour lines", () => {
+        const stale = Object.entries(ALLOWED).filter(([file, {lines}]) => (counts[file] ?? 0) !== lines).map(([file]) => file)
+        expect(stale, "Update or remove these entries in ALLOWED").toEqual([])
     })
 
     it("reports a hex, an rgb and a keyword colour, one entry per line", () => {

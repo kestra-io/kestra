@@ -76,6 +76,7 @@
                 :dropState="laneDropState"
                 :data-block-id="sentinelId"
                 :class="{'block-kbd-focused': focusedId === sentinelId}"
+                :data-focused="focusedId === sentinelId || undefined"
                 :tabindex="focusedId === sentinelId ? 0 : -1"
                 :aria-selected="focusedId === sentinelId"
                 @add="(e: Event) => emit('add', e)"

@@ -358,6 +358,9 @@ export function useKsEditor(
                 ...editorOpts,
                 ignoreTrimWhitespace: false,
             })
+            // Monaco draws both sides; name them so a test can read the older and the newer version.
+            localDiffEditor.value.getOriginalEditor().getContainerDomNode().setAttribute("data-test", "ks-editor-diff-original")
+            localDiffEditor.value.getModifiedEditor().getContainerDomNode().setAttribute("data-test", "ks-editor-diff-modified")
             const originalModel = monaco.editor.createModel(
                 props.original ?? "",
                 props.lang,
@@ -504,13 +507,23 @@ export function useKsEditor(
         highlightInitial()
     }
 
+    function followContentHeight(ed: monaco.editor.ICodeEditor) {
+        ed.onDidContentSizeChange((e2) => {
+            if (!container.value) return
+            container.value.style.height = e2.contentHeight + (mergedOptions.value.customHeight ?? 0) + "px"
+        })
+    }
+
     function editorDidMount(monacoMounted?: monaco.editor.IStandaloneCodeEditor | monaco.editor.IStandaloneDiffEditor) {
         const ed = monacoMounted
         if (!ed) return
 
         decorationsApi.attach(ed)
 
-        if (!isCodeEditor(ed)) return
+        if (!isCodeEditor(ed)) {
+            if (!mergedOptions.value.fullHeight) followContentHeight(ed.getModifiedEditor())
+            return
+        }
 
         const codeEditor = ed
 
@@ -545,12 +558,7 @@ export function useKsEditor(
             TabFocus.setTabFocusMode(mergedOptions.value.keepFocused === undefined ? props.inline : false)
         })
 
-        if (!mergedOptions.value.fullHeight) {
-            ed.onDidContentSizeChange((e2) => {
-                if (!container.value) return
-                container.value.style.height = e2.contentHeight + (mergedOptions.value.customHeight ?? 0) + "px"
-            })
-        }
+        if (!mergedOptions.value.fullHeight) followContentHeight(ed)
 
         if (!isDiff.value) {
             ed.onDidContentSizeChange(() => highlightPebble())

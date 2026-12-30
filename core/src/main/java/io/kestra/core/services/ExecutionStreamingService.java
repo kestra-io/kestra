@@ -17,6 +17,7 @@ import io.kestra.core.utils.Either;
 import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.MapUtils;
 
+import io.micronaut.core.annotation.Nullable;
 import io.micronaut.http.sse.Event;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -30,13 +31,13 @@ import reactor.core.publisher.FluxSink;
  * messages to multiple consumers.
  * It is designed to be used for 'follow' endpoints that use SSE to follow a flow execution.
  * <p>
- * Consumers need first to register themselves via {@link #registerSubscriber(String, String, FluxSink, Flow)},
- * then unregister (ideally in a finally block to avoid any memory leak) via {@link #unregisterSubscriber(String, String)}.
+ * Consumers need first to register themselves via {@link #registerSubscriber(String, String, String, FluxSink, Flow)},
+ * then unregister (ideally in a finally block to avoid any memory leak) via {@link #unregisterSubscriber(String, String, String)}.
  */
 @Slf4j
 @Singleton
 public class ExecutionStreamingService {
-    private final Map<String, Map<String, Pair<FluxSink<Event<Execution>>, Flow>>> subscribers = new ConcurrentHashMap<>();
+    private final Map<FollowedExecution, Map<String, Pair<FluxSink<Event<Execution>>, Flow>>> subscribers = new ConcurrentHashMap<>();
     private final Object subscriberLock = new Object();
 
     private final BroadcastQueueInterface<FollowExecutionEvent> executionQueue;
@@ -82,7 +83,7 @@ public class ExecutionStreamingService {
             FollowExecutionEvent event = either.getLeft();
 
             // Get all subscribers for this execution
-            Map<String, Pair<FluxSink<Event<Execution>>, Flow>> executionSubscribers = subscribers.get(event.executionId());
+            Map<String, Pair<FluxSink<Event<Execution>>, Flow>> executionSubscribers = subscribers.get(new FollowedExecution(event.tenantId(), event.executionId()));
 
             if (!MapUtils.isEmpty(executionSubscribers)) {
                 // This fan-out runs on the queue-polling thread, which has no authenticated principal,
@@ -94,7 +95,7 @@ public class ExecutionStreamingService {
                 }
 
                 executionSubscribers.forEach(
-                    (subscriberId, pair) -> deliver(event.executionId(), subscriberId, pair.getLeft(), pair.getRight(), execution.get())
+                    (subscriberId, pair) -> deliver(event.tenantId(), event.executionId(), subscriberId, pair.getLeft(), pair.getRight(), execution.get())
                 );
             }
         } catch (Exception e) {
@@ -106,10 +107,10 @@ public class ExecutionStreamingService {
      * Deliver an execution update to a single subscriber.
      * This method never throws so a stale or broken SSE stream cannot prevent delivery to the other subscribers.
      */
-    private void deliver(String executionId, String subscriberId, FluxSink<Event<Execution>> sink, Flow flow, Execution execution) {
+    private void deliver(@Nullable String tenantId, String executionId, String subscriberId, FluxSink<Event<Execution>> sink, Flow flow, Execution execution) {
         if (sink.isCancelled()) {
             // the SSE stream is already closed: drop the stale subscriber instead of writing to it
-            unregisterSubscriber(executionId, subscriberId);
+            unregisterSubscriber(tenantId, executionId, subscriberId);
             return;
         }
 
@@ -123,7 +124,7 @@ public class ExecutionStreamingService {
         } catch (Exception e) {
             log.error("Error sending execution update to the subscriber '{}'", subscriberId, e);
             failSilently(sink, e);
-            unregisterSubscriber(executionId, subscriberId);
+            unregisterSubscriber(tenantId, executionId, subscriberId);
         }
     }
 
@@ -140,15 +141,15 @@ public class ExecutionStreamingService {
 
     /**
      * Register a subscriber to an execution.
-     * All subscribers must ensure to call {@link #unregisterSubscriber(String, String)} to avoid any memory leak.
+     * All subscribers must ensure to call {@link #unregisterSubscriber(String, String, String)} to avoid any memory leak.
      */
-    public void registerSubscriber(String executionId, String subscriberId, FluxSink<Event<Execution>> sink, Flow flow) {
+    public void registerSubscriber(@Nullable String tenantId, String executionId, String subscriberId, FluxSink<Event<Execution>> sink, Flow flow) {
         // it needs to be synchronized as we get and remove if empty, so we must be sure that nobody else is adding a new one in-between
         synchronized (subscriberLock) {
             // Register the subscriber BEFORE resuming the queue. If the queue is resumed first,
             // the polling thread can deliver a terminal FollowExecutionEvent between resume() and put(),
             // missing the event and leaving Flux.last() hanging forever.
-            subscribers.computeIfAbsent(executionId, k -> new ConcurrentHashMap<>())
+            subscribers.computeIfAbsent(new FollowedExecution(tenantId, executionId), k -> new ConcurrentHashMap<>())
                 .put(subscriberId, Pair.of(sink, flow));
 
             if (this.queueSubscriber.isPaused()) {
@@ -165,7 +166,7 @@ public class ExecutionStreamingService {
         // after complete() is silently dropped, so double-delivery is harmless.
         // Uses the no-ACL lookup: registerSubscriber's caller thread varies, so the ACL-enforcing findById would always
         // deny authorization in EE
-        executionRepository.findByIdWithoutAcl(flow.getTenantId(), executionId).ifPresent(execution ->
+        executionRepository.findByIdWithoutAcl(tenantId, executionId).ifPresent(execution ->
         {
             if (isStopFollow(flow, execution)) {
                 sink.next(Event.of(execution).id("end"));
@@ -178,14 +179,15 @@ public class ExecutionStreamingService {
      * Unregister a subscribers.
      * This is advised to do it in a finally block to be sure to free resources.
      */
-    public void unregisterSubscriber(String executionId, String subscriberId) {
+    public void unregisterSubscriber(@Nullable String tenantId, String executionId, String subscriberId) {
+        FollowedExecution followed = new FollowedExecution(tenantId, executionId);
         // it needs to be synchronized as we get and remove if empty, so we must be sure that nobody else is adding a new one in-between
         synchronized (subscriberLock) {
-            Map<String, Pair<FluxSink<Event<Execution>>, Flow>> executionSubscribers = subscribers.get(executionId);
+            Map<String, Pair<FluxSink<Event<Execution>>, Flow>> executionSubscribers = subscribers.get(followed);
             if (executionSubscribers != null) {
                 executionSubscribers.remove(subscriberId);
                 if (executionSubscribers.isEmpty()) {
-                    subscribers.remove(executionId);
+                    subscribers.remove(followed);
                 }
             }
 

@@ -39,12 +39,13 @@ import io.kestra.core.models.flows.input.SelectInput;
 import io.kestra.core.models.flows.input.StringInput;
 import io.kestra.core.models.flows.input.TableFilter;
 import io.kestra.core.models.flows.input.TableInput;
-import io.kestra.core.models.flows.input.ValueOption;
 import io.kestra.core.models.flows.input.URIInput;
 import io.kestra.core.models.flows.input.ValueOption;
 import io.kestra.core.models.flows.input.YamlInput;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.common.EncryptedString;
+import io.kestra.core.searchable.SearchableData;
+import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import io.kestra.core.secret.SecretNotFoundException;
 import io.kestra.core.secret.SecretService;
 import io.kestra.core.serializers.YamlParser;
@@ -52,8 +53,6 @@ import io.kestra.core.services.KVStoreService;
 import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.storages.kv.InternalKVStore;
 import io.kestra.core.storages.kv.KVValue;
-import io.kestra.core.searchable.SearchableData;
-import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
 
@@ -545,7 +544,8 @@ class FlowInputOutputTest {
         );
 
         // Then
-        assertThat(results.subList(0, 2)).allSatisfy(result -> {
+        assertThat(results.subList(0, 2)).allSatisfy(result ->
+        {
             assertThat(result.value()).isNull();
             assertThat(result.exceptions()).singleElement().matches(InputOutputValidationException::isRenderError);
         });
@@ -683,11 +683,13 @@ class FlowInputOutputTest {
         Flow flow = Flow.builder()
             .id("test-flow")
             .namespace("io.kestra.test")
-            .inputs(List.of(
-                StringInput.builder().id("orderId").type(Type.STRING).searchable(true).build(),
-                ArrayInput.builder().id("orderIds").type(Type.ARRAY).itemType(Type.STRING).searchable(true).build(),
-                StringInput.builder().id("ignored").type(Type.STRING).build()
-            ))
+            .inputs(
+                List.of(
+                    StringInput.builder().id("orderId").type(Type.STRING).searchable(true).build(),
+                    ArrayInput.builder().id("orderIds").type(Type.ARRAY).itemType(Type.STRING).searchable(true).build(),
+                    StringInput.builder().id("ignored").type(Type.STRING).build()
+                )
+            )
             .build();
 
         // When
@@ -713,10 +715,12 @@ class FlowInputOutputTest {
         Flow flow = Flow.builder()
             .id("test-flow")
             .namespace("io.kestra.test")
-            .inputs(List.of(
-                StringInput.builder().id("orderId").type(Type.STRING).searchable(true).build(),
-                IntInput.builder().id("count").type(Type.INT).required(true).build()
-            ))
+            .inputs(
+                List.of(
+                    StringInput.builder().id("orderId").type(Type.STRING).searchable(true).build(),
+                    IntInput.builder().id("count").type(Type.INT).required(true).build()
+                )
+            )
             .build();
 
         // When / Then
@@ -1281,7 +1285,7 @@ class FlowInputOutputTest {
             assertThatThrownBy(() -> flowInputOutput.readExecutionInputs(flow, DEFAULT_TEST_EXECUTION, Map.of("d", linkInsideAllowedPath.toString())))
                 .isInstanceOf(InputOutputValidationException.class)
                 .hasMessageContaining("is not authorized")
-                .hasMessageContaining(unauthorizedTarget.toRealPath().toString());
+                .hasMessageNotContaining(unauthorizedTarget.getFileName().toString());
         } finally {
             Files.deleteIfExists(linkInsideAllowedPath);
             Files.deleteIfExists(unauthorizedTarget);
@@ -1289,7 +1293,23 @@ class FlowInputOutputTest {
     }
 
     @Test
-    void shouldReportMissingHostFileForFileInput() {
+    void shouldReportMissingHostFileForFileInputWhenPathIsAllowed() {
+        // Given
+        Flow flow = Flow.builder()
+            .id("lfi-child")
+            .tenantId(MAIN_TENANT)
+            .namespace("io.kestra.test")
+            .inputs(List.of(FileInput.builder().id("d").type(Type.FILE).required(true).build()))
+            .build();
+
+        // When / Then
+        assertThatThrownBy(() -> flowInputOutput.readExecutionInputs(flow, DEFAULT_TEST_EXECUTION, Map.of("d", "build/resources/test/nope.txt")))
+            .isInstanceOf(InputOutputValidationException.class)
+            .hasMessageContaining("does not exist");
+    }
+
+    @Test
+    void shouldNotTellWhetherHostFileExistsForFileInputWhenPathIsNotAllowed() {
         // Given
         Flow flow = Flow.builder()
             .id("lfi-child")
@@ -1301,7 +1321,26 @@ class FlowInputOutputTest {
         // When / Then
         assertThatThrownBy(() -> flowInputOutput.readExecutionInputs(flow, DEFAULT_TEST_EXECUTION, Map.of("d", "/nonexistent/nope.txt")))
             .isInstanceOf(InputOutputValidationException.class)
-            .hasMessageContaining("does not exist");
+            .hasMessageContaining("is not authorized")
+            .hasMessageNotContaining("does not exist");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "build.gradle", "nope.txt", "\ud800" })
+    void shouldNotDiscloseWorkingDirectoryForFileInputWhenPathIsRelative(String path) {
+        // Given
+        Flow flow = Flow.builder()
+            .id("lfi-child")
+            .tenantId(MAIN_TENANT)
+            .namespace("io.kestra.test")
+            .inputs(List.of(FileInput.builder().id("d").type(Type.FILE).required(true).build()))
+            .build();
+
+        // When / Then
+        assertThatThrownBy(() -> flowInputOutput.readExecutionInputs(flow, DEFAULT_TEST_EXECUTION, Map.of("d", path)))
+            .isInstanceOf(InputOutputValidationException.class)
+            .hasMessageContaining("The file '" + path + "'")
+            .hasMessageNotContaining(Path.of("").toAbsolutePath().toString());
     }
 
     private static Stream<Input<?>> inputsThatDoNotAcceptFileUploads() {
@@ -1769,7 +1808,7 @@ class FlowInputOutputTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"yes", "1", "maybe", "xyz"})
+    @ValueSource(strings = { "yes", "1", "maybe", "xyz" })
     void shouldRejectInvalidBooleanInput(String value) {
         // Given
         BoolInput input = BoolInput.builder()
@@ -1795,7 +1834,7 @@ class FlowInputOutputTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"true", "false", "TRUE", "False"})
+    @ValueSource(strings = { "true", "false", "TRUE", "False" })
     void shouldAcceptValidBooleanStringInput(String value) {
         // Given
         BoolInput input = BoolInput.builder()
@@ -1818,7 +1857,7 @@ class FlowInputOutputTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = {true, false})
+    @ValueSource(booleans = { true, false })
     void shouldAcceptBooleanInput(boolean value) {
         // Given
         BoolInput input = BoolInput.builder()
@@ -1863,10 +1902,12 @@ class FlowInputOutputTest {
             Map.of("disks", "[{\"size_gb\": \"20\", \"mountpoint\": \"/data\"}, {\"size_gb\": 30, \"mountpoint\": \"/logs\"}]")
         );
 
-        assertThat(result.get("disks")).isEqualTo(List.of(
-            Map.of("size_gb", 20, "mountpoint", "/data"),
-            Map.of("size_gb", 30, "mountpoint", "/logs")
-        ));
+        assertThat(result.get("disks")).isEqualTo(
+            List.of(
+                Map.of("size_gb", 20, "mountpoint", "/data"),
+                Map.of("size_gb", 30, "mountpoint", "/logs")
+            )
+        );
     }
 
     @Test
@@ -1984,15 +2025,21 @@ class FlowInputOutputTest {
         return TableInput.builder()
             .id("components")
             .type(Type.TABLE)
-            .columns(List.of(
-                StringInput.builder().id("type").type(Type.STRING).build(),
-                StringInput.builder().id("name").type(Type.STRING).build()
-            ))
-            .defaults(Property.ofValue(List.of(
-                Map.of("type", "linux", "name", "web"),
-                Map.of("type", "windows", "name", "ad"),
-                Map.of("type", "linux", "name", "db")
-            )))
+            .columns(
+                List.of(
+                    StringInput.builder().id("type").type(Type.STRING).build(),
+                    StringInput.builder().id("name").type(Type.STRING).build()
+                )
+            )
+            .defaults(
+                Property.ofValue(
+                    List.of(
+                        Map.of("type", "linux", "name", "web"),
+                        Map.of("type", "windows", "name", "ad"),
+                        Map.of("type", "linux", "name", "db")
+                    )
+                )
+            )
             .dependsOn(new DependsOn(List.of("component_types"), null))
             .filters(List.of(new TableFilter("type", operation, value)));
     }
@@ -2002,7 +2049,7 @@ class FlowInputOutputTest {
         MultiselectInput types = MultiselectInput.builder().id("component_types").type(Type.MULTISELECT).values(List.of(ValueOption.from("linux"), ValueOption.from("windows"))).build();
         TableInput components = componentsFilteredBy(TableFilter.Operation.IN, "{{ inputs.component_types }}");
 
-        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(List.<Input<?>>of(types, components), null, DEFAULT_TEST_EXECUTION, Map.of("component_types", List.of("linux")));
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(List.<Input<?>> of(types, components), null, DEFAULT_TEST_EXECUTION, Map.of("component_types", List.of("linux")));
 
         InputAndValue table = values.get(1);
         assertThat(table.exceptions()).isNull();
@@ -2014,7 +2061,7 @@ class FlowInputOutputTest {
     private List<InputAndValue> submitComponents(TableInput components, String rows) {
         MultiselectInput types = MultiselectInput.builder().id("component_types").type(Type.MULTISELECT).values(List.of(ValueOption.from("linux"), ValueOption.from("windows"))).build();
         return flowInputOutput.resolveInputsMasked(
-            List.<Input<?>>of(types, components),
+            List.<Input<?>> of(types, components),
             null,
             DEFAULT_TEST_EXECUTION,
             Map.of("component_types", List.of("linux"), "components", rows)
@@ -2037,7 +2084,8 @@ class FlowInputOutputTest {
 
         InputAndValue table = submitComponents(components, "[{\"type\": \"linux\", \"name\": \"web\"}, {\"type\": \"windows\", \"name\": \"ad\"}]").get(1);
 
-        assertThat(table.exceptions()).singleElement().satisfies(exception -> {
+        assertThat(table.exceptions()).singleElement().satisfies(exception ->
+        {
             assertThat(exception.getMessage()).contains("row 2, column `type`: it doesn't match the filter `IN [linux]`");
             assertThat(exception.getPath()).isEqualTo("components[1].type");
             assertThat(exception.getDetail()).isEqualTo("it doesn't match the filter `IN [linux]`");
@@ -2048,7 +2096,8 @@ class FlowInputOutputTest {
     void shouldRefuseMoreSubmittedRowsThanTheMatchingDefaultsWithoutRowDuplication() {
         TableInput components = componentsFilteredBy(TableFilter.Operation.IN, "{{ inputs.component_types }}");
 
-        InputAndValue table = submitComponents(components, "[{\"type\": \"linux\", \"name\": \"web\"}, {\"type\": \"linux\", \"name\": \"web\"}, {\"type\": \"linux\", \"name\": \"db\"}]").get(1);
+        InputAndValue table = submitComponents(components, "[{\"type\": \"linux\", \"name\": \"web\"}, {\"type\": \"linux\", \"name\": \"web\"}, {\"type\": \"linux\", \"name\": \"db\"}]")
+            .get(1);
 
         assertThat(table.exceptions()).extracting(InputOutputValidationException::getMessage).singleElement().asString()
             .contains("it must have at most `2` rows");
@@ -2058,7 +2107,8 @@ class FlowInputOutputTest {
     void shouldAcceptADuplicatedRowWhenRowDuplicationIsAllowed() {
         TableInput components = componentsFilteredByBuilder(TableFilter.Operation.IN, "{{ inputs.component_types }}").allowRowDuplication(true).build();
 
-        InputAndValue table = submitComponents(components, "[{\"type\": \"linux\", \"name\": \"web\"}, {\"type\": \"linux\", \"name\": \"web\"}, {\"type\": \"linux\", \"name\": \"db\"}]").get(1);
+        InputAndValue table = submitComponents(components, "[{\"type\": \"linux\", \"name\": \"web\"}, {\"type\": \"linux\", \"name\": \"web\"}, {\"type\": \"linux\", \"name\": \"db\"}]")
+            .get(1);
 
         assertThat(table.exceptions()).isNull();
         assertThat((List<?>) table.value()).hasSize(3);
@@ -2075,7 +2125,7 @@ class FlowInputOutputTest {
             .build();
 
         List<InputAndValue> values = flowInputOutput.resolveInputsMasked(
-            List.<Input<?>>of(types, components),
+            List.<Input<?>> of(types, components),
             null,
             DEFAULT_TEST_EXECUTION,
             Map.of("component_types", List.of("linux"), "components", "[{\"type\": \"linux\"}, {\"type\": \"windows\"}]")

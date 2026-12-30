@@ -16,6 +16,11 @@ public final class LabelService {
     private LabelService() {
     }
 
+    /** @return why a system label set by a user is refused */
+    public static String systemLabelRefusal(String key, String value) {
+        return "System labels can only be set by Kestra itself, offending label: %s=%s.".formatted(key, value);
+    }
+
     /**
      * Return labels after excluding system labels.
      * This method is used generally for any labels list

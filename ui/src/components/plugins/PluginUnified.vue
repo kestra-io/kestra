@@ -22,7 +22,7 @@
 
         <div v-if="showElements" class="elements-view">
             <div v-for="(elements, type) in elementsData" :key="type" class="section">
-                <h2>{{ $t(type).capitalize() }}</h2>
+                <h2>{{ capitalize($t(type)) }}</h2>
                 <div class="grid">
                     <RowLink
                         data-test="plugin-unified-open-plugin"
@@ -60,7 +60,7 @@
     import TaskIcon from "./TaskIcon.vue"
     import RowLink from "../misc/RowLink.vue"
     import {usePluginsStore} from "../../stores/plugins"
-    import {getShortName, formatPluginTitle} from "../../utils/global"
+    import {capitalize, getShortName, formatPluginTitle} from "../../utils/global"
 
     interface Props {
         group: string;

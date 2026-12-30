@@ -81,4 +81,14 @@ describe("KsCheckTag", () => {
         })
         expect(wrapper.find(".kel-check-tag__icon").exists()).toBe(false)
     })
+
+    test("truncate marks the tag as clipped to its container, and stays off by default", () => {
+        const clipped = mount(KsCheckTag, {props: {truncate: true}, slots: {default: "A long label"}, global: globalConfig})
+        const plain = mount(KsCheckTag, {slots: {default: "A long label"}, global: globalConfig})
+
+        expect(clipped.find(".kel-check-tag--truncate .kel-check-tag__label").text()).toBe("A long label")
+        expect(clipped.attributes("truncate")).toBeUndefined()
+        expect(plain.find(".kel-check-tag--truncate").exists()).toBe(false)
+        expect(plain.find(".kel-check-tag__label").exists()).toBe(false)
+    })
 })

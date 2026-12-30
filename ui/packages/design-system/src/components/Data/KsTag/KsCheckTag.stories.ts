@@ -11,6 +11,7 @@ const meta: Meta<typeof KsCheckTag> = {
         checked: {control: "boolean"},
         disabled: {control: "boolean"},
         pill: {control: "boolean"},
+        truncate: {control: "boolean"},
         size: {
             control: {type: "select"},
             options: ["small", "default", "large"],
@@ -85,6 +86,29 @@ export const Disabled: Story = {
         await expect(disabled.length).toBe(2)
     },
     parameters: {controls: {disable: true}},
+}
+
+/** A label longer than its container is clipped with an ellipsis, in a plain tag and in a pill */
+export const Truncate: Story = {
+    parameters: {controls: {disable: true}},
+    render: () => ({
+        components: {KsCheckTag},
+        template: `
+            <div style="display:grid;gap:8px;width:12rem">
+                <ks-check-tag truncate>deployment:a-very-long-deployment-name-for-the-checkout-service</ks-check-tag>
+                <ks-check-tag truncate pill>deployment:a-very-long-deployment-name-for-the-checkout-service</ks-check-tag>
+            </div>
+        `,
+    }),
+    play: async ({canvasElement}) => {
+        const container = canvasElement.querySelector("div")!.getBoundingClientRect()
+        for (const tag of canvasElement.querySelectorAll<HTMLElement>(".kel-check-tag--truncate")) {
+            const label = tag.querySelector<HTMLElement>(".kel-check-tag__label")!
+            await expect(label.scrollWidth).toBeGreaterThan(label.clientWidth)
+            await expect(getComputedStyle(label).textOverflow).toBe("ellipsis")
+            await expect(tag.getBoundingClientRect().right).toBeLessThanOrEqual(container.right + 1)
+        }
+    },
 }
 
 export const Pill: Story = {

@@ -4,11 +4,13 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 
+import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.property.Property;
+import io.kestra.core.runners.RunContext;
 import io.kestra.core.utils.Enums;
 
 /**
@@ -25,6 +27,14 @@ public interface OnChildFailureInterface {
         return execution.findAllChildren(parentTaskRun).stream()
             .filter(taskRun -> !taskRun.getState().isTerminated())
             .toList();
+    }
+
+    /**
+     * Whether the flowable must leave its state unresolved because it uses {@code CONTINUE} and some of its children are still running.
+     */
+    default boolean shouldWaitForChildren(RunContext runContext, Execution execution, TaskRun parentTaskRun) throws IllegalVariableEvaluationException {
+        OnChildFailure policy = runContext.render(this.getOnChildFailure()).as(OnChildFailure.class).orElse(OnChildFailure.FAIL);
+        return OnChildFailure.CONTINUE == policy && !this.nonTerminatedChildrenTaskRuns(execution, parentTaskRun).isEmpty();
     }
 
     enum OnChildFailure {

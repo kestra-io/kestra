@@ -941,6 +941,11 @@
         font-size: var(--ks-font-size-sm);
         color: var(--ks-text-secondary);
     }
+
+    :deep(.kel-segmented--small) {
+        --kel-font-size-base: var(--ks-font-size-sm);
+        font-size: var(--ks-font-size-sm);
+    }
 }
 
 .source-search__spacer {

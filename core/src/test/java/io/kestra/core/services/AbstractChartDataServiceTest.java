@@ -22,6 +22,7 @@ import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
 import io.kestra.plugin.core.dashboard.chart.KPI;
 import io.kestra.plugin.core.dashboard.data.Logs;
+import io.kestra.plugin.core.dashboard.data.LogsKPI;
 
 import io.micronaut.data.model.Pageable;
 import jakarta.inject.Inject;
@@ -91,6 +92,22 @@ public abstract class AbstractChartDataServiceTest {
 
         assertThat(result).isNotNull();
         assertThat(((Logs<?>) chart.getData()).ignoredGlobalFilterFields(globalFilters)).containsExactly(QueryFilter.Field.STATE);
+
+        DataChartKPI kpi = YamlParser.parse("""
+            id: kpi_logs
+            type: io.kestra.plugin.core.dashboard.chart.KPI
+            data:
+              type: io.kestra.plugin.core.dashboard.data.LogsKPI
+              columns:
+                field: LEVEL
+                agg: COUNT
+            """, KPI.class);
+
+        List<Map<String, Object>> kpiResult = chartDataService
+            .generateKPI(kpi, new ChartQuery(tenant, globalFilters, ZonedDateTime.now().minusDays(1), ZonedDateTime.now(), null));
+
+        assertThat(kpiResult).isNotEmpty();
+        assertThat(((LogsKPI<?>) kpi.getData()).ignoredGlobalFilterFields(globalFilters)).containsExactly(QueryFilter.Field.STATE);
     }
 
     @Test

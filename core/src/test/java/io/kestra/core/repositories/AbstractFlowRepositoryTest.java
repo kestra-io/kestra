@@ -110,7 +110,8 @@ public abstract class AbstractFlowRepositoryTest {
         var query = new ChartQuery(tenant, List.of(QueryFilter.builder().field(Field.LABELS).operation(Op.EQUALS).value(Map.of("team", "data")).build()), null, null, null);
 
         try {
-            assertThat(flowRepository.fetchData(chart, query)).extracting(row -> (String) row.get("id")).singleElement().asString().contains(labelled.getId());
+            // JDBC returns the storage key in the ID column, Elasticsearch the bare flow id.
+            assertThat(flowRepository.fetchData(chart, query)).extracting(row -> (String) row.get("id")).singleElement().isIn(labelled.getId(), labelled.uid());
             assertThat(flowRepository.fetchValue(kpi, query, false)).isEqualTo(1.0);
         } finally {
             deleteFlow(labelled);

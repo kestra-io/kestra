@@ -275,8 +275,6 @@ public class DashboardController {
             dataChartDatas.updateWhereWithDateRange(startDate, endDate);
             dataChartDatas.setQueryTimeout(fetchChartDataQuery.queryTimeout());
 
-            // StartDate & EndDate are only set in the globalFilter for JDBC
-            // TODO: Check if we can remove them from generate() for ElasticSearch as they are already set in the where property
             return ChartData.of(this.chartDataService.generate(dataChart, new ChartQuery(tenantId, filters, startDate, endDate, pageable)), dataChartDatas.ignoredGlobalFilterFields(filters));
         } else if (chart instanceof DataChartKPI dataChartKPI) {
             DataFilterKPI<?, ?> dataChartDatas = dataChartKPI.getData();

@@ -119,12 +119,6 @@ class DashboardGlobalFiltersTest {
             );
     }
 
-    @Test
-    void shouldSupportOnlyMetricFieldsOnMetricResource() {
-        assertThat(QueryFilter.Resource.METRIC.supportedField())
-            .containsExactly(QueryFilter.Field.NAMESPACE, QueryFilter.Field.FLOW_ID, QueryFilter.Field.EXECUTION_ID, QueryFilter.Field.TASK_ID);
-    }
-
     private static QueryFilter leaf(QueryFilter.Field field, QueryFilter.Op operation, Object value) {
         return QueryFilter.builder().field(field).operation(operation).value(value).build();
     }

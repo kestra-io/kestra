@@ -72,6 +72,15 @@ public class DagTest {
         assertThat(execution.findTaskRunsByTaskId("dag").getFirst().getState().getCurrent()).isEqualTo(State.Type.FAILED);
     }
 
+    // https://github.com/kestra-io/kestra/issues/20533: an unresolvable concurrent expression used to be
+    // swallowed by the executor and the execution stayed RUNNING forever.
+    @Test
+    @ExecuteFlow("flows/valids/dag-broken-concurrent.yaml")
+    void shouldFailDagWhenConcurrentExpressionCannotBeResolved(Execution execution) {
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(execution.findTaskRunsByTaskId("dag").getFirst().getState().getCurrent()).isEqualTo(State.Type.FAILED);
+    }
+
     @Test
     void dagCyclicDependencies() {
         Flow flow = this.parse("flows/invalids/dag-cyclicdependency.yaml");
@@ -142,6 +151,23 @@ public class DagTest {
         assertThat(execution.findTaskRunsByTaskId("fails_fast").getFirst().getState().getCurrent()).isEqualTo(State.Type.FAILED);
         // the sibling must be cancelled quickly instead of running its full PT10S duration
         assertThat(execution.findTaskRunsByTaskId("sleep").getFirst().getState().getCurrent()).isEqualTo(State.Type.CANCELLED);
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/dag-continue-sequential.yaml" })
+    void shouldKeepSequentialBranchRunningWhenSiblingFailsWithContinue() throws QueueException, TimeoutException {
+        Execution execution = runnerUtils.runOneUntil(
+            MAIN_TENANT,
+            "io.kestra.tests", "dag-continue-sequential", null, null, Duration.ofSeconds(20),
+            execution1 -> execution1.getState().isTerminated()
+                && execution1.getTaskRunList() != null
+                && execution1.getTaskRunList().stream().allMatch(taskRun -> taskRun.getState().isTerminated())
+        );
+
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(execution.findTaskRunsByTaskId("dag").getFirst().getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(execution.findTaskRunsByTaskId("branch").getFirst().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(execution.findTaskRunsByTaskId("step_2").getFirst().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
     }
 
     private Flow parse(String path) {

@@ -5,6 +5,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.nio.file.InvalidPathException;
 import java.nio.file.NoSuchFileException;
 import java.time.Duration;
 import java.time.Instant;
@@ -17,9 +18,6 @@ import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
-import io.kestra.core.searchable.SearchableData;
-import io.kestra.core.searchable.SearchableDataRepositoryInterface;
-import io.kestra.core.searchable.SearchableDataUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.reactivestreams.Publisher;
@@ -47,6 +45,9 @@ import io.kestra.core.models.property.PropertyContext;
 import io.kestra.core.models.property.URIFetcher;
 import io.kestra.core.models.tasks.common.EncryptedString;
 import io.kestra.core.models.validations.ManualConstraintViolation;
+import io.kestra.core.searchable.SearchableData;
+import io.kestra.core.searchable.SearchableDataRepositoryInterface;
+import io.kestra.core.searchable.SearchableDataUtils;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.services.LabelService;
 import io.kestra.core.storages.StorageContext;
@@ -138,8 +139,10 @@ public class FlowInputOutput {
         if (ListUtils.isEmpty(inputs))
             return Mono.just(Collections.emptyList());
 
-        return withRequestContext(readData(inputs, execution, data, false),
-            inputData -> resolveInputs(inputs, flow, execution, inputData, false, renderDescriptions, false));
+        return withRequestContext(
+            readData(inputs, execution, data, false),
+            inputData -> resolveInputs(inputs, flow, execution, inputData, false, renderDescriptions, false)
+        );
     }
 
     /**
@@ -360,7 +363,9 @@ public class FlowInputOutput {
         final FlowInterface flow,
         final Execution execution,
         final Map<String, ?> data) {
-        return readExecutionInputs(inputs, flow, execution, data, _ -> {});
+        return readExecutionInputs(inputs, flow, execution, data, _ ->
+        {
+        });
     }
 
     /**
@@ -377,7 +382,8 @@ public class FlowInputOutput {
         Map<String, Object> resolved = this.resolveInputs(inputs, flow, execution, data, true, false, true)
             .stream()
             .filter(InputAndValue::enabled)
-            .peek(it -> {
+            .peek(it ->
+            {
                 //TODO check to return all exception at-once.
                 if (it.exceptions() != null && !it.exceptions().isEmpty()) {
                     throw InputOutputValidationException.merge(it.exceptions());
@@ -390,7 +396,8 @@ public class FlowInputOutput {
                     try {
                         searchableData.addAll(SearchableDataUtils.toSearchableData(runContext.logger(), execution, it.input(), it.value()));
                     } catch (Exception e) {
-                        runContext.logger().error("Failed to index the searchable input '{}' of the execution '{}', it will not be searchable: {}", it.input().getId(), execution.getId(), e.getMessage(), e);
+                        runContext.logger()
+                            .error("Failed to index the searchable input '{}' of the execution '{}', it will not be searchable: {}", it.input().getId(), execution.getId(), e.getMessage(), e);
                     }
                 }
 
@@ -604,8 +611,10 @@ public class FlowInputOutput {
     public static boolean hasUnreadLocalFile(final Input<?> input, @Nullable final Object raw) {
         Object value = raw instanceof String json && (input instanceof TableInput || input instanceof ItemTypeInterface) ? jsonListOrSelf(json) : raw;
         if (input instanceof TableInput table && value instanceof List<?> rows) {
-            return rows.stream().anyMatch(row -> row instanceof Map<?, ?> cells
-                && ListUtils.emptyOnNull(table.getColumns()).stream().anyMatch(column -> hasUnreadLocalFile(column, cells.get(column.getId()))));
+            return rows.stream().anyMatch(
+                row -> row instanceof Map<?, ?> cells
+                    && ListUtils.emptyOnNull(table.getColumns()).stream().anyMatch(column -> hasUnreadLocalFile(column, cells.get(column.getId())))
+            );
         }
         Type itemType = input instanceof ItemTypeInterface items ? items.getItemType() : null;
         if (Type.FILE == itemType && value instanceof Collection<?> items) {
@@ -656,7 +665,7 @@ public class FlowInputOutput {
         // FORM inputs are expanded to dotted leaves first, and defaults are injected into the flat map
         // before nesting so they end up under the form key (e.g. inputs.environment.region).
         Map<String, Object> nullDefaults = new HashMap<>();
-        for (Input<?> input : flow == null ? List.<Input<?>>of() : flow.resolvableInputs(reusableInputsExpander)) {
+        for (Input<?> input : flow == null ? List.<Input<?>> of() : flow.resolvableInputs(reusableInputsExpander)) {
             if (input.getDefaults() != null) {
                 nullDefaults.put(input.getId(), null);
             }
@@ -749,10 +758,12 @@ public class FlowInputOutput {
 
             // Reject a file upload bound to an input that doesn't accept one.
             if (resolvable.isFromFileUpload() && !acceptsFileUpload(input.getType())) {
-                resolvable.resolveWithError(InputOutputValidationException.of(
-                    "A file upload is only accepted by an input of type FILE, but this input is of type %s.".formatted(input.getType()),
-                    input
-                ));
+                resolvable.resolveWithError(
+                    InputOutputValidationException.of(
+                        "A file upload is only accepted by an input of type FILE, but this input is of type %s.".formatted(input.getType()),
+                        input
+                    )
+                );
                 return resolvable.get();
             }
 
@@ -911,10 +922,9 @@ public class FlowInputOutput {
                 Object current = in == null ? null : in.get(output.getId());
                 try {
                     if (current == null) {
-                        if ( Boolean.FALSE.equals(output.getRequired())) {
+                        if (Boolean.FALSE.equals(output.getRequired())) {
                             return Optional.of(new AbstractMap.SimpleEntry<>(output.getId(), null));
-                        }
-                        else {
+                        } else {
                             throw InputOutputValidationException.of("Output '" + output.getId() + "' is required", output);
                         }
                     }
@@ -968,8 +978,10 @@ public class FlowInputOutput {
                     yield b;
                 }
 
-                if (!(current instanceof String s &&
-                    (s.equalsIgnoreCase("true") || s.equalsIgnoreCase("false")))) {
+                if (
+                    !(current instanceof String s &&
+                        (s.equalsIgnoreCase("true") || s.equalsIgnoreCase("false")))
+                ) {
                     throw new IllegalArgumentException("Unable to parse `" + current + "` as a boolean");
                 }
 
@@ -1016,6 +1028,15 @@ public class FlowInputOutput {
                             );
                         } catch (NoSuchFileException e) {
                             throw new IllegalArgumentException("The file '" + requestedFile + "' does not exist.", e);
+                        } catch (InvalidPathException e) {
+                            throw new IllegalArgumentException("The file '%s' does not have a valid path.".formatted(requestedFile), e);
+                        } catch (SecurityException e) {
+                            // The original message holds the absolute path, which discloses the working directory of the server when the given path is relative.
+                            throw new IllegalArgumentException(
+                                "The file '%s' is not authorized. Its path must be allowed inside the Kestra configuration using the `%s` property."
+                                    .formatted(requestedFile, LocalPath.ALLOWED_PATHS_CONFIG),
+                                e
+                            );
                         }
                     }
                 }

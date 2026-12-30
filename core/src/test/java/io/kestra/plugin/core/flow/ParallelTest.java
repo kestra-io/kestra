@@ -47,6 +47,15 @@ class ParallelTest {
         assertThat(execution.findTaskRunsByTaskId("parallel").getFirst().getState().getCurrent()).isEqualTo(State.Type.FAILED);
     }
 
+    // https://github.com/kestra-io/kestra/issues/20533: an unresolvable concurrent expression used to be
+    // swallowed by the executor and the execution stayed RUNNING forever.
+    @Test
+    @ExecuteFlow("flows/valids/parallel-broken-concurrent.yaml")
+    void shouldFailParallelWhenConcurrentExpressionCannotBeResolved(Execution execution) {
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(execution.findTaskRunsByTaskId("parallel").getFirst().getState().getCurrent()).isEqualTo(State.Type.FAILED);
+    }
+
     @Test
     @LoadFlows({ "flows/valids/finally-parallel.yaml" })
     void errors() throws QueueException, TimeoutException {
@@ -161,6 +170,24 @@ class ParallelTest {
         );
 
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(execution.findTaskRunsByTaskId("parallel").getFirst().getState().getCurrent()).isEqualTo(State.Type.FAILED);
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/parallel-continue-sequential.yaml" })
+    void shouldKeepSequentialBranchRunningWhenSiblingFailsWithContinue() throws QueueException, TimeoutException {
+        Execution execution = runnerUtils.runOneUntil(
+            MAIN_TENANT,
+            "io.kestra.tests", "parallel-continue-sequential", null, null, Duration.ofSeconds(20),
+            this::allTaskRunsTerminated
+        );
+
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(execution.findTaskRunsByTaskId("fail_now").getFirst().getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(execution.findTaskRunsByTaskId("branch").getFirst().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(execution.findTaskRunsByTaskId("step_1").getFirst().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(execution.findTaskRunsByTaskId("step_2").getFirst().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(execution.findTaskRunsByTaskId("single").getFirst().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
         assertThat(execution.findTaskRunsByTaskId("parallel").getFirst().getState().getCurrent()).isEqualTo(State.Type.FAILED);
     }
 

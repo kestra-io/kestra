@@ -15,7 +15,6 @@
                 :execution
                 :taskRun="shown.taskRun"
                 :task="shown.task"
-                :afterReview
                 :readonly="!enabled"
                 @reviewed="reviewedId = shown.taskRun.id"
             >
@@ -44,7 +43,7 @@
     import {useApprovalReviewer} from "../../composables/useApprovalReviewer"
     import {findApprovalTask, findApprovalTaskRun} from "../../utils/approval"
     import {useExecutionsStore, type Execution} from "../../stores/executions"
-    import {approvalReviewDetailsComponent, useReviewReturn, type ApprovalLink} from "override/components/executions/overview/OverviewExtensions"
+    import {approvalReviewDetailsComponent} from "override/components/executions/overview/OverviewExtensions"
 
     const props = defineProps<{
         execution: Execution;
@@ -56,11 +55,9 @@
     const router = useRouter()
     const coversPage = useMediaQuery("(max-width: 1023px)")
     const executionsStore = useExecutionsStore()
-    const reviewReturn = useReviewReturn()
 
     const shownId = ref<string>()
     const reviewedId = ref<string>()
-    const afterReview = ref<ApprovalLink>()
 
     const find = (id: string | undefined) => {
         const taskRun = id === undefined ? undefined : props.execution.taskRunList?.find(candidate => candidate.id === id)
@@ -108,7 +105,6 @@
         if (id === undefined) {
             return
         }
-        afterReview.value = reviewReturn()
         shownId.value = id
         open.value = true
         clearRequest()

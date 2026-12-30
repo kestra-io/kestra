@@ -33,6 +33,11 @@ public interface IData<F extends Enum<F>> {
     /** The search resource whose fields bound the dashboard filters this data source applies, empty when it applies none. */
     Optional<QueryFilter.Resource> globalFilterResource();
 
+    /** Fields of the {@link #globalFilterResource()} that this data source cannot apply; they are reported as ignored. */
+    default Set<QueryFilter.Field> excludedGlobalFilterFields() {
+        return Set.of();
+    }
+
     /** The dashboard filters to apply, without the time ones; an AND/OR group is kept only when all its fields are supported. */
     default List<QueryFilter> applicableGlobalFilters(List<QueryFilter> filters) {
         Set<QueryFilter.Field> supported = supportedGlobalFilterFields();
@@ -55,9 +60,11 @@ public interface IData<F extends Enum<F>> {
     }
 
     private Set<QueryFilter.Field> supportedGlobalFilterFields() {
+        Set<QueryFilter.Field> excluded = excludedGlobalFilterFields();
+
         return globalFilterResource()
             .map(resource -> resource.supportedField().stream()
-                .filter(field -> !TIME_FILTER_FIELDS.contains(field))
+                .filter(field -> !TIME_FILTER_FIELDS.contains(field) && !excluded.contains(field))
                 .collect(Collectors.toSet()))
             .orElse(Set.of());
     }

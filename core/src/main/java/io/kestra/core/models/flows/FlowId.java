@@ -43,6 +43,13 @@ public interface FlowId {
         return of(tenantId, namespace, id, null).toString();
     }
 
+    /**
+     * The key that routes a flow's messages and picks its vnode, see {@link IdUtils#routingKeyFromParts(String...)}.
+     */
+    static String routingKey(String tenantId, String namespace, String id) {
+        return IdUtils.routingKeyFromParts(tenantId, namespace, id);
+    }
+
     static String uid(TriggerId trigger) {
         return of(trigger.getTenantId(), trigger.getNamespace(), trigger.getFlowId(), null).toString();
     }

@@ -167,7 +167,7 @@ export type FlowWorkerSelector = {
 export type AbstractFlow = {
   /**
      * @minLength 1
-     * @maxLength 100
+     * @maxLength 150
      * @pattern ^[a-zA-Z0-9][a-zA-Z0-9._-]*
      */
   id: string;
@@ -2143,7 +2143,7 @@ export type Quota = {
 export type Flow = AbstractFlow & {
   /**
      * @minLength 1
-     * @maxLength 100
+     * @maxLength 150
      * @pattern ^[a-zA-Z0-9][a-zA-Z0-9._-]*
      */
   id: string;
@@ -2260,7 +2260,7 @@ export type TaskForExecution = {
 export type FlowForExecution = AbstractFlow & {
   /**
      * @minLength 1
-     * @maxLength 100
+     * @maxLength 150
      * @pattern ^[a-zA-Z0-9][a-zA-Z0-9._-]*
      */
   id: string;
@@ -2461,7 +2461,7 @@ export type FlowWithSourceVariables = { [key: string]: unknown };
 export type FlowWithSource = Flow & AbstractFlow & {
   /**
      * @minLength 1
-     * @maxLength 100
+     * @maxLength 150
      * @pattern ^[a-zA-Z0-9][a-zA-Z0-9._-]*
      */
   id: string;
@@ -2503,7 +2503,7 @@ export type FlowWithSource = Flow & AbstractFlow & {
 } & Required<Pick<Flow & AbstractFlow & {
   /**
      * @minLength 1
-     * @maxLength 100
+     * @maxLength 150
      * @pattern ^[a-zA-Z0-9][a-zA-Z0-9._-]*
      */
   id: string;

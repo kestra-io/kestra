@@ -80,7 +80,7 @@ class BasicAuthServiceTest {
         assertThat(yamlBasicAuthConfiguration).extracting(BasicAuthConfiguration::getPassword).isEqualTo("Kestra123");
         assertThat(yamlBasicAuthConfiguration).extracting(BasicAuthConfiguration::getUsername).isEqualTo("admin@kestra.io");
         assertThat(yamlBasicAuthConfiguration).extracting(BasicAuthConfiguration::getOpenUrls).asInstanceOf(LIST)
-            .containsExactlyInAnyOrder("/ping", "/api/v1/executions/webhook/", "/api/v1/main/executions/webhook/");
+            .containsExactlyInAnyOrder("/ping", "/api/v1/main/executions/webhook/");
     }
 
     @Test

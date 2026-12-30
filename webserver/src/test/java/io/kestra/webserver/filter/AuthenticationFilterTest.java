@@ -261,20 +261,14 @@ class AuthenticationFilterTest {
     }
 
     @Test
-    void webhookRouteShouldStayOpenWithAndWithoutTenant() {
+    void webhookRouteShouldStayOpen() {
         TestAuthFilter.ENABLED = false;
         try {
-            HttpClientResponseException tenantFul = assertThrows(
+            HttpClientResponseException e = assertThrows(
                 HttpClientResponseException.class, () -> client.toBlocking()
                     .exchange(HttpRequest.GET("/api/v1/main/executions/webhook/io.kestra.tests/unknown-flow/some-key"))
             );
-            assertThat(tenantFul.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
-
-            HttpClientResponseException tenantLess = assertThrows(
-                HttpClientResponseException.class, () -> client.toBlocking()
-                    .exchange(HttpRequest.GET("/api/v1/executions/webhook/io.kestra.tests/unknown-flow/some-key"))
-            );
-            assertThat(tenantLess.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
+            assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
         } finally {
             TestAuthFilter.ENABLED = true;
         }
@@ -329,18 +323,15 @@ class AuthenticationFilterTest {
         // GHSA-rjhm-qm6w-m7x9: the filter used to be registered on the Ant
         // pattern "/api/v1/**", matched against the raw, percent-encoded request target. A raw target
         // such as "/api/v1%2Fdashboards" tokenises as two segments ("api", "v1%2Fdashboards"), never
-        // matching the pattern, so the filter was skipped entirely, while TenantAliasingRooter decoded
-        // the same target, rewrote it to "/api/v1/main/dashboards" and dispatched it straight into the
-        // controller with no authentication check having run.
+        // matching the pattern, so the filter was skipped entirely.
         TestAuthFilter.ENABLED = false;
         try {
             // control: the filter runs today and denies
             assertUnauthorized("/api/v1/main/dashboards");
             // control: raw tokenises as 3 segments (api / v1 / main%2Fdashboards), still matched today
             assertUnauthorized("/api/v1/main%2Fdashboards");
-            // used to 404 by luck of EXCLUDED_ROUTES matching the decoded path; must now be 401
             assertUnauthorized("/api/v1%2Fmain/dashboards");
-            // the bypass itself: used to be rewritten to /api/v1/main/dashboards and served unauthenticated
+            // the bypass itself
             assertUnauthorized("/api/v1%2Fdashboards");
         } finally {
             TestAuthFilter.ENABLED = true;

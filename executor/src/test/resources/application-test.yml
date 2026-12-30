@@ -51,7 +51,7 @@ kestra:
       password: Kestra123
       open-urls:
         - "/ping"
-        - "/api/v1/executions/webhook/"
+        - "/api/v1/main/executions/webhook/"
     liveness:
       enabled: false
     termination-grace-period: 5s

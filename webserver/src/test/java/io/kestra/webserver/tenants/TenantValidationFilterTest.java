@@ -28,18 +28,6 @@ public class TenantValidationFilterTest {
 
     @Test
     @LoadFlows({ "flows/valids/inputs.yaml" })
-    void should_find_flow_for_no_tenant() {
-        Flow flow = client.toBlocking()
-            .retrieve(
-                HttpRequest.GET("/api/v1/flows/" + NAMESPACE + "/inputs"),
-                Flow.class
-            );
-        assertThat(flow).isNotNull();
-        assertThat(flow.getId()).isEqualTo("inputs");
-    }
-
-    @Test
-    @LoadFlows({ "flows/valids/inputs.yaml" })
     void should_find_flow_for_main_tenant() {
         Flow flow = client.toBlocking()
             .retrieve(

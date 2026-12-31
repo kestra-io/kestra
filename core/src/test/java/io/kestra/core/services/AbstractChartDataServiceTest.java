@@ -8,6 +8,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import io.kestra.core.junit.annotations.KestraTest;
+import io.kestra.core.models.QueryFilter;
+import io.kestra.core.models.dashboards.ChartQuery;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.dashboards.charts.Chart;
@@ -19,6 +21,8 @@ import io.kestra.core.serializers.YamlParser;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
 import io.kestra.plugin.core.dashboard.chart.KPI;
+import io.kestra.plugin.core.dashboard.data.Logs;
+import io.kestra.plugin.core.dashboard.data.LogsKPI;
 
 import io.micronaut.data.model.Pageable;
 import jakarta.inject.Inject;
@@ -61,9 +65,49 @@ public abstract class AbstractChartDataServiceTest {
                                      - prod_graph
             """, Chart.class);
 
-        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(tenant, chart, ZonedDateTime.now().minusDays(30), ZonedDateTime.now(), Pageable.UNPAGED);
+        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(chart, new ChartQuery(tenant, List.of(), ZonedDateTime.now().minusDays(30), ZonedDateTime.now(), Pageable.UNPAGED));
 
         assertThat(result).isNotNull();
+    }
+
+    @Test
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    void shouldIgnoreUnsupportedGlobalFilterOnLogsChart() throws IOException {
+        DataChart chart = (DataChart) YamlParser.parse("""
+            id: table_logs
+            type: io.kestra.plugin.core.dashboard.chart.Table
+            data:
+              type: io.kestra.plugin.core.dashboard.data.Logs
+              columns:
+                level:
+                  field: LEVEL
+                  agg: COUNT
+            """, Chart.class);
+        List<QueryFilter> globalFilters = List.of(
+            QueryFilter.builder().field(QueryFilter.Field.STATE).operation(QueryFilter.Op.EQUALS).value(State.Type.SUCCESS).build()
+        );
+
+        ArrayListTotal<Map<String, Object>> result = chartDataService
+            .generate(chart, new ChartQuery(tenant, globalFilters, ZonedDateTime.now().minusDays(1), ZonedDateTime.now(), Pageable.UNPAGED));
+
+        assertThat(result).isNotNull();
+        assertThat(((Logs<?>) chart.getData()).ignoredGlobalFilterFields(globalFilters)).containsExactly(QueryFilter.Field.STATE);
+
+        DataChartKPI kpi = YamlParser.parse("""
+            id: kpi_logs
+            type: io.kestra.plugin.core.dashboard.chart.KPI
+            data:
+              type: io.kestra.plugin.core.dashboard.data.LogsKPI
+              columns:
+                field: LEVEL
+                agg: COUNT
+            """, KPI.class);
+
+        List<Map<String, Object>> kpiResult = chartDataService
+            .generateKPI(kpi, new ChartQuery(tenant, globalFilters, ZonedDateTime.now().minusDays(1), ZonedDateTime.now(), null));
+
+        assertThat(kpiResult).isNotEmpty();
+        assertThat(((LogsKPI<?>) kpi.getData()).ignoredGlobalFilterFields(globalFilters)).containsExactly(QueryFilter.Field.STATE);
     }
 
     @Test
@@ -92,7 +136,7 @@ public abstract class AbstractChartDataServiceTest {
                           value: "company.team"
             """, KPI.class);
 
-        List<Map<String, Object>> result = chartDataService.generateKPI(tenant, chart, ZonedDateTime.now().minusDays(30), ZonedDateTime.now());
+        List<Map<String, Object>> result = chartDataService.generateKPI(chart, new ChartQuery(tenant, List.of(), ZonedDateTime.now().minusDays(30), ZonedDateTime.now(), null));
 
         assertThat(result).isNotEmpty();
     }
@@ -121,7 +165,7 @@ public abstract class AbstractChartDataServiceTest {
                   value: "%s"
             """.formatted(namespace), Chart.class);
 
-        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(tenant, chart, ZonedDateTime.now().minusDays(1), null, Pageable.UNPAGED);
+        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(chart, new ChartQuery(tenant, List.of(), ZonedDateTime.now().minusDays(1), null, Pageable.UNPAGED));
 
         assertThat(result.getTotal()).isEqualTo(2);
         assertThat(result).allSatisfy(row -> assertThat(row).containsOnlyKeys("id", "namespace", "state", ChartDataService.EXECUTION_LINK_KEY));
@@ -154,7 +198,7 @@ public abstract class AbstractChartDataServiceTest {
                   value: "%s"
             """.formatted(namespace), Chart.class);
 
-        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(tenant, chart, ZonedDateTime.now().minusDays(1), null, Pageable.UNPAGED);
+        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(chart, new ChartQuery(tenant, List.of(), ZonedDateTime.now().minusDays(1), null, Pageable.UNPAGED));
 
         assertThat(result).singleElement().satisfies(row -> {
             assertThat(row).containsOnlyKeys("id", "ns", "flow", ChartDataService.EXECUTION_LINK_KEY);
@@ -186,7 +230,7 @@ public abstract class AbstractChartDataServiceTest {
                   value: "%s"
             """.formatted(namespace), Chart.class);
 
-        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(tenant, chart, ZonedDateTime.now().minusDays(1), null, Pageable.UNPAGED);
+        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(chart, new ChartQuery(tenant, List.of(), ZonedDateTime.now().minusDays(1), null, Pageable.UNPAGED));
 
         assertThat(result).singleElement().satisfies(row -> {
             assertThat(row).containsOnlyKeys("namespace", "total");

@@ -11,7 +11,7 @@ import io.micronaut.core.bind.annotation.Bindable;
  */
 @ConfigurationProperties("kestra.jdbc.queues")
 public record JdbcQueueConfiguration(
-    @Bindable(defaultValue = "PT0.025S") Duration minPollInterval,
+    @Bindable(defaultValue = "PT0.010S") Duration minPollInterval,
     @Bindable(defaultValue = "PT0.5S") Duration maxPollInterval,
     @Bindable(defaultValue = "PT60S") Duration pollSwitchInterval,
     @Bindable(defaultValue = "100") Integer pollSize,

@@ -200,7 +200,7 @@ public record QueryFilter(
         KIND("kind") {
             @Override
             public List<Op> supportedOp() {
-                return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
+                return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN, Op.IS_NULL);
             }
         },
         // The kind of the execution a case was opened from (TEST, PLAYGROUND, or NORMAL for production), distinct from KIND, which is the case kind.

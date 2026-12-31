@@ -22,19 +22,4 @@ public interface NamespaceAccessControl {
      * @return the namespaces the current caller may see for {@code resource}: global, a set, or none.
      */
     AccessScope namespaceScope(QueryFilter.Resource resource);
-
-    /**
-     * Narrower than {@link #namespaceScope(QueryFilter.Resource)}, which also covers the namespaces where the caller
-     * may only write or execute. A bulk read that returns the resources themselves must use this one.
-     *
-     * @return the namespaces where the current caller may perform {@code action} on {@code resource}.
-     */
-    default AccessScope namespaceScope(QueryFilter.Resource resource, ReadAction action) {
-        return namespaceScope(resource);
-    }
-
-    enum ReadAction {
-        LIST,
-        EXPORT
-    }
 }

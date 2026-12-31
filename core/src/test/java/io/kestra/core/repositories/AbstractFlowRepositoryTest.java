@@ -878,7 +878,7 @@ public abstract class AbstractFlowRepositoryTest {
             assertThat(flowRepository.findWithSource(Pageable.UNPAGED, tenant, null).stream().map(Flow::getId).toList())
                 .contains(publishedId, draftLatestId, draftOnlyId);
 
-            List<FlowWithSource> exportable = flowRepository.findWithSourceExcludingDrafts(Pageable.UNPAGED, tenant, null, NamespaceAccessControl.ReadAction.EXPORT);
+            List<FlowWithSource> exportable = flowRepository.findWithSourceExcludingDrafts(Pageable.UNPAGED, tenant, null);
 
             assertThat(exportable.stream().filter(f -> f.getId().equals(publishedId)).findFirst())
                 .isPresent()
@@ -1555,6 +1555,32 @@ public abstract class AbstractFlowRepositoryTest {
     }
 
     @Test
+    void shouldReturnOnlyFlowsOfGivenSubtreesWhenFilteringByNamespacePrefixes() {
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        QueryFilter prefixes = QueryFilter.builder()
+            .logical(QueryFilter.Logical.OR)
+            .children(
+                Stream.of("io.kestra.prefix", "io.kestra.unused")
+                    .map(namespace -> QueryFilter.builder().field(QueryFilter.Field.NAMESPACE).operation(QueryFilter.Op.PREFIX).value(namespace).build())
+                    .toList()
+            )
+            .build();
+
+        List<FlowWithSource> flows = Stream.of("io.kestra.prefix", "io.kestra.prefix.child", "io.kestra.prefixed", "io.kestra.Prefix", "io.kestra.Prefix.child")
+            .map(namespace -> flowRepository.create(GenericFlow.of(builder(tenant, IdUtils.create(), TEST_FLOW_ID).namespace(namespace).build())))
+            .toList();
+
+        try {
+            assertThat(flowRepository.find(Pageable.UNPAGED, tenant, List.of(prefixes)))
+                .extracting(Flow::getNamespace).containsExactlyInAnyOrder("io.kestra.prefix", "io.kestra.prefix.child");
+            assertThat(flowRepository.findSourceCode(Pageable.UNPAGED, null, false, false, false, SourceSearchScope.ALL, tenant, null, List.of(prefixes)))
+                .extracting(result -> result.getModel().getNamespace()).containsExactlyInAnyOrder("io.kestra.prefix", "io.kestra.prefix.child");
+        } finally {
+            flows.forEach(this::deleteFlow);
+        }
+    }
+
+    @Test
     void shouldFilterSourceCodeWithCaseSensitiveWholeWordAndRegexOptions() {
         String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
 
@@ -1685,7 +1711,7 @@ public abstract class AbstractFlowRepositoryTest {
         FlowWithSource savedB = flowRepository.create(GenericFlow.of(flowB));
 
         try {
-            List<Flow> all = flowRepository.findAsync(tenant, null, NamespaceAccessControl.ReadAction.EXPORT)
+            List<Flow> all = flowRepository.findAsync(tenant, null)
                 .collectList()
                 .block(Duration.ofSeconds(5));
 
@@ -1700,7 +1726,7 @@ public abstract class AbstractFlowRepositoryTest {
                 .operation(Op.EQUALS)
                 .build();
 
-            List<Flow> filtered = flowRepository.findAsync(tenant, List.of(filter), NamespaceAccessControl.ReadAction.EXPORT)
+            List<Flow> filtered = flowRepository.findAsync(tenant, List.of(filter))
                 .collectList()
                 .block(Duration.ofSeconds(5));
 

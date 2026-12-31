@@ -244,13 +244,13 @@ class SourceSearchServiceTest {
             .isInstanceOf(InvalidSourceSearchQueryException.class)
             .hasMessageContaining("unsafe");
 
-        verify(flowRepository, never()).findSourceCode(any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), any(), any(), any());
+        verify(flowRepository, never()).findSourceCode(any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), any(), any(), any(), any());
     }
 
     @Test
     void shouldAcceptRegexProneToCatastrophicBacktrackingWhenSearchedAsALiteral() {
         SourceSearchService service = new SourceSearchService(flowRepository, flowService);
-        when(flowRepository.findSourceCode(any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), any(), any(), any()))
+        when(flowRepository.findSourceCode(any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), any(), any(), any(), any()))
             .thenReturn(ArrayListTotal.of(Pageable.UNPAGED, List.of()));
 
         assertThat(service.search(Pageable.UNPAGED, "main", null, "(a+)+$", false, false, false, SourceSearchScope.ALL)).isEmpty();

@@ -129,10 +129,6 @@ public abstract class AbstractJdbcRepository {
         return aclCondition(resource, "namespace");
     }
 
-    protected Condition aclCondition(Resource resource, NamespaceAccessControl.ReadAction action) {
-        return aclCondition(namespaceAccessControl().namespaceScope(resource, action), "namespace");
-    }
-
     /**
      * The one namespace-ACL clause every JDBC repository ANDs onto its tenant filter, translating the
      * backend-agnostic {@link AccessScope} from {@link NamespaceAccessControl} into jOOQ: {@code GLOBAL}
@@ -142,10 +138,7 @@ public abstract class AbstractJdbcRepository {
      * @param namespaceColumn the column holding the namespace, which is not always named {@code namespace}.
      */
     protected Condition aclCondition(Resource resource, String namespaceColumn) {
-        return aclCondition(namespaceAccessControl().namespaceScope(resource), namespaceColumn);
-    }
-
-    private Condition aclCondition(AccessScope scope, String namespaceColumn) {
+        AccessScope scope = namespaceAccessControl().namespaceScope(resource);
         Field<String> column = field(namespaceColumn, String.class);
         return switch (scope.kind()) {
             case GLOBAL -> DSL.noCondition();

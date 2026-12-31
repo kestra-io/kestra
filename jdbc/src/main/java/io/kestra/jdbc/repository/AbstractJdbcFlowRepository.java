@@ -36,7 +36,6 @@ import io.kestra.core.models.validations.ModelValidator;
 import io.kestra.core.queues.QueueException;
 import io.kestra.core.repositories.ArrayListTotal;
 import io.kestra.core.repositories.FlowRepositoryInterface;
-import io.kestra.core.repositories.NamespaceAccessControl;
 import io.kestra.core.services.FlowParsingService;
 import io.kestra.core.utils.DateUtils;
 import io.kestra.core.utils.Either;
@@ -877,17 +876,8 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
     }
 
     @Override
-    public ArrayListTotal<Flow> find(Pageable pageable, @Nullable String tenantId, @Nullable List<QueryFilter> filters) {
-        return this.find(pageable, tenantId, filters, DSL.noCondition());
-    }
-
-    @Override
-    public ArrayListTotal<Flow> find(Pageable pageable, @Nullable String tenantId, @Nullable List<QueryFilter> filters, NamespaceAccessControl.ReadAction action) {
-        return this.find(pageable, tenantId, filters, aclCondition(Resource.FLOW, action));
-    }
-
     @SuppressWarnings({ "unchecked", "rawtypes" })
-    private ArrayListTotal<Flow> find(Pageable pageable, @Nullable String tenantId, @Nullable List<QueryFilter> filters, Condition readCondition) {
+    public ArrayListTotal<Flow> find(Pageable pageable, @Nullable String tenantId, @Nullable List<QueryFilter> filters) {
         return this.jdbcRepository
             .getDslContextWrapper()
             .transactionResult(configuration ->
@@ -895,7 +885,6 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                 DSLContext context = DSL.using(configuration);
 
                 SelectConditionStep<Record1<Object>> select = getFindFlowSelect(tenantId, filters, context, null);
-                select = select.and(readCondition);
 
                 return (ArrayListTotal) this.jdbcRepository.fetchPage(context, select, pageable);
             });
@@ -973,23 +962,22 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
 
     @Override
     public ArrayListTotal<FlowWithSource> findWithSource(Pageable pageable, @Nullable String tenantId, @Nullable List<QueryFilter> filters) {
-        return this.findWithSource(pageable, tenantId, filters, false, DSL.noCondition());
+        return this.findWithSource(pageable, tenantId, filters, false);
     }
 
     @Override
-    public ArrayListTotal<FlowWithSource> findWithSourceExcludingDrafts(Pageable pageable, @Nullable String tenantId, @Nullable List<QueryFilter> filters, NamespaceAccessControl.ReadAction action) {
-        return this.findWithSource(pageable, tenantId, filters, true, aclCondition(Resource.FLOW, action));
+    public ArrayListTotal<FlowWithSource> findWithSourceExcludingDrafts(Pageable pageable, @Nullable String tenantId, @Nullable List<QueryFilter> filters) {
+        return this.findWithSource(pageable, tenantId, filters, true);
     }
 
     @SuppressWarnings({ "unchecked", "rawtypes" })
-    private ArrayListTotal<FlowWithSource> findWithSource(Pageable pageable, @Nullable String tenantId, @Nullable List<QueryFilter> filters, boolean excludeDraft, Condition readCondition) {
+    private ArrayListTotal<FlowWithSource> findWithSource(Pageable pageable, @Nullable String tenantId, @Nullable List<QueryFilter> filters, boolean excludeDraft) {
         return this.jdbcRepository
             .getDslContextWrapper()
             .transactionResult(configuration ->
             {
                 DSLContext context = DSL.using(configuration);
                 SelectConditionStep<Record> select = getFindFlowSelect(tenantId, filters, context, List.of(field("source_code")), excludeDraft);
-                select = select.and(readCondition);
 
                 return (ArrayListTotal) this.jdbcRepository.fetchPage(
                     context,
@@ -1028,7 +1016,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
 
     @Override
     @SuppressWarnings({ "unchecked", "rawtypes" })
-    public ArrayListTotal<SearchResult<Flow>> findSourceCode(Pageable pageable, @Nullable String query, boolean caseSensitive, boolean wholeWord, boolean regex, SourceSearchScope scope, @Nullable String tenantId, @Nullable String namespace) {
+    public ArrayListTotal<SearchResult<Flow>> findSourceCode(Pageable pageable, @Nullable String query, boolean caseSensitive, boolean wholeWord, boolean regex, SourceSearchScope scope, @Nullable String tenantId, @Nullable String namespace, @Nullable List<QueryFilter> filters) {
         return this.jdbcRepository
             .getDslContextWrapper()
             .transactionResult(configuration ->
@@ -1042,7 +1030,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                     : this.latestRevisionPrefixFilter(tenantId, namespace);
 
                 SelectConditionStep<Record> select = this.fullTextSelect(tenantId, context, Collections.singletonList(field("source_code")), false, pushDown);
-                select = select.and(aclCondition(Resource.FLOW, NamespaceAccessControl.ReadAction.LIST));
+                select = select.and(this.filter(filters, null, Resource.FLOW));
 
                 if (query != null && !regex) {
                     select = select.and(this.findSourceCodeCondition(query));
@@ -1322,9 +1310,16 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
     }
 
     @Override
-    public Flux<Flow> findAsync(String tenantId, @Nullable List<QueryFilter> filters, NamespaceAccessControl.ReadAction action) {
-        Condition condition = filters == null || filters.isEmpty() ? null : this.filter(filters, null, Resource.FLOW);
-        return findAsync(defaultFilter(tenantId).and(aclCondition(Resource.FLOW, action)), condition);
+    public Flux<Flow> findAsync(String tenantId, List<QueryFilter> filters) {
+        return this.findAsync(tenantId, filters, Resource.FLOW);
+    }
+
+    protected Flux<Flow> findAsync(String tenantId, @Nullable List<QueryFilter> filters, QueryFilter.Resource resource) {
+        if (filters == null || filters.isEmpty()) {
+            return findAsync(defaultFilter(tenantId), null);
+        }
+        Condition condition = this.filter(filters, null, resource);
+        return findAsync(defaultFilter(tenantId), condition);
     }
 
     protected final Flux<Flow> findAsync(Condition defaultFilter, Condition condition, OrderField<Flow>... orderByFields) {
@@ -1423,8 +1418,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
 
                 // Apply Where filter
                 selectConditionStep = where(selectConditionStep, filterService, descriptors.getWhere(), fieldsMapping)
-                    .and(this.filter(query.globalFilters(), null, Resource.FLOW))
-                    .and(aclCondition(Resource.FLOW, NamespaceAccessControl.ReadAction.LIST));
+                    .and(this.filter(query.globalFilters(), null, Resource.FLOW));
 
                 List<? extends ColumnDescriptor<Flows.Fields>> columnsWithoutDateWithOutAggs = columnsWithoutDate.values().stream()
                     .filter(column -> column.getAgg() == null)
@@ -1472,8 +1466,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                 filters,
                 getFieldsMapping()
             )
-                .and(this.filter(query.globalFilters(), null, Resource.FLOW))
-                .and(aclCondition(Resource.FLOW, NamespaceAccessControl.ReadAction.LIST));
+                .and(this.filter(query.globalFilters(), null, Resource.FLOW));
 
             Record result = selectConditionStep.fetchOne();
 

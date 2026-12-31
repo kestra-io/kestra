@@ -34,7 +34,6 @@ import io.kestra.core.models.validations.ValidateConstraintViolation;
 import io.kestra.core.models.validations.ValidationError;
 import io.kestra.core.queues.QueueException;
 import io.kestra.core.repositories.FlowRepositoryInterface;
-import io.kestra.core.repositories.NamespaceAccessControl.ReadAction;
 import io.kestra.core.security.SecurityConfiguration;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.serializers.YamlParser;
@@ -265,8 +264,7 @@ public class FlowController {
             flowRepository.find(
                 paging.toPageable(),
                 tenantService.resolveTenant(),
-                filters,
-                ReadAction.LIST
+                filters
             )
         );
     }
@@ -859,7 +857,7 @@ public class FlowController {
         // Drafts are not exportable: a draft-headed flow falls back to its last saved revision, and a
         // flow that has only ever been a draft is omitted. Consumers such as the Git sync plugin read
         // this ZIP as the authoritative set of saved flows.
-        var flows = flowRepository.findWithSourceExcludingDrafts(Pageable.UNPAGED, tenantService.resolveTenant(), filters, ReadAction.EXPORT);
+        var flows = flowRepository.findWithSourceExcludingDrafts(Pageable.UNPAGED, tenantService.resolveTenant(), filters);
         var bytes = HasSource.asZipFile(flows, flow -> flow.getNamespace() + "-" + flow.getId() + ".yml");
 
         return HttpResponse.ok(bytes).header("Content-Disposition", "attachment; filename=\"flows.zip\"");
@@ -1024,7 +1022,7 @@ public class FlowController {
         @QueryFilterFormat(Resource.FLOW) List<QueryFilter> filters) {
         return HttpResponse.ok(
             CSVUtils.toCSVFlux(
-                flowRepository.findAsync(this.tenantService.resolveTenant(), filters, ReadAction.EXPORT),
+                flowRepository.findAsync(this.tenantService.resolveTenant(), filters),
                 objectMapper
             )
         )

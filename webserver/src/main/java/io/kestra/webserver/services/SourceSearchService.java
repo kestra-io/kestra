@@ -10,6 +10,7 @@ import java.util.regex.Pattern;
 import io.kestra.core.exceptions.DeserializationException;
 import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.models.Label;
+import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.SearchResult;
 import io.kestra.core.models.SourceMatch;
 import io.kestra.core.models.flows.Flow;
@@ -64,7 +65,7 @@ public class SourceSearchService {
         SourceSearchMatcher.ensureSafeQuery(query, regex);
 
         return flowRepository
-            .findSourceCode(pageable, query, caseSensitive, wholeWord, regex, scope, tenantId, namespace)
+            .findSourceCode(pageable, query, caseSensitive, wholeWord, regex, scope, tenantId, namespace, readFilters())
             .map(result -> new SourceSearchResult(
                 result.getModel().getNamespace(),
                 result.getModel().getId(),
@@ -87,7 +88,7 @@ public class SourceSearchService {
         SourceSearchMatcher.ensureValidReplacement(pattern, replacement, regex);
         String effectiveReplacement = regex ? replacement : Matcher.quoteReplacement(replacement);
 
-        List<SearchResult<Flow>> matched = flowRepository.findSourceCode(Pageable.UNPAGED, query, caseSensitive, wholeWord, regex, scope, tenantId, namespace);
+        List<SearchResult<Flow>> matched = flowRepository.findSourceCode(Pageable.UNPAGED, query, caseSensitive, wholeWord, regex, scope, tenantId, namespace, readFilters());
 
         List<SourceSearchReplacePreviewResponse.FlowMatches> flows = new ArrayList<>(matched.size());
         int totalMatches = 0;
@@ -123,7 +124,7 @@ public class SourceSearchService {
         List<SkippedFlow> skipped = new ArrayList<>();
 
         for (IdWithNamespace ref : selection) {
-            Optional<FlowWithSource> existing = flowRepository.findByIdWithSource(tenantId, ref.getNamespace(), ref.getId()).filter(this::isVisible);
+            Optional<FlowWithSource> existing = flowRepository.findByIdWithSource(tenantId, ref.getNamespace(), ref.getId());
             if (existing.isEmpty()) {
                 skipped.add(SkippedFlow.of(ref, SkipReason.NOT_FOUND));
                 continue;
@@ -165,7 +166,7 @@ public class SourceSearchService {
         int column
     ) throws QueueException {
         IdWithNamespace ref = new IdWithNamespace(namespace, id);
-        Optional<FlowWithSource> existing = flowRepository.findByIdWithSource(tenantId, namespace, id).filter(this::isVisible);
+        Optional<FlowWithSource> existing = flowRepository.findByIdWithSource(tenantId, namespace, id);
         if (existing.isEmpty()) {
             return skippedOnly(ref, SkipReason.NOT_FOUND);
         }
@@ -214,10 +215,10 @@ public class SourceSearchService {
     }
 
     /**
-     * Whether the caller may know that the given flow exists. A flow that is not visible is reported as not found.
+     * Filters added to every search, which an edition can use to keep only the flows the caller may read.
      */
-    protected boolean isVisible(FlowInterface flow) {
-        return true;
+    protected List<QueryFilter> readFilters() {
+        return List.of();
     }
 
     /**

@@ -8,7 +8,6 @@ import io.kestra.core.mcp.models.McpToolAnnotations;
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.repositories.FlowRepositoryInterface;
-import io.kestra.core.repositories.NamespaceAccessControl.ReadAction;
 import io.kestra.core.utils.Strings;
 import io.kestra.webserver.converters.QueryFilterFormat;
 import io.kestra.webserver.services.ai.agent.AgentCallContext;
@@ -62,7 +61,7 @@ public class ListFlowsTool implements McpPlatformTool {
         String tenant = context.tenant();
         int pageNumber = ToolPages.pageNumber(page);
 
-        var flows = flowRepository.find(PageableUtils.from(pageNumber, MAX_RESULTS), tenant, filters, ReadAction.LIST);
+        var flows = flowRepository.find(PageableUtils.from(pageNumber, MAX_RESULTS), tenant, filters);
 
         return new Result(
             flows.stream()

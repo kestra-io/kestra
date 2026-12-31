@@ -1,5 +1,4 @@
 import {describe, expect, it} from "vitest"
-import {decodeSearchParams} from "@kestra-io/design-system"
 import {chartFiltersFromQuery, originFiltersAsLabelFilters} from "./executionOrigin"
 import {routeQueryToQueryFilters} from "./queryFilters"
 
@@ -63,9 +62,10 @@ describe("originFiltersAsLabelFilters", () => {
 })
 
 describe("chartFiltersFromQuery", () => {
-    it("should leave the chart filters of a query without origin as they were", () => {
+    it("should send chart filters in the same shape as search, with label keys kept as maps", () => {
         const query = {"filters[state][IN]": "FAILED", "filters[labels][EQUALS][env]": "prod"}
-        expect(chartFiltersFromQuery(query)).toEqual(decodeSearchParams(query))
+        expect(chartFiltersFromQuery(query)).toEqual(routeQueryToQueryFilters(query))
+        expect(chartFiltersFromQuery(query)).toContainEqual({field: "labels", operation: "EQUALS", value: {env: "prod"}})
     })
 
     it("should send the origin to charts as a keyed system.from label filter", () => {
@@ -74,27 +74,35 @@ describe("chartFiltersFromQuery", () => {
             "filters[origin][IN]": "trigger",
         })).toEqual([
             {field: "state", operation: "IN", value: "FAILED"},
-            {field: "labels", operation: "IN", value: {"system.from": ["trigger"]}},
+            {field: "labels", operation: "IN", value: {"system.from": "trigger"}},
         ])
     })
 
-    it("should send several origins as one flat label filter, since charts reject logical groups", () => {
+    it("should send several origins as an OR group of system.from label filters", () => {
+        expect(chartFiltersFromQuery({"filters[origin][IN]": "ui,trigger"})).toEqual([
+            {
+                logical: "or",
+                children: [
+                    {field: "labels", operation: "IN", value: {"system.from": "ui"}},
+                    {field: "labels", operation: "IN", value: {"system.from": "trigger"}},
+                ],
+            },
+        ])
+    })
+
+    it("should keep an OR group, origin included, instead of flattening it", () => {
         expect(chartFiltersFromQuery({
-            "filters[origin][IN]": "ui,trigger",
-            "filters[origin][NOT_IN]": ["ui"],
-        })).toEqual([
-            {field: "labels", operation: "IN", value: {"system.from": ["ui", "trigger"]}},
-            {field: "labels", operation: "NOT_IN", value: {"system.from": ["ui"]}},
-        ])
-    })
-
-    it("should flatten an origin set in an OR group like every other chart filter", () => {
-        const filters = chartFiltersFromQuery({
             "filters[or][0][state][IN]": "FAILED",
             "filters[or][1][origin][IN]": "ui",
-        })
-        expect(filters.every(filter => filter.field !== undefined && filter.logical === undefined)).toBe(true)
-        expect(filters).toContainEqual({field: "labels", operation: "IN", value: {"system.from": ["ui"]}})
+        })).toEqual([
+            {
+                logical: "or",
+                children: [
+                    {field: "state", operation: "IN", value: "FAILED"},
+                    {field: "labels", operation: "IN", value: {"system.from": "ui"}},
+                ],
+            },
+        ])
     })
 })
 

@@ -421,6 +421,25 @@ public class LoopCaseTest {
         }));
     }
 
+    public void loopValuesChange(Execution execution) {
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+
+        List<Execution> subExecutions = executionRepository.findLoopSubExecutions(execution.getTenantId(), execution.getId(), null);
+        assertThat(subExecutions).hasSize(3);
+        assertThat(subExecutions)
+            .extracting(sub -> sub.getLoopRun().index() + "=" + sub.getLoopRun().value())
+            .containsExactlyInAnyOrder("0=a", "1=b", "2=c");
+    }
+
+    public void loopMapValuesChange(Execution execution) {
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+
+        List<Execution> subExecutions = executionRepository.findLoopSubExecutions(execution.getTenantId(), execution.getId(), null);
+        assertThat(subExecutions)
+            .extracting(sub -> sub.getLoopRun().key() + "=" + sub.getLoopRun().value())
+            .containsExactlyInAnyOrder("k1=a", "k2=b", "k3=c");
+    }
+
     public void loopValuesFromUri(Execution execution) throws InternalException {
         // Then — values loaded from an ION file URI created by a preceding Write task
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);

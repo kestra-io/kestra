@@ -1,0 +1,26 @@
+id: loop-map-values-change
+namespace: io.kestra.tests
+
+tasks:
+  - id: init
+    type: io.kestra.plugin.core.kv.Set
+    key: loop_map_values_change
+    value:
+      k1: a
+      k2: b
+      k3: c
+    kvType: JSON
+  - id: loop
+    type: io.kestra.plugin.core.flow.Loop
+    values: "{{ kv('loop_map_values_change') }}"
+    concurrencyLimit: 1
+    tasks:
+      - id: change
+        type: io.kestra.plugin.core.kv.Set
+        runIf: "{{ item.index == 0 }}"
+        key: loop_map_values_change
+        value:
+          x1: X
+          x2: Y
+          x3: Z
+        kvType: JSON

@@ -334,17 +334,17 @@
                     <template v-else-if="col.prop === 'trigger.variables.executionId'">
                         <RouterLink
                             data-test="executions-parent-execution-link"
-                            v-if="scope.row?.trigger?.type === 'io.kestra.plugin.core.flow.Subflow' && scope.row?.trigger?.variables?.executionId"
+                            v-if="scope.row?.trigger?.type === 'io.kestra.plugin.core.flow.Subflow' && scope.row?.trigger?.variables?.executionId && scope.row?.trigger?.variables?.namespace && scope.row?.trigger?.variables?.flowId"
                             :to="{
                                 name: 'executions/update',
                                 params: {
-                                    namespace: scope.row?.namespace,
-                                    flowId: scope.row?.flowId,
-                                    id: scope.row?.trigger?.variables?.executionId
+                                    namespace: scope.row.trigger.variables.namespace,
+                                    flowId: scope.row.trigger.variables.flowId,
+                                    id: scope.row.trigger.variables.executionId
                                 }
                             }"
                         >
-                            <KsId :value="scope.row?.trigger?.variables?.executionId" :shrink="true" />
+                            <KsId :value="scope.row.trigger.variables.executionId" :shrink="true" />
                         </RouterLink>
                         <span v-else>-</span>
                     </template>

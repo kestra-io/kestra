@@ -613,6 +613,47 @@ export const HoverButtonLabelIsNotClipped: Story = {
     parameters: {controls: {disable: true}, docs: {description: {story: "The label of a button inside a hover, such as Copy, stays readable where the hover reaches past the editor: neither the editor's own bounds nor a neighbouring panel stacked above the editor hides it."}}},
 }
 
+export const ContextMenuIsOpaque: Story = {
+    render: () => ({
+        components: {KsEditor},
+        setup() {
+            const {isDark} = useTheme()
+            return {value: ref(YAML_SAMPLE), isDark}
+        },
+        template: `<div style="padding:24px;height:400px">
+            <ks-editor v-model="value" lang="yaml" :theme="isDark ? 'dark' : 'light'" />
+        </div>`,
+    }),
+    play: async ({canvasElement}) => {
+        const line = await waitFor(() => {
+            const found = canvasElement.querySelector<HTMLElement>(".view-line span span")
+            expect(found).not.toBeNull()
+            return found!
+        }, {timeout: 15000})
+        const {left, top} = line.getBoundingClientRect()
+        line.dispatchEvent(new MouseEvent("contextmenu", {bubbles: true, cancelable: true, button: 2, clientX: left + 4, clientY: top + 4}))
+
+        const menu = await waitFor(() => {
+            const found = [...document.querySelectorAll(".shadow-root-host")]
+                .map(host => host.shadowRoot?.querySelector<HTMLElement>("[role='menu']"))
+                .find(Boolean)
+            expect(found).toBeTruthy()
+            return found!
+        }, {timeout: 5000})
+
+        const probe = document.createElement("div")
+        probe.style.backgroundColor = "var(--ks-bg-elevated)"
+        canvasElement.append(probe)
+        const expected = getComputedStyle(probe).backgroundColor
+        probe.remove()
+
+        let surface: HTMLElement | null = menu
+        while (surface && getComputedStyle(surface).backgroundColor === "rgba(0, 0, 0, 0)") surface = surface.parentElement
+        await expect(surface && getComputedStyle(surface).backgroundColor).toBe(expected)
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "The right-click menu has the elevated surface of the app theme behind its items, so they stay readable over the code."}}},
+}
+
 export const RunGlyphs: Story = {
     render: () => ({
         setup() {

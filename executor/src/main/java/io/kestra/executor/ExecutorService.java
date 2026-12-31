@@ -1921,7 +1921,9 @@ public class ExecutorService {
 
         // declared dynamic tasks
         if (!ListUtils.isEmpty(workerTaskResult.getDynamicTaskRuns())) {
-            taskRuns.addAll(workerTaskResult.getDynamicTaskRuns());
+            workerTaskResult.getDynamicTaskRuns().stream()
+                .map(dynamicTaskRun -> dynamicTaskRun.toBuilder().tenantId(execution.getTenantId()).build())
+                .forEach(taskRuns::add);
         }
 
         if (taskRuns.size() > ListUtils.emptyOnNull(execution.getTaskRunList()).size()) {

@@ -105,9 +105,10 @@
 
     import {useRoute} from "vue-router"
     import {routeFamily} from "../../../utils/routeFamily"
+    import {routeQueryToQueryFilters} from "../../../utils/queryFilters"
     const route = useRoute()
 
-    import {decodeSearchParams, KsDropdown, KsDropdownMenu, KsDropdownItem, KsSkeleton, KsTooltip} from "@kestra-io/design-system"
+    import {KsDropdown, KsDropdownMenu, KsDropdownItem, KsSkeleton, KsTooltip} from "@kestra-io/design-system"
 
     import {useDashboardStore} from "../../../stores/dashboard"
     const dashboardStore = useDashboardStore()
@@ -181,7 +182,7 @@
 
         const exported = await dashboardStore.export(props.dashboard, chart, {
             ...pagination,
-            filters: filters.value.concat(decodeSearchParams(route.query) as QueryFilter[] ?? [], chartFilters),
+            filters: filters.value.concat(routeQueryToQueryFilters(route.query), chartFilters),
         }, format)
 
         if (!exported) toast.warning(t("dashboards.exportEmpty"))

@@ -27,7 +27,7 @@ import lombok.extern.jackson.Jacksonized;
 public class FlowUsage {
 
     // Namespace used for 'Getting Started' flows.
-    private static final String TUTORIAL_NAMESPACE = "tutorial";
+    public static final String TUTORIAL_NAMESPACE = "tutorial";
 
     private final Long count;
     private final Long namespacesCount;

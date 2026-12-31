@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {computeDurationBreakdown, computeLongestTaskRunDuration} from "./durationBreakdown"
+import {breakpointStops, computeDurationBreakdown, computeLongestTaskRunDuration} from "./durationBreakdown"
 
 describe("computeDurationBreakdown", () => {
     it("should return zeroed breakdown when there is no history", () => {
@@ -100,16 +100,22 @@ describe("computeDurationBreakdown", () => {
         expect(result.isRunning).toBe(true)
     })
 
-    it("should treat a breakpoint as paused and a killing teardown as running", () => {
+    it("should leave the time stopped at a breakpoint out and count a killing teardown as running", () => {
         const breakpoint = computeDurationBreakdown([
             {date: 0, state: "RUNNING"},
-            {date: 500, state: "BREAKPOINT"},
-            {date: 2_500, state: "RUNNING"},
-            {date: 3_000, state: "SUCCESS"},
+            {date: 1_000, state: "BREAKPOINT"},
+            {date: 601_000, state: "RUNNING"},
+            {date: 604_000, state: "SUCCESS"},
         ])
 
-        expect(breakpoint.paused).toBe(2_000)
-        expect(breakpoint.running).toBe(1_000)
+        expect(breakpoint).toEqual({total: 4_000, queued: 0, running: 4_000, paused: 0, isRunning: false})
+
+        const stopped = computeDurationBreakdown([
+            {date: 0, state: "RUNNING"},
+            {date: 1_000, state: "BREAKPOINT"},
+        ], 601_000)
+
+        expect(stopped.total).toBe(1_000)
 
         const killed = computeDurationBreakdown([
             {date: 0, state: "RUNNING"},
@@ -120,6 +126,24 @@ describe("computeDurationBreakdown", () => {
         expect(killed.running).toBe(1_250)
         expect(killed.paused).toBe(0)
         expect(killed.queued).toBe(0)
+    })
+
+    it("should leave out the time the whole run was stopped at a breakpoint from a parent that never stopped itself", () => {
+        const run = [
+            {date: 0, state: "RUNNING"},
+            {date: 1_000, state: "BREAKPOINT"},
+            {date: 601_000, state: "RUNNING"},
+            {date: 604_000, state: "SUCCESS"},
+        ]
+        const group = [
+            {date: 0, state: "RUNNING"},
+            {date: 604_000, state: "SUCCESS"},
+        ]
+
+        expect(computeDurationBreakdown(group, 604_000, breakpointStops(run)).total).toBe(4_000)
+
+        const stillStopped = breakpointStops(run.slice(0, 2))
+        expect(computeDurationBreakdown([{date: 0, state: "RUNNING"}], 601_000, stillStopped).total).toBe(1_000)
     })
 
     it("should accept ISO string and Moment-like dates, sorting out-of-order entries", () => {

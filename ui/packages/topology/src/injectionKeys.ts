@@ -2,6 +2,7 @@ import type {ComputedRef, InjectionKey} from "vue"
 import type {GraphExecution} from "./utils/vueFlowUtils"
 import type {LoopLaneData} from "./utils/loopOutcome"
 import type {TaskDiffStatus} from "./utils/flowDiff"
+import type {BreakpointStop} from "./misc/durationBreakdown"
 
 export const EXECUTION_INJECTION_KEY = Symbol("execution-injection-key") as InjectionKey<ComputedRef<GraphExecution | undefined>>
 export const SUBFLOWS_EXECUTIONS_INJECTION_KEY = Symbol("subflows-executions-injection-key") as InjectionKey<ComputedRef<Record<string, GraphExecution>>>
@@ -11,6 +12,7 @@ export const DROP_EDGE_INJECTION_KEY = Symbol("drop-edge-injection-key") as Inje
 export const DRAGGING_NODE_INJECTION_KEY = Symbol("dragging-node-injection-key") as InjectionKey<ComputedRef<boolean>>
 export const CANVAS_HOVERED_INJECTION_KEY = Symbol("canvas-hovered-injection-key") as InjectionKey<ComputedRef<boolean>>
 export const LOOP_LANES_INJECTION_KEY = Symbol("loop-lanes-injection-key") as InjectionKey<ComputedRef<Record<string, LoopLaneData>>>
+export const BREAKPOINT_STOPS_INJECTION_KEY = Symbol("breakpoint-stops-injection-key") as InjectionKey<ComputedRef<BreakpointStop[]>>
 export const ARTIFACT_COUNTS_INJECTION_KEY = Symbol("artifact-counts-injection-key") as InjectionKey<ComputedRef<Record<string, number>>>
 
 export interface TracedPath {

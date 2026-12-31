@@ -14,6 +14,7 @@ import org.slf4j.event.Level;
 import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.killswitch.EvaluationType;
 import io.kestra.core.killswitch.KillSwitchService;
+import io.kestra.core.models.Label;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.models.executions.LoopExecutionEvent;
@@ -354,6 +355,44 @@ class LoopExecutionEventMessageHandlerTest {
     }
 
     @Test
+    void shouldCancelTheParentExecutionWhenItIsCancelKillSwitched() {
+        var parent = runningParentExecution();
+        var message = iterationEnd(parent);
+        when(killSwitchService.evaluate(parent.getId())).thenReturn(EvaluationType.CANCEL);
+
+        Optional<ExecutorContext> result = handler.handle(message);
+
+        assertThat(result).isPresent();
+        assertThat(result.get().getExecution().getState().getCurrent()).isEqualTo(State.Type.CANCELLED);
+        assertThat(result.get().getExecution().getLabels()).contains(new Label(Label.KILL_SWITCH, "cancelled"));
+    }
+
+    @Test
+    void shouldKillTheParentExecutionWhenItIsKillKillSwitched() {
+        var parent = runningParentExecution();
+        var message = iterationEnd(parent);
+        when(killSwitchService.evaluate(parent.getId())).thenReturn(EvaluationType.KILL);
+
+        Optional<ExecutorContext> result = handler.handle(message);
+
+        assertThat(result).isPresent();
+        assertThat(result.get().getExecution().getState().getCurrent()).isEqualTo(State.Type.KILLING);
+        assertThat(result.get().getExecution().getLabels()).contains(new Label(Label.KILL_SWITCH, "killed"));
+    }
+
+    @Test
+    void shouldNotActAgainWhenTheKillKillSwitchedParentIsAlreadyKilling() {
+        var parent = runningParentExecution();
+        executionRepository.save(parent.withState(State.Type.KILLING));
+        var message = iterationEnd(parent);
+        when(killSwitchService.evaluate(parent.getId())).thenReturn(EvaluationType.KILL);
+
+        Optional<ExecutorContext> result = handler.handle(message);
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
     void shouldFailOnlyThisExecutionWhenLoopValuesShrinkBetweenIterations() throws InternalException, IOException {
         // Given — a loop whose 'values' is re-resolved from a KV that a child task can mutate;
         // it initially resolves to 3 elements (matching the saved iterationCount), then a
@@ -594,6 +633,18 @@ class LoopExecutionEventMessageHandlerTest {
         assertThat(taskOutputService.getOutputs(loopTaskRun))
             .containsEntry(Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("FAILED", 2, "SUCCESS", 1));
         assertThat(TestsUtils.awaitLogs(logs, 1).getFirst().getMessage()).contains("sub-execution-2").contains("FAILED");
+    }
+
+    private Execution runningParentExecution() {
+        var flow = flowRepository.create(GenericFlow.of(loopFlow()));
+        var parent = Execution.newExecution(flow, Collections.emptyList()).withState(State.Type.RUNNING);
+        executionRepository.save(parent);
+        return parent;
+    }
+
+    private LoopExecutionEvent iterationEnd(Execution parent) {
+        var loopRun = new LoopRun(parent, "loop", IdUtils.create(), 0, null, "a", null, false);
+        return new LoopExecutionEvent(loopRun, IdUtils.create(), State.Type.SUCCESS, null, null);
     }
 
     private Flow loopFlow() {

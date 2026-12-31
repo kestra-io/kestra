@@ -51,7 +51,7 @@ public class SubflowExecutionEndMessageHandler implements MessageHandler<Subflow
             log.warn("Ignoring subflow execution end for child execution {} as there is a kill switch in it", message.childExecution().getId());
             return;
         }
-        if (killSwitchService.evaluate(message.parentExecutionId()) != EvaluationType.PASS) {
+        if (killSwitchService.evaluate(message.parentExecutionId()) == EvaluationType.IGNORE) {
             log.warn("Ignoring subflow execution end for parent execution {} as there is a kill switch in it", message.parentExecutionId());
             return;
         }

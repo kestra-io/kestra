@@ -1,7 +1,7 @@
 <template>
     <div class="review-form">
         <div class="fields">
-            <KsText v-if="title" tag="p" size="large" class="title" data-test="review-title">{{ title }}</KsText>
+            <KsText v-if="title && !hideTitle" tag="p" size="large" class="title" data-test="review-title">{{ title }}</KsText>
             <slot :due :outputs />
             <KsForm
                 v-if="!readonly"
@@ -53,9 +53,10 @@
         task: ApprovalTask;
         readonly?: boolean;
         hideDecisions?: boolean;
+        hideTitle?: boolean;
     }>()
 
-    const emit = defineEmits<{reviewed: [decision: ReviewDecision]}>()
+    const emit = defineEmits<{reviewed: [decision: ReviewDecision]; failed: [error: unknown]}>()
 
     const REVIEW_COMMENT_PLACEHOLDER = "-"
 
@@ -100,9 +101,12 @@
                 commentField.value?.$el?.scrollIntoView({block: "nearest"})
                 return
             }
-            if (!valid || !await send(decision, inputsToFormData(inputsList.value, inputs.value) ?? undefined)) {
-                return
-            }
+            if (!valid) return
+            const sent = await send(decision, inputsToFormData(inputsList.value, inputs.value) ?? undefined).catch((e: unknown) => {
+                emit("failed", e)
+                throw e
+            })
+            if (!sent) return
             emit("reviewed", decision)
             toast.success(t("approval.review done"))
         })

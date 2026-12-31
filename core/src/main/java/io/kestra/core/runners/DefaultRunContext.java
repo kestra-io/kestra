@@ -59,7 +59,7 @@ public class DefaultRunContext extends RunContext {
     // suffix so the result stays within Task.ID_MAX_LENGTH (250 + 1 + 5 = 256) while staying collision-safe.
     private static final int TASK_ID_TRUNCATED_PREFIX_LENGTH = 250;
 
-    // Injected manually inside init(ApplicationContext)
+    // Injected manually inside init(ApplicationContext), which RunContextFactory never calls: an accessor must handle a service that is still null
     private ApplicationContext applicationContext;
     private VariableRenderer variableRenderer;
     private MetricRegistry meterRegistry;
@@ -384,7 +384,6 @@ public class DefaultRunContext extends RunContext {
 
     @Override
     public <T> void validate(T bean) {
-        // It can be null in unit test as init() is not always called there
         Validator theValidator = validator != null ? validator : applicationContext.getBean(Validator.class);
         Set<ConstraintViolation<T>> violations = theValidator.validate(bean);
         if (!violations.isEmpty()) {
@@ -699,7 +698,7 @@ public class DefaultRunContext extends RunContext {
      */
     @Override
     public String version() {
-        return this.isInitialized() ? version.getVersion() : null;
+        return (version != null ? version : applicationContext.getBean(VersionProvider.class)).getVersion();
     }
 
     @Override
@@ -737,7 +736,7 @@ public class DefaultRunContext extends RunContext {
 
     @Override
     public LocalPath localPath() {
-        return localPath;
+        return localPath != null ? localPath : applicationContext.getBean(LocalPathFactory.class).createLocalPath(this);
     }
 
     @Override
@@ -747,12 +746,12 @@ public class DefaultRunContext extends RunContext {
 
     @Override
     public SDK sdk() {
-        return this.sdk;
+        return sdk != null ? sdk : applicationContext.getBean(RunContextSDKFactory.class).create(applicationContext, this);
     }
 
     @Override
     public Traces traces() {
-        return this.traces;
+        return traces != null ? traces : applicationContext.getBean(RunContextTracesFactory.class).create(applicationContext, this);
     }
 
     /**

@@ -17,13 +17,28 @@ function distinct<T>(val: T[] | undefined): T[] {
     return Array.from(new Set(val ?? []))
 }
 
+interface FlowLabel {
+    key?: unknown;
+    value?: unknown;
+}
+
 interface ParsedFlow {
     id?: string;
     namespace?: string;
     inputs?: {id?: string; type?: string; inputs?: {id?: string}[]}[];
     variables?: Record<string, unknown>;
-    labels?: Record<string, unknown>;
+    labels?: Record<string, unknown> | (FlowLabel | null)[];
     triggers?: {type: string}[];
+}
+
+function labelKeys(labels: ParsedFlow["labels"]): string[] {
+    if (Array.isArray(labels)) {
+        return labels.flatMap(label => typeof label?.key === "string" ? [label.key] : [])
+    }
+    if (isPlainObject(labels)) {
+        return Object.keys(labels)
+    }
+    return []
 }
 
 // Pebble functions only valid inside a flow-root input's `values`/`expression` (rendered on the
@@ -252,7 +267,7 @@ export class FlowAutoCompletion extends YamlAutoCompletion {
                 return distinct(reachable.map(task => task.id)).filter(taskId => taskId !== currentTaskId)
             }
             case "labels":
-                return Promise.resolve(Object.keys(parsed?.labels ?? {}))
+                return Promise.resolve(distinct(labelKeys(parsed?.labels)))
             case "flow":
                 return Promise.resolve(["id", "namespace", "revision", "tenantId"])
             case "execution":

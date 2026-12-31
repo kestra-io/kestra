@@ -49,6 +49,90 @@ describe.each([
     })
 })
 
+function rangeOf(item: monaco.languages.CompletionItem): monaco.IRange {
+    return "startColumn" in item.range ? item.range : item.range.insert
+}
+
+async function functionParameterSuggestions(text: string, suggestions: string[]) {
+    const spy = vi.spyOn(monaco.languages, "registerCompletionItemProvider")
+        .mockImplementation(() => ({dispose: () => {}}))
+    const model = monaco.editor.createModel(text)
+    try {
+        registerFunctionParametersAutoCompletion(
+            [],
+            Object.assign(new PebbleAutoCompletion(), {
+                functionAutoCompletion: () => Promise.resolve(suggestions),
+            }),
+            ["yaml"],
+        )
+        const provider = spy.mock.calls[0][1]
+        const result = await provider.provideCompletionItems(
+            model,
+            new monaco.Position(1, text.length + 1),
+            {triggerKind: monaco.languages.CompletionTriggerKind.Invoke},
+            new monaco.CancellationTokenSource().token,
+        )
+        return (result?.suggestions ?? []).map((item) => {
+            const range = rangeOf(item)
+            return {
+                label: String(item.label),
+                typed: model.getValueInRange(range),
+                startColumn: range.startColumn,
+                endColumn: range.endColumn,
+                afterInsert: text.slice(0, range.startColumn - 1) + item.insertText + text.slice(range.endColumn - 1),
+            }
+        })
+    } finally {
+        model.dispose()
+        spy.mockRestore()
+    }
+}
+
+describe("function parameter autocomplete", () => {
+    it.each([
+        ["kv", "'my_kv'", "my_kv"],
+        ["secret", "'MY_SECRET'", "MY_SECRET"],
+        ["tasksWithState", "'SUCCESS'", "SUCCESS"],
+    ])("suggests filterable %s values right after an opening quote", async (fnName, quoted, label) => {
+        const text = `{{ ${fnName}('`
+        const [suggestion] = await functionParameterSuggestions(text, [quoted])
+        expect(suggestion).toBeDefined()
+        expect(suggestion.label).toBe(label)
+        expect(suggestion.typed).toBe("")
+        expect(suggestion.startColumn).toBe(text.length + 1)
+        expect(suggestion.endColumn).toBe(text.length + 1)
+        expect(suggestion.afterInsert).toBe(`${text}${label}'`)
+    })
+
+    it("suggests filterable values right after an open parenthesis", async () => {
+        const text = "{{ kv("
+        const [suggestion] = await functionParameterSuggestions(text, ["'my_kv'"])
+        expect(suggestion).toBeDefined()
+        expect(suggestion.label).toBe("my_kv")
+        expect(suggestion.typed).toBe("")
+        expect(suggestion.startColumn).toBe(text.length + 1)
+        expect(suggestion.endColumn).toBe(text.length + 1)
+        expect(suggestion.afterInsert).toBe(`${text}'my_kv'`)
+    })
+
+    it("filters on the partial word after an opening quote", async () => {
+        const text = "{{ kv('my"
+        const [suggestion] = await functionParameterSuggestions(text, ["'my_kv'"])
+        expect(suggestion).toBeDefined()
+        expect(suggestion.typed).toBe("my")
+        expect(suggestion.label.startsWith(suggestion.typed)).toBe(true)
+        expect(suggestion.afterInsert).toBe("{{ kv('my_kv'")
+    })
+
+    it("keeps double quotes when completing a double-quoted argument", async () => {
+        const text = "{{ kv(\""
+        const [suggestion] = await functionParameterSuggestions(text, ["'my_kv'"])
+        expect(suggestion).toBeDefined()
+        expect(suggestion.typed).toBe("")
+        expect(suggestion.afterInsert).toBe("{{ kv(\"my_kv\"")
+    })
+})
+
 describe("endOfWordColumn", () => {
     it("returns the column at the end of the word under the cursor", () => {
         const model = monaco.editor.createModel("{{ inputs")

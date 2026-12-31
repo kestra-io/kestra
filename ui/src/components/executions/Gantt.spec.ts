@@ -346,6 +346,70 @@ describe("Gantt selection", () => {
         }
     })
 
+    it("shouldEndTheTimelineWhereTheRunStoppedWhenALoopIterationIsOnABreakpoint", async () => {
+        const loopRunning = [
+            {state: "CREATED", date: "2026-10-08T00:00:00Z"},
+            {state: "RUNNING", date: "2026-10-08T00:00:00Z"},
+        ]
+        const {wrapper, store} = await mountGantt(
+            [{id: "per_region", type: "io.kestra.plugin.core.flow.Loop", tasks: []}],
+            [{id: "tr-1", taskId: "per_region", state: {current: "RUNNING", histories: loopRunning}}],
+        )
+        try {
+            store.execution = {
+                ...store.execution!,
+                state: {
+                    current: "BREAKPOINT",
+                    histories: [...loopRunning, {state: "BREAKPOINT", date: "2026-10-08T00:00:04Z"}],
+                },
+            } as Execution
+            await flushPromises()
+
+            expect(wrapper.get("[data-test='gantt-scale']").text()).toBe("0s4s")
+        } finally {
+            wrapper.unmount()
+        }
+    })
+
+    it("shouldKeepANestedRunningParentWithinTheTimelineWhenTheRunIsOnABreakpoint", async () => {
+        const runningFrom = (date: string) => [{state: "CREATED", date}, {state: "RUNNING", date}]
+        const {wrapper, store} = await mountGantt(
+            [{
+                id: "group",
+                type: "io.kestra.plugin.core.flow.Sequential",
+                tasks: [{id: "check", type: "io.kestra.plugin.core.flow.If", then: [logTask("check_volume")]}],
+            }],
+            [
+                {id: "tr-group", taskId: "group", state: {current: "RUNNING", histories: runningFrom("2026-10-08T00:00:00Z")}},
+                {id: "tr-check", taskId: "check", parentTaskRunId: "tr-group", state: {current: "RUNNING", histories: runningFrom("2026-10-08T00:00:02Z")}},
+                {
+                    id: "tr-check-volume",
+                    taskId: "check_volume",
+                    parentTaskRunId: "tr-check",
+                    state: {current: "BREAKPOINT", histories: [
+                        {state: "CREATED", date: "2026-10-08T00:00:04Z"},
+                        {state: "BREAKPOINT", date: "2026-10-08T00:00:04Z"},
+                    ]},
+                },
+            ],
+        )
+        try {
+            store.execution = {
+                ...store.execution!,
+                state: {
+                    current: "BREAKPOINT",
+                    histories: [...runningFrom("2026-10-08T00:00:00Z"), {state: "BREAKPOINT", date: "2026-10-08T00:00:04Z"}],
+                },
+            } as Execution
+            await flushPromises()
+
+            const bar = wrapper.get("[data-row-key='tr:tr-check'] [data-test='gantt-task-bar']")
+            expect(bar.attributes("style")).toContain("left: 50%")
+        } finally {
+            wrapper.unmount()
+        }
+    })
+
     it("shouldRenderChevronOnLoopRowWhenFlowIsLoadedAfterTheExecution", async () => {
         const {wrapper} = await mountGantt(
             [{id: "per_region", type: "io.kestra.plugin.core.flow.Loop", tasks: []}],

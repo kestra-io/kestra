@@ -190,6 +190,8 @@
         subject?: string;
         execution?: GraphExecution;
         compact?: boolean;
+        /** Epoch milliseconds at which a still-running duration stops counting, instead of now. */
+        stoppedAt?: number;
     }>(), {
         histories: undefined,
         interval: 100,
@@ -197,6 +199,7 @@
         subject: undefined,
         compact: false,
         execution: undefined,
+        stoppedAt: undefined,
     })
 
     const {t} = useI18n()
@@ -225,10 +228,10 @@
 
     const breakdown = computed(() => computeDurationBreakdown(
         filteredHistories.value.map((h) => ({date: h.date.valueOf(), state: h.state})),
-        now.value,
+        props.stoppedAt ?? now.value,
     ))
 
-    const isActivelyRunning = computed(() => breakdown.value.isRunning && lastState.value === State.RUNNING)
+    const isActivelyRunning = computed(() => breakdown.value.isRunning && props.stoppedAt === undefined && lastState.value === State.RUNNING)
     const waitingToStart = computed(() => breakdown.value.isRunning && breakdown.value.running === 0)
     const neverRan = computed(() => hasHistory.value && !breakdown.value.isRunning && breakdown.value.total === 0)
 
@@ -294,7 +297,7 @@
 
     // Driven by the state and not by the history's first entry, so the ticker also restarts on the
     // RUNNING of a second attempt, which leaves that entry untouched.
-    watch(() => breakdown.value.isRunning || Boolean(props.compact && props.execution?.state?.current && State.isRunning(props.execution.state.current)), (running) => running ? paint() : cancel(), {immediate: true})
+    watch(() => (breakdown.value.isRunning && props.stoppedAt === undefined) || Boolean(props.compact && props.execution?.state?.current && State.isRunning(props.execution.state.current)), (running) => running ? paint() : cancel(), {immediate: true})
 
     onBeforeUnmount(cancel)
 

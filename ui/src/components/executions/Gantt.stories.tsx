@@ -288,6 +288,119 @@ export const MobileFailedExecution: Story = {
     },
 };
 
+const BREAKPOINT_RUN_START = Date.now() - 4_000;
+const breakpointAt = (offsetMs: number) => new Date(BREAKPOINT_RUN_START + offsetMs).toISOString();
+
+const BREAKPOINT_EXECUTION = {
+    id: "breakpoint-exec",
+    flowId: FLOW_ID,
+    namespace: NAMESPACE,
+    state: {
+        current: "BREAKPOINT" as const,
+        startDate: breakpointAt(0),
+        histories: [
+            { state: "CREATED" as const, date: breakpointAt(0) },
+            { state: "RUNNING" as const, date: breakpointAt(100) },
+            { state: "BREAKPOINT" as const, date: breakpointAt(2000) },
+        ],
+    },
+    taskRunList: [
+        {
+            id: "tr-group",
+            executionId: "breakpoint-exec",
+            namespace: NAMESPACE,
+            flowId: FLOW_ID,
+            taskId: "group",
+            state: {
+                current: "RUNNING" as const,
+                histories: [
+                    { state: "CREATED" as const, date: breakpointAt(50) },
+                    { state: "RUNNING" as const, date: breakpointAt(100) },
+                ],
+            },
+        },
+        {
+            id: "tr-aggregate",
+            parentTaskRunId: "tr-group",
+            executionId: "breakpoint-exec",
+            namespace: NAMESPACE,
+            flowId: FLOW_ID,
+            taskId: "aggregate",
+            state: {
+                current: "SUCCESS" as const,
+                histories: [
+                    { state: "CREATED" as const, date: breakpointAt(100) },
+                    { state: "RUNNING" as const, date: breakpointAt(200) },
+                    { state: "SUCCESS" as const, date: breakpointAt(2000) },
+                ],
+            },
+        },
+        {
+            id: "tr-check-volume",
+            parentTaskRunId: "tr-group",
+            executionId: "breakpoint-exec",
+            namespace: NAMESPACE,
+            flowId: FLOW_ID,
+            taskId: "check_volume",
+            state: {
+                current: "BREAKPOINT" as const,
+                histories: [
+                    { state: "CREATED" as const, date: breakpointAt(2000) },
+                    { state: "BREAKPOINT" as const, date: breakpointAt(2000) },
+                ],
+            },
+        },
+    ],
+} as unknown as Execution;
+
+const BREAKPOINT_FLOW = {
+    id: FLOW_ID,
+    namespace: NAMESPACE,
+    tasks: [
+        {
+            id: "group",
+            type: "io.kestra.plugin.core.flow.Sequential",
+            tasks: [
+                { id: "aggregate", type: "io.kestra.plugin.core.log.Log" },
+                { id: "check_volume", type: "io.kestra.plugin.core.log.Log" },
+            ],
+        },
+    ],
+} as unknown as FlowForExecution;
+
+/** A run stopped on a breakpoint: the timeline ends where the run stopped, the waiting task has a marker and no duration, and its still-running parent counts up to the stop only. */
+export const StoppedOnBreakpoint: Story = {
+    args: { state: "RUNNING" },
+    decorators: [
+        () => ({
+            setup() {
+                const executionsStore = useExecutionsStore();
+                executionsStore.execution = BREAKPOINT_EXECUTION;
+                executionsStore.flow = BREAKPOINT_FLOW;
+            },
+            template: "<story />",
+        }),
+    ],
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement);
+
+        await waitFor(() => expect(canvas.getAllByRole("row")).toHaveLength(3));
+
+        const parentRow = canvasElement.querySelector("[data-row-key='tr:tr-group']") as HTMLElement;
+        const finishedRow = canvasElement.querySelector("[data-row-key='tr:tr-aggregate']") as HTMLElement;
+        const waitingRow = canvasElement.querySelector("[data-row-key='tr:tr-check-volume']") as HTMLElement;
+        const barWidth = (row: HTMLElement) =>
+            (row.querySelector("[data-test='gantt-task-bar']") as HTMLElement).getBoundingClientRect().width;
+
+        await waitFor(() => expect(finishedRow.querySelector("[data-test='duration-value']")).not.toBeNull());
+        expect(within(waitingRow).getAllByText("Breakpoint").length).toBeGreaterThan(0);
+        expect(waitingRow.querySelector("[data-test='duration-value']")).toBeNull();
+        expect(barWidth(waitingRow)).toBeLessThan(barWidth(finishedRow));
+        expect(parentRow.querySelector("[data-test='duration-value']")).toHaveTextContent("1.95s");
+        expect(canvasElement.querySelector("[data-test='gantt-scale']")).toHaveTextContent("0s2s");
+    },
+};
+
 function failedExecutionAtWidth(width: string) {
     return () => ({
         setup() {

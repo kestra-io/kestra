@@ -20,7 +20,7 @@
             <span class="mobile-summary-meta">
                 <KsDateAgo :date="createdDate" :showTooltip="false" />
                 <span>·</span>
-                <Duration :histories="execution.state.histories" />
+                <Duration :histories="execution.state.histories" :stoppedAt="breakpointStoppedAt(execution.state)" />
                 <template v-if="execution.flowRevision !== undefined">
                     <span>·</span>
                     <span>{{ $t("execution_mobile.revision_short", {revision: execution.flowRevision}) }}</span>
@@ -76,6 +76,7 @@
     import {useResizeObserver} from "@vueuse/core"
     import {KsExecutionStatus} from "@kestra-io/design-system"
     import {Duration} from "@kestra-io/topology"
+    import {breakpointStoppedAt} from "../../ganttTimeline"
 
     import ChevronDown from "vue-material-design-icons/ChevronDown.vue"
     import ChevronUp from "vue-material-design-icons/ChevronUp.vue"

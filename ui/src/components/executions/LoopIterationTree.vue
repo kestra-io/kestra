@@ -41,7 +41,7 @@
                     <code class="iteration-value" :title="iteration.row.value">{{ iteration.row.value }}</code>
                 </template>
                 <template #duration>
-                    <Duration :histories="iteration.row.state.histories" />
+                    <Duration :histories="iteration.row.state.histories" :stoppedAt />
                 </template>
                 <template #actions>
                     <SubFlowLink
@@ -112,7 +112,7 @@
     }>()
 
     const tree = useGanttTree()
-    const {offset, barStyle} = useGanttTimeline()
+    const {offset, barStyle, stoppedAt} = useGanttTimeline()
 
     const loopRef = computed(() => loopRefOf(props.node))
     const ancestors = computed(() => loopAncestors(props.node))

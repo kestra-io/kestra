@@ -132,7 +132,7 @@
                                                         <GanttLoopStateBar :node="nodeOf(item)" />
                                                     </template>
                                                     <template #duration>
-                                                        <Duration :histories="item.task.state.histories" :attemptCount="item.attempts" :subject="item.name" />
+                                                        <Duration :histories="item.task.state.histories" :attemptCount="item.attempts" :subject="item.name" :stoppedAt />
                                                     </template>
                                                     <template #actions>
                                                         <TaskRunActions
@@ -254,7 +254,7 @@
         type GanttNode,
         type TaskRunNode,
     } from "./gantt/ganttTree"
-    import {GANTT_TIMELINE, clampedBarStyle, formatGanttDuration as formatDuration} from "./ganttTimeline"
+    import {GANTT_TIMELINE, breakpointStoppedAt, clampedBarStyle, formatGanttDuration as formatDuration, isClockRunning} from "./ganttTimeline"
 
     import {storageKeys} from "../../utils/constants"
     type TaskRun = ExecutionTaskRun
@@ -478,8 +478,14 @@
     const hasValidDate = computed<boolean>(() => isFinite(delta.value))
 
     const stopTimestamp = computed<number>(() => {
-        if (!execution.value?.state || State.isRunning(execution.value.state.current)) {
+        const state = execution.value?.state
+        if (!state || isClockRunning(state.current)) {
             return now.value
+        }
+
+        const stoppedAtBreakpoint = breakpointStoppedAt(state)
+        if (stoppedAtBreakpoint !== undefined) {
+            return stoppedAtBreakpoint
         }
 
         return Math.max(
@@ -492,7 +498,11 @@
 
     const delta = computed<number>(() => stopTimestamp.value - start.value)
 
-    provide(GANTT_TIMELINE, {start, delta})
+    const stoppedAt = computed<number | undefined>(() =>
+        execution.value?.state && !isClockRunning(execution.value.state.current) ? stopTimestamp.value : undefined,
+    )
+
+    provide(GANTT_TIMELINE, {start, delta, stoppedAt})
 
     function compute(): void {
         now.value = Date.now()
@@ -524,8 +534,8 @@
         const executionDelta = delta.value
 
         const barInputs = tasks.value.map(({task}) => {
-            const stopTs = State.isRunning(task.state.current)
-                ? ts(new Date())
+            const stopTs = isClockRunning(task.state.current)
+                ? stopTimestamp.value
                 : ts(task.state.histories[task.state.histories.length - 1].date)
             return {
                 id: task.id,
@@ -549,7 +559,7 @@
 
             const barPercents = barPercentsById[task.id]
             let width = barPercents.width
-            if (State.isRunning(task.state.current)) {
+            if (isClockRunning(task.state.current)) {
                 width = ((stopTimestamp.value - startTs) / executionDelta) * 100
             }
 
@@ -605,7 +615,7 @@
     watch(
         execution,
         (newValue) => {
-            if (!newValue?.state?.current || !State.isRunning(newValue.state.current)) {
+            if (!newValue?.state?.current || !isClockRunning(newValue.state.current)) {
                 clearInterval(regularPaintingInterval.value)
                 regularPaintingInterval.value = undefined
                 compute()

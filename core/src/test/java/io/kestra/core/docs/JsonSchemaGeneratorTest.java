@@ -57,6 +57,8 @@ import io.kestra.core.test.flow.Assertion;
 import io.kestra.plugin.core.dashboard.data.Executions;
 import io.kestra.plugin.core.debug.Return;
 import io.kestra.plugin.core.flow.Dag;
+import io.kestra.plugin.core.kv.PurgeKV;
+import io.kestra.plugin.core.kv.Version;
 import io.kestra.plugin.core.log.Log;
 import io.kestra.plugin.core.storage.Reverse;
 import io.kestra.plugin.core.trigger.Schedule;
@@ -446,6 +448,19 @@ class JsonSchemaGeneratorTest {
             // a class the override does not target keeps the default (empty) exclusion set
             assertThat(excludingEmail.schemas(Dashboard.class).toString(), is(standard.schemas(Dashboard.class).toString()));
         });
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void shouldDocumentTheDiscriminatorOfASubtypeDefinition() {
+        Map<String, Object> generate = jsonSchemaGenerator.properties(Task.class, PurgeKV.class);
+
+        var definitions = (Map<String, Map<String, Object>>) generate.get("$defs");
+        Map<String, Object> type = properties(definitions.get(Version.class.getName())).get("type");
+        assertThat(type, hasEntry("const", "version"));
+        assertThat(type, hasEntry("type", "string"));
+        assertThat(type, hasEntry("title", "Set to `version` to select this option."));
+        assertThat((List<String>) definitions.get(Version.class.getName()).get("required"), hasItem("type"));
     }
 
     @SuppressWarnings("unchecked")

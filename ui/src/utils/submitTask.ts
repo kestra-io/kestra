@@ -1,6 +1,6 @@
 import {cloneDeep, dayjs} from "@kestra-io/design-system"
 import {useExecutionsStore, type Execution} from "../stores/executions"
-import {Router, type LocationQueryRaw, type useRoute} from "vue-router"
+import {Router, type LocationQueryRaw, type RouteLocationRaw, type useRoute} from "vue-router"
 import {Flow} from "../stores/flow"
 import {flattenInputs} from "./inputs"
 import {DEFAULT_EXECUTION_TAB, EXECUTION_TAB_ROUTES} from "../components/executions/executionTabs"
@@ -68,6 +68,24 @@ export const inputsToFormData = (
     return formData
 }
 
+export const executionLocation = (
+    execution: Pick<Execution, "namespace" | "flowId" | "id">,
+    tenant: unknown,
+    query?: LocationQueryRaw,
+): RouteLocationRaw => {
+    const tab = resolveDefaultTab(EXECUTION_TAB_ROUTES, localStorage.getItem(storageKeys.EXECUTION_DEFAULT_TAB), DEFAULT_EXECUTION_TAB)
+    return {
+        name: `executions/update/${tab}`,
+        params: {
+            namespace: execution.namespace,
+            flowId: execution.flowId,
+            id: execution.id,
+            tenant: tenant as string,
+        },
+        query,
+    }
+}
+
 export const executeTask = (
     submitor: {
         $router: Router,
@@ -91,30 +109,11 @@ export const executeTask = (
         .then(response => {
             executionsStore.execution = response
             if (options.redirect) {
-                const tab = resolveDefaultTab(EXECUTION_TAB_ROUTES, localStorage.getItem(storageKeys.EXECUTION_DEFAULT_TAB), DEFAULT_EXECUTION_TAB)
+                const location = executionLocation(response, submitor.$route.params.tenant, options.query)
                 if (options.newTab) {
-                    const resolved = submitor.$router.resolve({
-                        name: `executions/update/${tab}`,
-                        params: {
-                            namespace: response.namespace,
-                            flowId: response.flowId,
-                            id: response.id,
-                            tenant: submitor.$route.params.tenant,
-                        },
-                        query: options.query,
-                    })
-                    window.open(resolved.href, "_blank")
+                    window.open(submitor.$router.resolve(location).href, "_blank")
                 } else {
-                    submitor.$router.push({
-                        name: `executions/update/${tab}`,
-                        params: {
-                            namespace: response.namespace,
-                            flowId: response.flowId,
-                            id: response.id,
-                            tenant: submitor.$route.params.tenant,
-                        },
-                        query: options.query,
-                    })
+                    submitor.$router.push(location)
                 }
             }
             return response

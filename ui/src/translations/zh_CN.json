@@ -2213,6 +2213,7 @@
     },
     "cron": "定时任务",
     "execution_started": "执行已开始！",
+    "view_execution": "查看执行",
     "execution_failed": "执行失败！",
     "last error was": "上次错误是",
     "execution_paused": "执行已暂停",
@@ -2970,6 +2971,9 @@
     "export_as": "导出为{format}",
     "publish_and_execute": "发布并执行",
     "publish_and_execute_blocked": "在发布和执行之前修复错误。",
+    "unsaved_changes_execute_blocked": "在 flow 有效之前，“发布并执行”处于禁用状态。",
+    "unsaved_changes_execute_warning": "这将运行版本 {revision}，而非您当前的编辑内容。请点击“发布并执行”以运行这些修改。",
+    "unsaved_changes_execute_warning_playground": "这将运行版本 {revision}，而非您的修改。发布并执行以运行这些修改，或在 playground 中测试当前内容。",
     "welcome_copilot": {
       "button_cta": "从头创建flow",
       "need_help": "需要帮助？",

@@ -39,6 +39,7 @@
                 </i18n-t>
             </template>
             <FlowRun
+                :key="flowRunKey"
                 ref="flowRunRef"
                 :embed="true"
                 :renderLabels="renderLabels"
@@ -113,16 +114,18 @@
 
 
 <script setup lang="ts">
-    import {ref, computed, watch} from "vue"
+    import {ref, computed, nextTick, watch} from "vue"
     import {useI18n} from "vue-i18n"
+    import {useRoute, useRouter} from "vue-router"
     import {useToast} from "../../utils/toast"
     import {useApiStore} from "../../stores/api"
-    import {useExecutionsStore, type ValidationResponse} from "../../stores/executions"
+    import {useExecutionsStore, type Execution, type ValidationResponse} from "../../stores/executions"
     import {useFlowStore} from "../../stores/flow"
     import FlowRun, {type ReplaySubmitOptions} from "./FlowRun.vue"
     import FlowRunActions from "./FlowRunActions.vue"
     import {useIsMobile} from "../../composables/useIsMobile"
     import FlowWarningDialog from "./FlowWarningDialog.vue"
+    import {executionLocation} from "../../utils/submitTask"
     import PlayIcon from "vue-material-design-icons/Play.vue"
     import type {FlowForExecution} from "@kestra-io/kestra-sdk"
 
@@ -158,6 +161,8 @@
     const isMobile = useIsMobile()
     const iconOnly = computed(() => props.compact && isMobile.value)
     const toast = useToast()
+    const router = useRouter()
+    const route = useRoute()
     const apiStore = useApiStore()
     const executionsStore = useExecutionsStore()
     const flowStore = useFlowStore()
@@ -167,6 +172,7 @@
     const flowRunRef = ref<InstanceType<typeof FlowRun> | null>(null)
     const flowRunActionsRef = ref<InstanceType<typeof FlowRunActions> | null>(null)
     const publishOnSubmit = ref(false)
+    const flowRunKey = ref(0)
     const savingDraft = ref(false)
     const selectFlowRunRef = ref<InstanceType<typeof FlowRun> | null>(null)
     const localFlow = ref<FlowForExecution | undefined>(undefined)
@@ -179,12 +185,23 @@
         })
     }
 
-    async function handleExecutionStart() {
+    async function handleExecutionStart(stayedExecution?: Execution) {
         closeModal()
         // a caller that overrides the submission owns the user feedback too, otherwise it toasts twice
-        if (!props.submit) {
+        if (props.submit) return
+        if (!stayedExecution) {
             toast.success(t("execution_started"))
+            return
         }
+        toast.success(t("execution_started"), undefined, {
+            duration: 0,
+            action: {
+                label: t("view_execution"),
+                onClick: () => {
+                    window.open(router.resolve(executionLocation(stayedExecution, route.params.tenant)).href, "_blank")
+                },
+            },
+        })
     }
 
     function isDisabled() {
@@ -223,6 +240,11 @@
         if (newValue) {
             // wait for flow to be set before opening the dialog
             await loadDefinition()
+            if (isOpen.value) {
+                flowRunKey.value++
+                await nextTick()
+                onOpened()
+            }
         }
         isOpen.value = newValue
     }
@@ -238,11 +260,15 @@
 
     async function onClick(publish = props.publishFirst) {
         if (savingDraft.value || (publish && !props.publish)) return
+        const wasPublishing = publishOnSubmit.value
         publishOnSubmit.value = publish
         if (publishOnSubmit.value && props.saveDraft) {
             savingDraft.value = true
             const saved = await props.saveDraft().finally(() => savingDraft.value = false)
-            if (!saved) return
+            if (!saved) {
+                publishOnSubmit.value = wasPublishing
+                return
+            }
         }
         trackExecutionAction("open_modal")
         if (checkForTrigger.value) {

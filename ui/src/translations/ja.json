@@ -2213,6 +2213,7 @@
     },
     "cron": "Cron（クーロン）",
     "execution_started": "実行が開始されました！",
+    "view_execution": "実行を表示",
     "execution_failed": "実行が失敗しました！",
     "last error was": "最後のエラーは",
     "execution_paused": "実行が一時停止",
@@ -2970,6 +2971,9 @@
     "export_as": "{format}としてエクスポート",
     "publish_and_execute": "公開して実行",
     "publish_and_execute_blocked": "公開および実行する前にエラーを修正してください。",
+    "unsaved_changes_execute_blocked": "flowが有効になるまで、「公開して実行」は無効化されています。",
+    "unsaved_changes_execute_warning": "これは編集内容ではなくリビジョン {revision} を実行します。編集内容を実行するには「公開して実行」を使用してください。",
+    "unsaved_changes_execute_warning_playground": "これは編集内容ではなくリビジョン{revision}を実行します。編集内容を実行するには「公開して実行」を行うか、Playgroundで現在の内容をテストしてください。",
     "welcome_copilot": {
       "button_cta": "フローをゼロから作成",
       "need_help": "お困りですか？",

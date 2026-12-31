@@ -101,10 +101,11 @@ public class ExecutionKilledManager {
 
             workerKilledCounter.increment();
 
-            // Kill any matching running jobs
+            // Kill any matching running jobs; a forced task run (afterExecution) is spared, as it is when it starts after the kill.
             runningJobs.forEach((_, killableJob) ->
             {
-                if (killableJob.job() instanceof WorkerTask workerTask && killedExecution.isEqual(workerTask)) {
+                if (killableJob.job() instanceof WorkerTask workerTask && killedExecution.isEqual(workerTask)
+                    && !Boolean.TRUE.equals(workerTask.getTaskRun().getForceExecution())) {
                     Logs.logTaskRun(workerTask.getTaskRun(), Level.INFO, "Killing running task");
                     killableJob.interruptAction().accept(State.Type.KILLED);
                 }

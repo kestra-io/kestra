@@ -10,6 +10,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.TestInstance.Lifecycle;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.google.common.collect.ImmutableMap;
 
@@ -20,6 +22,7 @@ import io.kestra.core.runners.VariableRenderer;
 import jakarta.inject.Inject;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @KestraTest
 @TestInstance(Lifecycle.PER_CLASS)
@@ -138,6 +141,27 @@ class DateFilterTest {
         );
 
         assertThat(render).isEqualTo("1378653552123456000");
+    }
+
+    @Test
+    void shouldRenderTimestampNanoAtLongBounds() throws IllegalVariableEvaluationException {
+        assertThat(variableRenderer.render("{{ \"1677-09-21T00:12:43.145224192Z\" | timestampNano }}", Map.of()))
+            .isEqualTo(String.valueOf(Long.MIN_VALUE));
+        assertThat(variableRenderer.render("{{ \"2262-04-11T23:47:16.854775807Z\" | timestampNano }}", Map.of()))
+            .isEqualTo(String.valueOf(Long.MAX_VALUE));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "1677-09-21T00:12:43.145224191Z",
+        "2262-04-11T23:47:16.854775808Z",
+        "0001-01-01T00:00:00Z",
+        "9999-12-31T23:59:59.999999999Z"
+    })
+    void shouldFailWhenTimestampNanoIsOutOfRange(String timestamp) {
+        assertThatThrownBy(() -> variableRenderer.render("{{ ts | timestampNano }}", Map.of("ts", timestamp)))
+            .isInstanceOf(IllegalVariableEvaluationException.class)
+            .hasMessageContaining("outside the signed 64-bit integer range");
     }
 
     @Test

@@ -4,10 +4,12 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -20,6 +22,7 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.google.common.annotations.VisibleForTesting;
+import com.google.common.base.Suppliers;
 
 import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
@@ -137,6 +140,7 @@ public class FlowService {
     private FlowMetaStoreInterface flowMetaStore;
 
     private final ExecutorService executorService;
+    private final ConcurrentHashMap<String, FlowWithSource> pendingTopologyUpdates = new ConcurrentHashMap<>();
 
     @Inject
     public FlowService(ExecutorsUtils executorsUtils) {
@@ -316,7 +320,8 @@ public class FlowService {
     // overridden in EE
     protected void impactDownstreamConsumers(FlowWithSource flow) throws QueueException {
         // update the topology asynchronously
-        executorService.submit(() -> updateTopology(flow));
+        pendingTopologyUpdates.put(flow.uidWithoutRevision(), flow);
+        executorService.submit(() -> updatePendingTopologies(flow.getTenantId()));
 
         // compute triggers events for the Scheduler
         recomputeTriggers(flow);
@@ -328,8 +333,32 @@ public class FlowService {
         updateConcurrencyLimit(flow);
     }
 
+    private void updatePendingTopologies(String tenantId) {
+        // All taken before the flows are loaded, so that a flow saved during the load stays pending for the next run.
+        List<FlowWithSource> pending = pendingTopologyUpdates.values().stream()
+            .filter(flow -> Objects.equals(flow.getTenantId(), tenantId))
+            .map(flow -> pendingTopologyUpdates.remove(flow.uidWithoutRevision()))
+            .toList();
+
+        updateTopologies(tenantId, pending);
+    }
+
     @VisibleForTesting
-    void updateTopology(FlowWithSource flow) {
+    void updateTopologies(String tenantId, List<FlowWithSource> flows) {
+        Supplier<List<FlowWithSource>> liveFlows = Suppliers.memoize(() -> findLiveFlows(tenantId));
+        flows.forEach(flow -> updateTopology(flow, liveFlows));
+    }
+
+    private List<FlowWithSource> findLiveFlows(String tenantId) {
+        // Runs on a background thread with no HTTP request / user context, so the ACL-aware
+        // findAllWithSource() would return zero flows in EE: bypass ACLs with findAllWithSourceWithNoAcl().
+        return flowRepository.findAllWithSourceWithNoAcl(tenantId)
+            .stream()
+            .filter(candidate -> !candidate.isDeleted())
+            .toList();
+    }
+
+    private void updateTopology(FlowWithSource flow, Supplier<List<FlowWithSource>> liveFlows) {
         try {
             // Skips loading every flow of the tenant, which adds up when many flows are deleted at once.
             if (flow.isDeleted() && !isLive(flow.getTenantId(), flow.getNamespace(), flow.getId())) {
@@ -337,12 +366,7 @@ public class FlowService {
                 return;
             }
 
-            // Runs on a background thread with no HTTP request / user context, so the ACL-aware
-            // findAllWithSource() would return zero flows in EE: bypass ACLs with findAllWithSourceWithNoAcl().
-            List<FlowWithSource> allFlows = flowRepository.findAllWithSourceWithNoAcl(flow.getTenantId())
-                .stream()
-                .filter(candidate -> !candidate.isDeleted())
-                .toList();
+            List<FlowWithSource> allFlows = liveFlows.get();
 
             // Taken from the same snapshot as the edges, so "does this flow still exist" and "what are its
             // edges" can never be answered from two different states of the repository.

@@ -1138,9 +1138,9 @@ class FlowServiceTest {
             .build();
         flowRepository.update(GenericFlow.of(withSubflowTask), revision1);
 
-        // Replaying updateTopology() with the stale revision-1 object must still compute the edges of
+        // Replaying updateTopologies() with the stale revision-1 object must still compute the edges of
         // whatever is currently persisted (revision 2), not of the argument it was called with.
-        flowService.updateTopology(revision1);
+        flowService.updateTopologies(revision1.getTenantId(), List.of(revision1));
 
         List<FlowTopology> topo = flowTopologyRepository.findByFlow(flow.getTenantId(), flow.getNamespace(), flow.getId(), false);
         assertThat(topo).hasSize(1);
@@ -1167,7 +1167,7 @@ class FlowServiceTest {
         FlowWithSource flowRevision1 = flowRepository.create(GenericFlow.of(flow));
         flowRepository.delete(subflowRevision1);
 
-        flowService.updateTopology(flowRevision1);
+        flowService.updateTopologies(flowRevision1.getTenantId(), List.of(flowRevision1));
 
         assertThat(flowTopologyRepository.findByFlow(flow.getTenantId(), flow.getNamespace(), flow.getId(), false)).isEmpty();
     }
@@ -1190,7 +1190,7 @@ class FlowServiceTest {
             .build();
         flowRepository.create(GenericFlow.of(subflow));
         FlowWithSource created = flowRepository.create(GenericFlow.of(flow));
-        flowService.updateTopology(created);
+        flowService.updateTopologies(created.getTenantId(), List.of(created));
         assertThat(edgesOf(flow)).hasSize(1);
         FlowWithSource deleted = flowRepository.delete(created);
 
@@ -1198,7 +1198,7 @@ class FlowServiceTest {
         FlowRepositoryInterface spiedFlowRepository = spy(realFlowRepository);
         flowService.flowRepository = spiedFlowRepository;
         try {
-            flowService.updateTopology(deleted);
+            flowService.updateTopologies(deleted.getTenantId(), List.of(deleted));
         } finally {
             flowService.flowRepository = realFlowRepository;
         }
@@ -1208,7 +1208,7 @@ class FlowServiceTest {
 
         // a late deletion must not remove the edges of the flow once it is recreated
         flowRepository.create(GenericFlow.of(flow));
-        flowService.updateTopology(deleted);
+        flowService.updateTopologies(deleted.getTenantId(), List.of(deleted));
         assertThat(edgesOf(flow)).hasSize(1);
     }
 
@@ -1230,8 +1230,8 @@ class FlowServiceTest {
         flowRepository.create(GenericFlow.of(subflow));
         FlowWithSource revision1 = flowRepository.create(GenericFlow.of(flow));
 
-        flowService.updateTopology(revision1);
-        flowService.updateTopology(revision1);
+        flowService.updateTopologies(revision1.getTenantId(), List.of(revision1));
+        flowService.updateTopologies(revision1.getTenantId(), List.of(revision1));
 
         assertThat(flowTopologyRepository.findByFlow(flow.getTenantId(), flow.getNamespace(), flow.getId(), false)).hasSize(1);
     }
@@ -1264,7 +1264,7 @@ class FlowServiceTest {
             .when(spiedFlowRepository).findByIdWithSourceWithoutAcl(revision1.getTenantId(), revision1.getNamespace(), revision1.getId(), Optional.empty());
         flowService.flowRepository = spiedFlowRepository;
         try {
-            flowService.updateTopology(revision1);
+            flowService.updateTopologies(revision1.getTenantId(), List.of(revision1));
         } finally {
             flowService.flowRepository = realFlowRepository;
         }
@@ -1319,6 +1319,80 @@ class FlowServiceTest {
         FlowTopology edge = edgesOf(parent).getFirst();
         assertThat(edge.getSource().getId()).isEqualTo(parent.getId());
         assertThat(edge.getDestination().getId()).isEqualTo(subflow.getId());
+    }
+
+    @Test
+    void shouldLoadTheFlowsOnceForAllTheFlowsSavedDuringATopologyComputation() throws Exception {
+        String tenantId = IdUtils.create().toLowerCase();
+        Flow subflow = returnFlow(tenantId);
+        List<Flow> parents = List.of(subflowCaller(subflow), subflowCaller(subflow), subflowCaller(subflow));
+
+        CountDownLatch firstLoadStarted = new CountDownLatch(1);
+        CountDownLatch allFlowsSaved = new CountDownLatch(1);
+        FlowRepositoryInterface realFlowRepository = flowService.flowRepository;
+        FlowRepositoryInterface spiedFlowRepository = spy(realFlowRepository);
+        doAnswer(invocation ->
+        {
+            Object flows = invocation.callRealMethod();
+            firstLoadStarted.countDown();
+            allFlowsSaved.await(30, TimeUnit.SECONDS);
+            return flows;
+        }).when(spiedFlowRepository).findAllWithSourceWithNoAcl(tenantId);
+        flowService.flowRepository = spiedFlowRepository;
+        try {
+            flowService.create(GenericFlow.of(subflow));
+            assertThat(firstLoadStarted.await(10, TimeUnit.SECONDS)).isTrue();
+            for (Flow parent : parents) {
+                flowService.create(GenericFlow.of(parent));
+            }
+            allFlowsSaved.countDown();
+
+            await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> assertThat(edgesOf(subflow)).hasSize(parents.size()));
+        } finally {
+            allFlowsSaved.countDown();
+            flowService.flowRepository = realFlowRepository;
+        }
+
+        assertThat(edgesOf(subflow)).extracting(edge -> edge.getSource().getId())
+            .containsExactlyInAnyOrderElementsOf(parents.stream().map(Flow::getId).toList());
+        verify(spiedFlowRepository, times(2)).findAllWithSourceWithNoAcl(tenantId);
+    }
+
+    @Test
+    void shouldUpdateTheOtherTopologiesWhenOneFails() {
+        String tenantId = IdUtils.create().toLowerCase();
+        Flow subflow = returnFlow(tenantId);
+        flowRepository.create(GenericFlow.of(subflow));
+        FlowWithSource failing = flowRepository.create(GenericFlow.of(subflowCaller(subflow)));
+        FlowWithSource other = flowRepository.create(GenericFlow.of(subflowCaller(subflow)));
+
+        FlowRepositoryInterface realFlowRepository = flowService.flowRepository;
+        FlowRepositoryInterface spiedFlowRepository = spy(realFlowRepository);
+        doThrow(new IllegalStateException("simulated failure"))
+            .when(spiedFlowRepository).findByIdWithSourceWithoutAcl(tenantId, failing.getNamespace(), failing.getId(), Optional.empty());
+        flowService.flowRepository = spiedFlowRepository;
+        try {
+            flowService.updateTopologies(tenantId, List.of(failing, other));
+        } finally {
+            flowService.flowRepository = realFlowRepository;
+        }
+
+        assertThat(edgesOf(subflow)).extracting(edge -> edge.getSource().getId()).containsExactly(other.getId());
+    }
+
+    private static Flow returnFlow(String tenantId) {
+        return Flow.builder()
+            .id(IdUtils.create())
+            .tenantId(tenantId)
+            .namespace(TEST_NAMESPACE)
+            .tasks(List.of(Return.builder().id("test").type(Return.class.getName()).format(Property.ofValue("test")).build()))
+            .build();
+    }
+
+    private static Flow subflowCaller(Flow subflow) {
+        return returnFlow(subflow.getTenantId()).toBuilder()
+            .tasks(List.of(Subflow.builder().id("test").type(Subflow.class.getName()).namespace(subflow.getNamespace()).flowId(subflow.getId()).build()))
+            .build();
     }
 
     private List<FlowTopology> edgesOf(Flow flow) {

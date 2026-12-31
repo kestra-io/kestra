@@ -313,6 +313,44 @@ describe("playground reuse of earlier task results", () => {
         expect(executionsStore.triggerExecution).toHaveBeenLastCalledWith(expect.objectContaining({formData: {name: "prod"}}))
     })
 
+    it("runs again with the last values inside a FORM, and leaves its defaults and secrets to the server", async () => {
+        const playground = await playgroundAfterFirstRun(undefined, ReuseMode.NONE)
+        playground.latestExecution!.inputs = {
+            name: "last run",
+            env: {region: "eu-west-1", size: 0, wait: 5400, delays: [60, 0.5], token: {type: "io.kestra.datatype:aes_encrypted", value: "encrypted"}, debug: null},
+        }
+        flowStore.flow = {...flowAt(1, "hello"), inputs: [
+            {id: "name", type: "STRING"},
+            {id: "env", type: "FORM", inputs: [
+                {id: "region", type: "STRING", defaults: "us-east-1"},
+                {id: "size", type: "INT"},
+                {id: "wait", type: "DURATION", defaults: "PT5M"},
+                {id: "delays", type: "ARRAY", itemType: "DURATION"},
+                {id: "token", type: "SECRET", defaults: "{{ secret('TOKEN') }}"},
+                {id: "debug", type: "BOOL", required: false},
+                {id: "added", type: "STRING", defaults: "{{ now() }}"},
+            ]},
+        ]}
+        executionsStore.triggerExecution.mockResolvedValueOnce({...runningExecution, id: "e2"})
+
+        await playground.runUntilTask("b")
+
+        expect(executionsStore.triggerExecution).toHaveBeenLastCalledWith(expect.objectContaining({
+            formData: {name: "last run", "env.region": "eu-west-1", "env.size": 0, "env.wait": "PT5400S", "env.delays": "[\"PT60S\",\"PT0.5S\"]"},
+        }))
+    })
+
+    it("keeps the default of an input outside a FORM whose id has a dot, instead of its encrypted last value", async () => {
+        const playground = await playgroundAfterFirstRun(undefined, ReuseMode.NONE)
+        playground.latestExecution!.inputs = {api: {token: {type: "io.kestra.datatype:aes_encrypted", value: "encrypted"}}}
+        flowStore.flow = {...flowAt(1, "hello"), inputs: [{id: "api.token", type: "SECRET", defaults: "default"}]}
+        executionsStore.triggerExecution.mockResolvedValueOnce({...runningExecution, id: "e2"})
+
+        await playground.runUntilTask("b")
+
+        expect(executionsStore.triggerExecution).toHaveBeenLastCalledWith(expect.objectContaining({formData: {"api.token": "default"}}))
+    })
+
     it("runs a first run straight away when every required input has a default", async () => {
         const {usePlaygroundStore} = await import("./playground")
         const playground = usePlaygroundStore()

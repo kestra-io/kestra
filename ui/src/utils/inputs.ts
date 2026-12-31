@@ -174,6 +174,8 @@ export function normalize(type: InputType | undefined, value: unknown): unknown 
             .minute(Number(minutes))
             .second(Number(seconds))
             .toString()
+    } else if (type === "DURATION" && typeof res === "number") {
+        res = `PT${res}S`
     } else if (type === "ARRAY" || type === "MULTISELECT" || type === "TABLE" || type === "JSON" || type === "ION") {
         if (typeof res !== "string") {
             res = JSON.stringify(res).toString()

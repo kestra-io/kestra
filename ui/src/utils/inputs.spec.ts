@@ -49,6 +49,13 @@ describe("normalize for ASSET posts asset ids", () => {
     })
 })
 
+// An execution returns a duration in seconds, which the server refuses as an input and the duration picker cannot show.
+describe("normalize for DURATION yields ISO text", () => {
+    it.each([[5400, "PT5400S"], [0.5, "PT0.5S"], [0, "PT0S"], ["PT1H30M", "PT1H30M"]])("turns %s into %s", (value, text) => {
+        expect(normalize("DURATION", value)).toBe(text)
+    })
+})
+
 describe("normalize for ION uses the structured-data editor contract", () => {
     it("serializes structured values", () => {
         expect(normalize("ION", {name: "Ada"})).toBe("{\"name\":\"Ada\"}")

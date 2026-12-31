@@ -88,6 +88,8 @@ export interface InputMetaData {
     /** Only on the raw flow inputs: the validate response strips it, keeping `dependsOn` at most. */
     expression?: string;
     dependsOn?: unknown;
+    /** Set on an ARRAY input only. */
+    itemType?: InputType;
     /** Set on a FORM input only: the children it groups, mirroring the backend `FormInput.inputs`. */
     inputs?: InputMetaData[];
     /** Set on a TABLE input only: one input definition per column, each evaluated once per row. */

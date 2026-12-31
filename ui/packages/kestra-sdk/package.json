@@ -2,7 +2,7 @@
   "name": "@kestra-io/kestra-sdk",
   "version": "2.0.0",
   "private": true,
-  "description": "JS/TS client generated from the OSS OpenAPI spec (io.kestra:webserver), in-repo, on the same commit as the backend it describes. The generated code under src/openapi is committed to git. Keeps the client's name so plugins import the same specifier the app does (auth + routing). See README.md.",
+  "description": "JS/TS client generated from the OSS OpenAPI spec (io.kestra:webserver), in-repo, on the same commit as the backend it describes. The generated code under src/generated is committed to git. Keeps the client's name so plugins import the same specifier the app does (auth + routing). See README.md.",
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
@@ -36,13 +36,12 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "generate:openapi": "openapi-ts",
+    "generate:openapi": "orval --config orval.config.ts",
     "build": "tsdown",
     "check:types": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
-    "@hey-api/openapi-ts": "^0.99.0",
-    "@kestra-io/hey-api-plugin": "*",
+    "@kestra-io/sdk-codegen": "*",
     "@types/node": "^26.6.11",
     "tsdown": "^0.23.8",
     "typescript": "^6",

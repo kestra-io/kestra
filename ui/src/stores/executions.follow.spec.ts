@@ -30,32 +30,25 @@ vi.mock("@kestra-io/kestra-sdk/executions", () => ({
     flowFromExecutionById: flowFromExecutionByIdMock,
 }))
 
-// Build a fake SDK follow stream: the SDK fires `onSseEvent` for each event (exposing its id)
-// right before yielding the already-parsed execution on the async stream.
+// Build a fake SDK follow stream: each event carries its id next to the already-parsed execution.
 type FakeEvent = { sseId: string; execution: Record<string, unknown> }
+type SdkEvent = { id: string; data: Record<string, unknown> }
+const sdkEvent = (event: FakeEvent): SdkEvent => ({id: event.sseId, data: event.execution})
 function fakeFollowStream(events: FakeEvent[]) {
-    return (_params: unknown, options: {onSseEvent?: (e: {id?: string}) => void}) =>
-        Promise.resolve({
-            stream: (async function* () {
-                for (const event of events) {
-                    options.onSseEvent?.({id: event.sseId})
-                    yield event.execution
-                }
-            })(),
-        })
+    return () => Promise.resolve((async function* () {
+        yield* events.map(sdkEvent)
+    })())
 }
 
 // static import: the store module drags in heavy singletons (e.g. Monaco); re-importing it
 // per test via vi.resetModules() re-runs those singleton registrations and throws
 const {useExecutionsStore} = await import("./executions")
 
-// A follow stream the test can release one event at a time. `onSseEvent` fires
-// immediately before the execution is yielded, matching the SDK.
+// A follow stream the test can release one event at a time.
 function controllableFollowStream() {
     const queue: FakeEvent[] = []
-    let pending: ((result: IteratorResult<Record<string, unknown>>) => void) | undefined
+    let pending: ((result: IteratorResult<SdkEvent>) => void) | undefined
     let ended = false
-    let options: {onSseEvent?: (event: {id?: string}) => void} = {}
 
     const deliver = () => {
         if (!pending) return
@@ -67,28 +60,22 @@ function controllableFollowStream() {
             return
         }
         const event = queue.shift()!
-        options.onSseEvent?.({id: event.sseId})
         const resolve = pending
         pending = undefined
-        resolve({value: event.execution, done: false})
+        resolve({value: sdkEvent(event), done: false})
     }
 
-    followExecutionMock.mockImplementation((_params: unknown, nextOptions: {onSseEvent?: (event: {id?: string}) => void}) => {
-        options = nextOptions
-        return Promise.resolve({
-            stream: {
-                [Symbol.asyncIterator]() {
-                    return this
-                },
-                next() {
-                    return new Promise<IteratorResult<Record<string, unknown>>>((resolve) => {
-                        pending = resolve
-                        deliver()
-                    })
-                },
-            },
-        })
-    })
+    followExecutionMock.mockImplementation(() => Promise.resolve({
+        [Symbol.asyncIterator]() {
+            return this
+        },
+        next() {
+            return new Promise<IteratorResult<SdkEvent>>((resolve) => {
+                pending = resolve
+                deliver()
+            })
+        },
+    }))
 
     return {
         push(event: FakeEvent) {
@@ -106,17 +93,12 @@ function controllableFollowStream() {
 type FakeConnection = { events: FakeEvent[]; hang?: boolean }
 function scriptedConnections(connections: FakeConnection[]) {
     let opened = 0
-    followExecutionMock.mockImplementation((_params: unknown, options: {signal: AbortSignal; onSseEvent?: (e: {id?: string}) => void}) => {
+    followExecutionMock.mockImplementation((_params: unknown, options: {signal: AbortSignal}) => {
         const connection = connections[Math.min(opened++, connections.length - 1)]
-        return Promise.resolve({
-            stream: (async function* () {
-                for (const event of connection.events) {
-                    options.onSseEvent?.({id: event.sseId})
-                    yield event.execution
-                }
-                if (connection.hang) await new Promise((resolve) => options.signal.addEventListener("abort", resolve))
-            })(),
-        })
+        return Promise.resolve((async function* () {
+            yield* connection.events.map(sdkEvent)
+            if (connection.hang) await new Promise((resolve) => options.signal.addEventListener("abort", resolve))
+        })())
     })
 }
 
@@ -217,17 +199,13 @@ describe("executions store follow stream", () => {
 
     it("keeps a quiet stream open while heartbeats arrive", async () => {
         vi.useFakeTimers()
-        followExecutionMock.mockImplementation((_params: unknown, options: {signal: AbortSignal; onSseEvent?: (e: {id?: string}) => void}) =>
-            Promise.resolve({
-                stream: (async function* () {
-                    options.onSseEvent?.({id: "progress"})
-                    yield {id: "exec-1", state: {current: "RUNNING"}}
-                    await new Promise((resolve) => setTimeout(resolve, 60_000))
-                    options.onSseEvent?.({id: "heartbeat"})
-                    yield {id: "exec-1"}
-                    await new Promise((resolve) => options.signal.addEventListener("abort", resolve))
-                })(),
-            }),
+        followExecutionMock.mockImplementation((_params: unknown, options: {signal: AbortSignal}) =>
+            Promise.resolve((async function* () {
+                yield {id: "progress", data: {id: "exec-1", state: {current: "RUNNING"}}}
+                await new Promise((resolve) => setTimeout(resolve, 60_000))
+                yield {id: "heartbeat", data: {id: "exec-1"}}
+                await new Promise((resolve) => options.signal.addEventListener("abort", resolve))
+            })()),
         )
         const store = useExecutionsStore()
 
@@ -277,13 +255,11 @@ describe("executions store follow stream", () => {
             options.signal.addEventListener("abort", () => {
                 aborted = true
             })
-            return Promise.resolve({
-                // a stream that stays open (never completes on its own) until close() aborts it
-                stream: (async function* () {
-                    yield {id: "exec-1", state: {current: "RUNNING"}}
-                    await new Promise(() => {})
-                })(),
-            })
+            // a stream that stays open (never completes on its own) until close() aborts it
+            return Promise.resolve((async function* () {
+                yield {id: "progress", data: {id: "exec-1", state: {current: "RUNNING"}}}
+                await new Promise(() => {})
+            })())
         })
 
         const store = useExecutionsStore()

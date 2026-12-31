@@ -10,7 +10,6 @@ describe("createClientFacade", () => {
             error: {fns: [errorFn]},
         },
     }
-    const formDataBodySerializer = {bodySerializer: (body: unknown) => body}
 
     beforeEach(() => {
         errorFn.mockClear()
@@ -24,7 +23,7 @@ describe("createClientFacade", () => {
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
             new Response(JSON.stringify({ok: true}), {status: 200, headers: {"content-type": "application/json"}}),
         ))
-        const {useClient} = createClientFacade(client, formDataBodySerializer)
+        const {useClient} = createClientFacade(client)
 
         const result = await useClient().get("https://example.test/api")
 
@@ -35,7 +34,7 @@ describe("createClientFacade", () => {
     it("still runs client.interceptors.error.fns when fetch itself rejects (network failure)", async () => {
         const networkError = new TypeError("Failed to fetch")
         vi.stubGlobal("fetch", vi.fn().mockRejectedValue(networkError))
-        const {useClient} = createClientFacade(client, formDataBodySerializer)
+        const {useClient} = createClientFacade(client)
 
         await expect(useClient().get("https://example.test/api")).rejects.toBe(networkError)
 
@@ -49,7 +48,7 @@ describe("createClientFacade", () => {
     it("still runs client.interceptors.error.fns when stream fetch is aborted", async () => {
         const abortError = new DOMException("Aborted", "AbortError")
         vi.stubGlobal("fetch", vi.fn().mockRejectedValue(abortError))
-        const {useClient} = createClientFacade(client, formDataBodySerializer)
+        const {useClient} = createClientFacade(client)
 
         await expect(useClient().stream("https://example.test/stream", {id: 1}))
             .rejects.toBe(abortError)
@@ -60,7 +59,7 @@ describe("createClientFacade", () => {
 
     it("returns a non-2xx stream response without running error interceptors", async () => {
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("nope", {status: 503})))
-        const {useClient} = createClientFacade(client, formDataBodySerializer)
+        const {useClient} = createClientFacade(client)
 
         const response = await useClient().stream("https://example.test/x", {})
 

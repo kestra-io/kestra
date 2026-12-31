@@ -1,9 +1,9 @@
 // Dev-only staleness check for the committed SDK.
 //
-// The generated SDK under src/openapi is committed to git and NOT regenerated automatically (no CI
+// The generated SDK under src/generated is committed to git and NOT regenerated automatically (no CI
 // job rewrites it). To catch a stale checkout cheaply, this compares the OpenAPI spec hash the SDK
-// was generated from (OPENAPI_SPEC_HASH, stamped by the shared plugin and re-exported from
-// src/openapi/index) against the hash of the backend's live spec, and warns once if they differ.
+// was generated from (OPENAPI_SPEC_HASH, stamped by the shared generator preset in
+// src/generated/shared) against the hash of the backend's live spec, and warns once if they differ.
 //
 // This module is only ever reached behind an `import.meta.env.DEV` guard + dynamic import (see
 // index.ts), so a production build statically resolves the guard to `false`, never emits this chunk,
@@ -71,7 +71,7 @@ export async function warnIfSdkStale(
             console.warn(
                 `[${label}] Committed SDK looks out of date with the backend's OpenAPI spec ` +
                 `(SDK ${committedHash} ≠ backend ${liveHash}). ` +
-                "Run `npm run generate:sdk` from ui/ and commit the regenerated src/openapi.",
+                "Run `npm run generate:sdk` from ui/ and commit the regenerated src/generated.",
             )
             // Plain DOM event (no Vue dependency here) so the app layer can also surface this as a
             // visible banner instead of relying on a console.warn that's easy to miss.

@@ -2,16 +2,12 @@ import {defineConfig} from "tsdown"
 import {readdirSync} from "fs"
 import {join} from "path"
 
-// One bundle entry per generated per-tag SDK file, so consumers can deep-import
-// `@kestra-io/kestra-sdk/executions`, `/flows`, … (the app relies on these subpaths).
+// One bundle entry per generated tag file, so consumers can import `@kestra-io/kestra-sdk/executions`, `/flows`, ...
+const NOT_AN_ENTRY = new Set(["index.ts", "kestra.schemas.ts", "runtime.ts", "client-config.ts"])
 export const sdkEntries = Object.fromEntries(
-    readdirSync(join(import.meta.dirname, "src/openapi/sdk"))
-        .filter(f => f.endsWith(".gen.ts"))
-        .map(f => {
-            // Strip ".gen.ts" suffix: "Outputs.gen.ts" → "outputs"
-            const name = f.replace(/\.gen\.ts$/, "").replace(/([a-z])([A-Z])/g, "$1-$2").replace(/ /g, "-").toLowerCase()
-            return [name, `src/openapi/sdk/${f}`]
-        }),
+    readdirSync(join(import.meta.dirname, "src/generated"))
+        .filter(f => f.endsWith(".ts") && !NOT_AN_ENTRY.has(f))
+        .map(f => [f.replace(/\.ts$/, ""), `src/generated/${f}`]),
 )
 
 export default defineConfig({
@@ -19,15 +15,13 @@ export default defineConfig({
     entry: {
         "index": "src/index.ts",
         "all": "src/all.ts",
-        "client": "src/openapi/client.gen.ts",
+        "client": "src/client.ts",
         ...sdkEntries,
     },
     format: ["esm"],
-    // Bundle the shared runtime helper (createConfigureClient) into this package's dist so the SDK
-    // stays self-contained — the only runtime import (@kestra-io/hey-api-plugin/runtime) is inlined,
-    // so @kestra-io/hey-api-plugin remains a build/generation-time devDependency, not a runtime one.
+    // The runtime is inlined, so the SDK stays self-contained and sdk-codegen stays a devDependency.
     deps: {
-        alwaysBundle: [/^@kestra-io\/hey-api-plugin/],
+        alwaysBundle: [/^@kestra-io\/sdk-codegen/],
     },
     dts: {
         // Use the tsc resolver so it honors tsconfig `moduleResolution: "bundler"` when resolving the

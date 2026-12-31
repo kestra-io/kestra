@@ -35,16 +35,16 @@ function notification(overrides: Partial<Notification> = {}): Notification {
 }
 
 function streamOf(...events: Notification[]) {
-    return Promise.resolve({stream: (async function* () {
-        yield* events
-    })()})
+    return Promise.resolve((async function* () {
+        yield* events.map((data) => ({data}))
+    })())
 }
 
 function streamOpenUntilAborted({signal}: {signal: AbortSignal}) {
-    return Promise.resolve({stream: (async function* () {
+    return Promise.resolve((async function* () {
         await new Promise((resolve) => signal.addEventListener("abort", resolve))
         yield* []
-    })()})
+    })())
 }
 
 async function useStore() {

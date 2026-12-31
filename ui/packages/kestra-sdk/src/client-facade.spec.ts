@@ -12,10 +12,7 @@ describe("createClientFacade", () => {
         )))
         const attachRequest = (_error: unknown, _response: Response | undefined, request: Request) =>
             Object.assign(new Error("500 Internal Server Error"), {response: {config: {method: request.method, url: request.url}}})
-        const {useClient} = createClientFacade(
-            {interceptors: {request: {fns: []}, response: {fns: []}, error: {fns: [attachRequest]}}},
-            {bodySerializer: () => undefined},
-        )
+        const {useClient} = createClientFacade({interceptors: {request: {fns: []}, response: {fns: []}, error: {fns: [attachRequest]}}})
 
         await expect(useClient().post("http://localhost/api/v1/main/dashboards/charts/state-counts", {})).rejects.toMatchObject({
             response: {

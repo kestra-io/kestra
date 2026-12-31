@@ -89,7 +89,7 @@ jobs:
         id: compare
         shell: bash
         run: |
-          if git diff --quiet -- ui/packages/kestra-sdk/src/openapi ui/packages/kestra-sdk/package.json; then
+          if git diff --quiet -- ui/packages/kestra-sdk/src/generated ui/packages/kestra-sdk/package.json; then
             echo "Generated SDK unchanged, skipping"
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -107,7 +107,7 @@ jobs:
         run: |
           git config user.name "kestra-io"
           git config user.email "hello@kestra.io"
-          git add ui/packages/kestra-sdk/src/openapi ui/packages/kestra-sdk/package.json
+          git add ui/packages/kestra-sdk/src/generated ui/packages/kestra-sdk/package.json
           git commit -m "ci: auto-update generated kestra-sdk from ${SOURCE_MESSAGE}"
           git push --set-upstream origin HEAD
 
@@ -154,7 +154,7 @@ jobs:
             const previousBody = process.env.PREVIOUS_BODY;
             const linkToCurrentCommit = `[${sha.slice(0, 7)}](https://github.com/kestra-io/kestra/commit/${sha})`;
             const body = `
-              This PR is auto-generated whenever \`ui/packages/kestra-sdk/src/openapi\` drifts from the OpenAPI spec on \`develop\` (see [ui/packages/kestra-sdk/README.md](https://github.com/kestra-io/kestra/blob/develop/ui/packages/kestra-sdk/README.md)).
+              This PR is auto-generated whenever \`ui/packages/kestra-sdk/src/generated\` drifts from the OpenAPI spec on \`develop\` (see [ui/packages/kestra-sdk/README.md](https://github.com/kestra-io/kestra/blob/develop/ui/packages/kestra-sdk/README.md)).
 
               List of commits that triggered a regeneration:
               <marker>

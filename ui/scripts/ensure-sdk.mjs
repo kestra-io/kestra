@@ -8,11 +8,11 @@ import {execSync} from "node:child_process"
 import path from "node:path"
 import {fileURLToPath, pathToFileURL} from "node:url"
 
-// This file's own location, not the caller's uiRoot: hey-api-plugin is a single physical package
+// This file's own location, not the caller's uiRoot: sdk-codegen is a single physical package
 // under kestra/ui/packages (both OSS's and EE's workspaces field point at the same directory), so
 // its path must not depend on whether OSS or EE invoked us.
 const ownUiRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
-const heyApiPluginDir = path.join(ownUiRoot, "packages/hey-api-plugin")
+const codegenDir = path.join(ownUiRoot, "packages/sdk-codegen")
 
 /** @param {string} cmd @param {string} uiRoot */
 export function run(cmd, uiRoot) {
@@ -62,7 +62,7 @@ function recordHash(inputs, hashFile) {
 /**
  * Runs `npm install` in uiRoot when its node_modules is out of sync with package-lock.json —
  * not just missing, but stale: node_modules can exist yet no longer match a lockfile that changed
- * since the last install (e.g. a devDependency bump in hey-api-plugin's package.json), which is
+ * since the last install (e.g. a devDependency bump in sdk-codegen's package.json), which is
  * exactly the case a plain existsSync(node_modules) check would miss. Content-hashed, not mtime
  * based, for the same reason as hashInputs above.
  * @param {string} uiRoot 
@@ -80,26 +80,26 @@ function ensureDepsInstalled(uiRoot) {
 
 
 /**
- * Bundles the committed src/openapi into dist/ when missing, or when either package's tracked
+ * Bundles the committed src/generated into dist/ when missing, or when either package's tracked
  * sources changed since the last build; never touches Gradle or regenerates code.
  *
- * kestra-sdk bundles @kestra-io/hey-api-plugin into its own dist at build time (tsdown noExternal),
- * so kestra-sdk's own staleness check tracks hey-api-plugin's built dist (its actual build input,
+ * kestra-sdk bundles @kestra-io/sdk-codegen into its own dist at build time (tsdown alwaysBundle),
+ * so kestra-sdk's own staleness check tracks sdk-codegen's built dist (its actual build input,
  * not its src) alongside kestra-sdk's own src + package.json (a dependency bump also needs a rebuild).
  * @param {string} uiRoot */
 export function ensureSdkBundled(uiRoot) {
     const sdkDir = path.join(uiRoot, "packages/kestra-sdk")
     const sdkDist = path.join(sdkDir, "dist/index.js")
-    const pluginHashFile = path.join(heyApiPluginDir, "dist/.src-hash")
+    const codegenHashFile = path.join(codegenDir, "dist/.src-hash")
     const sdkHashFile = path.join(sdkDir, "dist/.src-hash")
 
-    const pluginStale = isStale([path.join(heyApiPluginDir, "src")], pluginHashFile)
-    if(pluginStale){
-        console.log("[kestra-sdk] Source changed since the last build (hey-api-plugin) — rebuilding.")
-        run("npm run build --workspace=@kestra-io/hey-api-plugin", uiRoot)
+    const codegenStale = isStale([path.join(codegenDir, "src")], codegenHashFile)
+    if(codegenStale){
+        console.log("[kestra-sdk] Source changed since the last build (sdk-codegen) — rebuilding.")
+        run("npm run build --workspace=@kestra-io/sdk-codegen", uiRoot)
     }
-    const sdkStale = !existsSync(sdkDist) || pluginStale || isStale(
-        [path.join(sdkDir, "src"), path.join(sdkDir, "package.json"), path.join(heyApiPluginDir, "dist")],
+    const sdkStale = !existsSync(sdkDist) || codegenStale || isStale(
+        [path.join(sdkDir, "src"), path.join(sdkDir, "package.json"), path.join(codegenDir, "dist")],
         sdkHashFile,
     )
     if (!sdkStale) return
@@ -119,8 +119,8 @@ export function ensureSdkBundled(uiRoot) {
         console.error("[kestra-sdk] Build reported success but no dist output was produced.")
         process.exit(1)
     }
-    recordHash([path.join(heyApiPluginDir, "src")], pluginHashFile)
-    recordHash([path.join(sdkDir, "src"), path.join(sdkDir, "package.json"), path.join(heyApiPluginDir, "dist")], sdkHashFile)
+    recordHash([path.join(codegenDir, "src")], codegenHashFile)
+    recordHash([path.join(sdkDir, "src"), path.join(sdkDir, "package.json"), path.join(codegenDir, "dist")], sdkHashFile)
 }
 
 
@@ -130,18 +130,18 @@ export function ensureSdkBundled(uiRoot) {
  */
 export function checkSpecAndGenerate(uiRoot) {
     const specPath = path.join(uiRoot, "../openapi.yml")
-    const sharedGenPath = path.join(uiRoot, "packages/kestra-sdk/src/openapi/sdk/shared.gen.ts")
+    const sharedPath = path.join(uiRoot, "packages/kestra-sdk/src/generated/shared.ts")
 
     console.log("[generate:sdk] Generating openapi.yml via Gradle...")
     run("npm run generate:openapi-spec", uiRoot)
 
     const specHash = createHash("sha256").update(readFileSync(specPath)).digest("hex").slice(0, 16)
-    const committedHash = existsSync(sharedGenPath)
-        ? /OPENAPI_SPEC_HASH = '([0-9a-f]+)'/.exec(readFileSync(sharedGenPath, "utf8"))?.[1]
+    const committedHash = existsSync(sharedPath)
+        ? /OPENAPI_SPEC_HASH = "([0-9a-f]+)"/.exec(readFileSync(sharedPath, "utf8"))?.[1]
         : undefined
 
     if (committedHash === specHash) {
-        console.log(`[generate:sdk] Spec unchanged (hash ${specHash}) — committed src/openapi is already up to date, skipping regeneration.`)
+        console.log(`[generate:sdk] Spec unchanged (hash ${specHash}) — committed src/generated is already up to date, skipping regeneration.`)
         return ensureSdkBundled(uiRoot)
     }
 
@@ -150,13 +150,13 @@ export function checkSpecAndGenerate(uiRoot) {
         : "[generate:sdk] No committed hash found — regenerating.")
 
     ensureDepsInstalled(uiRoot)
-    run("npm run build --workspace=@kestra-io/hey-api-plugin", uiRoot)
+    run("npm run build --workspace=@kestra-io/sdk-codegen", uiRoot)
     run("npm run generate:openapi --workspace=@kestra-io/kestra-sdk", uiRoot)
     run("npm run build --workspace=@kestra-io/kestra-sdk", uiRoot)
 
     const sdkDir = path.join(uiRoot, "packages/kestra-sdk")
-    recordHash([path.join(heyApiPluginDir, "src")], path.join(heyApiPluginDir, "dist/.src-hash"))
-    recordHash([path.join(sdkDir, "src"), path.join(sdkDir, "package.json"), path.join(heyApiPluginDir, "dist")], path.join(sdkDir, "dist/.src-hash"))
+    recordHash([path.join(codegenDir, "src")], path.join(codegenDir, "dist/.src-hash"))
+    recordHash([path.join(sdkDir, "src"), path.join(sdkDir, "package.json"), path.join(codegenDir, "dist")], path.join(sdkDir, "dist/.src-hash"))
 }
 
 // Only run as CLI when executed directly — not when EE's ensure-sdk.mjs imports these functions.

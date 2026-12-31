@@ -1,17 +1,8 @@
-import type {ResolvedRequestOptions} from "./openapi/client"
-import type {BodySerializer} from "./openapi/core/bodySerializer.gen"
+import {applyKestraHeaders, toKestraError, type KestraRequestOptions} from "@kestra-io/sdk-codegen/runtime"
 
-// App-only half of a Kestra SDK: the axios-like fetch facade + the useClient()/setMockClient()
-// accessors. This is intentionally NOT in the shared @kestra-io/hey-api-plugin package and NOT part
-// of the public generated SDK — only the apps (OSS/EE) expose useClient()/setMockClient().
-//
-// It is a client-AGNOSTIC factory: `createClientFacade(client, formDataBodySerializer)` binds the
-// facade to a given @hey-api/client-fetch client. OSS calls it with the OSS client; EE imports this
-// exact module by relative path and calls it with the EE client — so the ~130 lines of facade logic
-// live in ONE place (DRY) while each SDK stays bound to its own client. useClient() returns a facade
-// that shares the SAME `client.interceptors` that createConfigureClient() installs, so ad-hoc
-// useClient().get/post(...) calls behave identically to generated endpoint calls, and existing
-// OSS/EE call sites are unchanged.
+// App-only half of a Kestra SDK: the axios-like facade behind useClient() and setMockClient().
+// It runs the interceptors of the client it is given, so an ad-hoc useClient().get() behaves like a generated call.
+// The EE SDK imports this module by relative path and binds it to its own client.
 
 export interface AxiosLikeConfig {
     params?: Record<string, unknown>
@@ -39,21 +30,15 @@ export interface StreamConfig {
     signal?: AbortSignal
 }
 
-/** Minimal shape of the @hey-api/client-fetch client this facade reads. */
-interface InterceptedFetchClient {
+/** The part of the SDK client this facade reads. */
+interface InterceptedClient {
     interceptors: {
-        request: { fns: Array<((request: Request, options: ResolvedRequestOptions) => Request | Promise<Request>) | null> }
-        response: { fns: Array<((response: Response, request: Request, options: ResolvedRequestOptions) => Response | Promise<Response>) | null> }
-        // `response` is undefined for a network-level failure (offline, CORS block, abort), which
-        // never produces a Response — see the network-error catch below.
-        error: { fns: Array<((error: unknown, response: Response | undefined, request: Request, options: ResolvedRequestOptions) => unknown) | null> }
+        request: { fns: Array<(request: Request, options: KestraRequestOptions) => Request | Promise<Request>> }
+        response: { fns: Array<(response: Response, request: Request, options: KestraRequestOptions) => Response | Promise<Response>> }
+        // `response` is undefined for a network-level failure (offline, CORS block, abort).
+        error: { fns: Array<(error: unknown, response: Response | undefined, request: Request, options: KestraRequestOptions) => unknown> }
     }
 }
-
-interface FormDataBodySerializer {
-    bodySerializer: BodySerializer
-}
-
 
 function withQuery(url: string, params?: Record<string, unknown>): string {
     if (!params) return url
@@ -96,10 +81,7 @@ export interface AxiosLikeClient {
     stream: (url: string, data?: unknown, config?: StreamConfig) => Promise<Response>
 }
 
-export function createClientFacade(
-    client: InterceptedFetchClient,
-    formDataBodySerializer: FormDataBodySerializer,
-): ClientFacade {
+export function createClientFacade(client: InterceptedClient): ClientFacade {
     const commonHeaders: Record<string, string> = {}
 
     /** Shares client.interceptors.* with configureClient() so ad-hoc useClient() calls get the same behavior as generated endpoint calls. */
@@ -127,38 +109,31 @@ export function createClientFacade(
             }
         }
 
+        applyKestraHeaders(headers, {method, body, parseAs: config.responseType})
         const requestInit: RequestInit = {method, headers, body, credentials: "include", redirect: "follow"}
         if (config.timeout) requestInit.signal = AbortSignal.timeout(config.timeout)
 
-        // bodySerializer identity marks a multipart endpoint for the shared request interceptor.
-        const interceptorOptions = {
-            ...config,
-            bodySerializer: isFormData ? formDataBodySerializer.bodySerializer : undefined,
-            parseAs: config.responseType,
-        } as unknown as ResolvedRequestOptions
+        const interceptorOptions = {...config, url: fullUrl, parseAs: config.responseType} as KestraRequestOptions
 
         let request = new Request(fullUrl, requestInit)
         for (const fn of client.interceptors.request.fns) {
-            if (fn) request = await fn(request, interceptorOptions)
+            request = await fn(request, interceptorOptions)
         }
 
         let response: Response
         try {
             response = await fetch(request)
         } catch (networkError) {
-            // A network-level failure (offline, CORS block, abort) rejects here instead of
-            // producing a Response. Without this catch, client.interceptors.error.fns - where
-            // the app wires NProgress's "requestsCompleted" bump - never runs for this request,
-            // so its "requestsTotal" increment is never matched and the loading indicator
-            // never reaches done.
+            // A network failure never produces a Response, and the error interceptors still have to run:
+            // the app settles its loading indicator there.
             let finalError: unknown = networkError
             for (const fn of client.interceptors.error.fns) {
-                if (fn) finalError = await fn(finalError, undefined, request, interceptorOptions)
+                finalError = await fn(finalError, undefined, request, interceptorOptions)
             }
             throw finalError
         }
         for (const fn of client.interceptors.response.fns) {
-            if (fn) response = await fn(response, request, interceptorOptions)
+            response = await fn(response, request, interceptorOptions)
         }
 
         const {validateStatus} = config
@@ -176,9 +151,9 @@ export function createClientFacade(
                 parsedError = textError
             }
 
-            let finalError: unknown = parsedError
+            let finalError: unknown = toKestraError(parsedError, response, request)
             for (const fn of client.interceptors.error.fns) {
-                if (fn) finalError = await fn(finalError, response, request, interceptorOptions)
+                finalError = await fn(finalError, response, request, interceptorOptions)
             }
             if (finalError && typeof finalError === "object") {
                 const errorRecord = finalError as Record<string, unknown>
@@ -219,27 +194,26 @@ export function createClientFacade(
             }
         }
 
-        const interceptorOptions = {...config} as unknown as ResolvedRequestOptions
+        applyKestraHeaders(headers, {method: "POST", body})
+        const interceptorOptions = {...config, url} as KestraRequestOptions
         let request = new Request(url, {method: "POST", headers, body, credentials: "include", redirect: "follow", signal: config.signal})
         for (const fn of client.interceptors.request.fns) {
-            if (fn) request = await fn(request, interceptorOptions)
+            request = await fn(request, interceptorOptions)
         }
 
         let response: Response
         try {
             response = await fetch(request)
         } catch (networkError) {
-            // Same catch as axiosLikeRequest: abort / offline / CORS never produces a Response,
-            // so error interceptors still run (parity with GET/POST). stream() itself is opted
-            // out of NProgress, so this is not what settles the loading indicator.
+            // Same catch as axiosLikeRequest: error interceptors run for a network failure.
             let finalError: unknown = networkError
             for (const fn of client.interceptors.error.fns) {
-                if (fn) finalError = await fn(finalError, undefined, request, interceptorOptions)
+                finalError = await fn(finalError, undefined, request, interceptorOptions)
             }
             throw finalError
         }
         for (const fn of client.interceptors.response.fns) {
-            if (fn) response = await fn(response, request, interceptorOptions)
+            response = await fn(response, request, interceptorOptions)
         }
         return response
     }

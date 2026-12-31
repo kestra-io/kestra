@@ -89,14 +89,14 @@ export const killExecutionsByQuery = (parameters?: Omit<Parameters<typeof _070Ae
 }, options?: Omit<Parameters<typeof _070Ae25E8>[1], 'throwOnError'>) => getDataOrThrow(_070Ae25E8(addTenantToParameters(parameters), options));
 
 /**
- * Set labels on a list of executions asynchronously
+ * Add or update labels on a list of executions asynchronously
  */
 export const setLabelsOnTerminatedExecutionsByIds = (parameters: ExecutionControllerSetLabelsByIdsRequest & {
     tenant?: string;
 }, options?: Omit<Parameters<typeof _028Aeb63d>[1], 'throwOnError'>) => getDataOrThrow(_028Aeb63d({ tenant: resolveTenant(parameters?.tenant), executionControllerSetLabelsByIdsRequest: parameters }, options));
 
 /**
- * Set label on executions filter by query parameters asynchronously
+ * Add or update labels on executions filtered by query parameters asynchronously
  */
 export const setLabelsOnTerminatedExecutionsByQuery = (parameters: Omit<Parameters<typeof _489E3513>[0], 'tenant'> & {
     tenant?: string;
@@ -317,7 +317,7 @@ export const killExecution = (parameters: Omit<Parameters<typeof _0117D26A6>[0],
 }, options?: Omit<Parameters<typeof _0117D26A6>[1], 'throwOnError'>) => getDataOrThrow(_0117D26A6(addTenantToParameters(parameters), options));
 
 /**
- * Add or update labels of a terminated execution
+ * Replace the labels of a terminated execution
  */
 export const setLabelsOnTerminatedExecution = (parameters: Omit<Parameters<typeof _03Cf4A0Ab>[0], 'tenant'> & {
     tenant?: string;

@@ -14,6 +14,10 @@ vi.mock("vue-router", () => ({
 vi.mock("./flow", () => ({useFlowStore: () => flowStore, isSuccessfulFlowSaveOutcome: () => true}))
 vi.mock("./executions", () => ({useExecutionsStore: () => ({execution: undefined, triggerExecution: vi.fn()})}))
 vi.mock("./fileExplorer", () => ({useFileExplorerStore: () => ({loadNodes: vi.fn()})}))
+vi.mock("@kestra-io/design-system", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@kestra-io/design-system")>(),
+    KsMessageBox: vi.fn().mockResolvedValue("confirm"),
+}))
 vi.mock("./productTour", () => ({useProductTourStore: () => ({isGuidedActive: false})}))
 
 const {usePlaygroundStore} = await import("./playground")

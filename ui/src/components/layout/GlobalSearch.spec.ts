@@ -368,6 +368,88 @@ describe("GlobalSearch", () => {
         }
     })
 
+    test("shows Flows / Source search entry and hides query row when query matches its name", async () => {
+        mockMenu.value = [
+            {
+                id: "workspace",
+                title: "Workspace",
+                child: [
+                    {id: "flows", title: "Flows", href: {name: "flows/list"}},
+                ],
+            },
+        ]
+        const {wrapper, router} = mountSearch()
+        const push = vi.spyOn(router, "push").mockResolvedValue()
+        try {
+            const input = await openAndQuery("  Source  ")
+            await vi.advanceTimersByTimeAsync(200)
+            await flushPromises()
+
+            const leaves = [...document.querySelectorAll(".result-leaf")].map(node => node.textContent)
+            expect(leaves).toContain("Source search")
+            expect(leaves).not.toContain("Search \"Source\" in flow source")
+
+            const parent = document.querySelector(".result-parent")?.textContent?.trim()
+            expect(parent).toBe("Flows")
+
+            input.value = "foo"
+            input.dispatchEvent(new Event("input", {bubbles: true}))
+            await vi.advanceTimersByTimeAsync(200)
+            await flushPromises()
+
+            const fooLeaves = [...document.querySelectorAll(".result-leaf")].map(node => node.textContent)
+            expect(fooLeaves).toContain("Search \"foo\" in flow source")
+            expect(fooLeaves).not.toContain("Source search")
+
+            input.value = "source"
+            input.dispatchEvent(new Event("input", {bubbles: true}))
+            await vi.advanceTimersByTimeAsync(200)
+            await flushPromises()
+
+            input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}))
+            await nextTick()
+            expect(push).toHaveBeenCalledWith({name: "flows/search"})
+            expect(document.querySelector(".search-modal")).toBeNull()
+        } finally {
+            wrapper.unmount()
+        }
+    })
+
+    test("hides both source search rows when the user lacks FLOW:LIST permission", async () => {
+        mockMenu.value = [
+            {
+                id: "workspace",
+                title: "Workspace",
+                child: [
+                    {id: "flows", title: "Flows", href: {name: "flows/list"}},
+                ],
+            },
+        ]
+        const {wrapper} = mountSearch()
+        const auth = useAuthStore()
+        auth.user!.hasAnyActionOnAnyNamespace = () => false
+        try {
+            const input = await openAndQuery("source")
+            await vi.advanceTimersByTimeAsync(200)
+            await flushPromises()
+
+            const sourceLeaves = [...document.querySelectorAll(".result-leaf")].map(node => node.textContent)
+            expect(sourceLeaves).not.toContain("Source search")
+            expect(sourceLeaves).not.toContain("Search \"source\" in flow source")
+
+            input.value = "foo"
+            input.dispatchEvent(new Event("input", {bubbles: true}))
+            await vi.advanceTimersByTimeAsync(200)
+            await flushPromises()
+
+            const fooLeaves = [...document.querySelectorAll(".result-leaf")].map(node => node.textContent)
+            expect(fooLeaves).not.toContain("Source search")
+            expect(fooLeaves).not.toContain("Search \"foo\" in flow source")
+        } finally {
+            wrapper.unmount()
+        }
+    })
+
     test("does not append source search and shows empty state when scoped outside flows", async () => {
         mockMenu.value = [
             {

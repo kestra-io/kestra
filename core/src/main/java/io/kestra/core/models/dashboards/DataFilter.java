@@ -9,7 +9,6 @@ import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
-import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.annotations.Plugin;
 import io.kestra.core.models.dashboards.filters.AbstractFilter;
 import io.kestra.core.repositories.QueryBuilderInterface;
@@ -63,8 +62,8 @@ public abstract class DataFilter<F extends Enum<F>, C extends ColumnDescriptor<F
         return Collections.emptySet();
     }
 
-    public void updateWhereWithGlobalFilters(List<QueryFilter> queryFilterList, ZonedDateTime startDate, ZonedDateTime endDate) {
-        this.where = whereWithGlobalFilters(queryFilterList, startDate, endDate, this.where);
+    public void updateWhereWithDateRange(ZonedDateTime startDate, ZonedDateTime endDate) {
+        this.where = whereWithDateRange(startDate, endDate, this.where);
     }
 
     public abstract Class<? extends QueryBuilderInterface<F>> repositoryClass();

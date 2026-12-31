@@ -878,7 +878,7 @@ public abstract class AbstractFlowRepositoryTest {
             assertThat(flowRepository.findWithSource(Pageable.UNPAGED, tenant, null).stream().map(Flow::getId).toList())
                 .contains(publishedId, draftLatestId, draftOnlyId);
 
-            List<FlowWithSource> exportable = flowRepository.findWithSourceExcludingDrafts(Pageable.UNPAGED, tenant, null);
+            List<FlowWithSource> exportable = flowRepository.findWithSourceExcludingDrafts(Pageable.UNPAGED, tenant, null, NamespaceAccessControl.ReadAction.EXPORT);
 
             assertThat(exportable.stream().filter(f -> f.getId().equals(publishedId)).findFirst())
                 .isPresent()
@@ -1685,7 +1685,7 @@ public abstract class AbstractFlowRepositoryTest {
         FlowWithSource savedB = flowRepository.create(GenericFlow.of(flowB));
 
         try {
-            List<Flow> all = flowRepository.findAsync(tenant, null)
+            List<Flow> all = flowRepository.findAsync(tenant, null, NamespaceAccessControl.ReadAction.EXPORT)
                 .collectList()
                 .block(Duration.ofSeconds(5));
 
@@ -1700,7 +1700,7 @@ public abstract class AbstractFlowRepositoryTest {
                 .operation(Op.EQUALS)
                 .build();
 
-            List<Flow> filtered = flowRepository.findAsync(tenant, List.of(filter))
+            List<Flow> filtered = flowRepository.findAsync(tenant, List.of(filter), NamespaceAccessControl.ReadAction.EXPORT)
                 .collectList()
                 .block(Duration.ofSeconds(5));
 

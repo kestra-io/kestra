@@ -123,7 +123,7 @@ public class SourceSearchService {
         List<SkippedFlow> skipped = new ArrayList<>();
 
         for (IdWithNamespace ref : selection) {
-            Optional<FlowWithSource> existing = flowRepository.findByIdWithSource(tenantId, ref.getNamespace(), ref.getId());
+            Optional<FlowWithSource> existing = flowRepository.findByIdWithSource(tenantId, ref.getNamespace(), ref.getId()).filter(this::isVisible);
             if (existing.isEmpty()) {
                 skipped.add(SkippedFlow.of(ref, SkipReason.NOT_FOUND));
                 continue;
@@ -165,7 +165,7 @@ public class SourceSearchService {
         int column
     ) throws QueueException {
         IdWithNamespace ref = new IdWithNamespace(namespace, id);
-        Optional<FlowWithSource> existing = flowRepository.findByIdWithSource(tenantId, namespace, id);
+        Optional<FlowWithSource> existing = flowRepository.findByIdWithSource(tenantId, namespace, id).filter(this::isVisible);
         if (existing.isEmpty()) {
             return skippedOnly(ref, SkipReason.NOT_FOUND);
         }
@@ -211,6 +211,13 @@ public class SourceSearchService {
             log.warn("Skipping flow {}.{} line {} during Source Search replace: {}", namespace, id, line, e.getMessage());
             return skippedOnly(ref, SkipReason.INVALID_FLOW, e.getMessage());
         }
+    }
+
+    /**
+     * Whether the caller may know that the given flow exists. A flow that is not visible is reported as not found.
+     */
+    protected boolean isVisible(FlowInterface flow) {
+        return true;
     }
 
     /**

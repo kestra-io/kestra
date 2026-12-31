@@ -202,6 +202,15 @@ public interface FlowRepositoryInterface extends QueryBuilderInterface<Flows.Fie
         @Nullable String tenantId,
         @Nullable List<QueryFilter> filters);
 
+    /**
+     * Same as {@link #find(Pageable, String, List)}, limited to the namespaces where the caller may perform {@code action}.
+     */
+    ArrayListTotal<Flow> find(
+        Pageable pageable,
+        @Nullable String tenantId,
+        @Nullable List<QueryFilter> filters,
+        NamespaceAccessControl.ReadAction action);
+
     ArrayListTotal<Flow> find(
         Pageable pageable,
         @Nullable String tenantId,
@@ -243,16 +252,17 @@ public interface FlowRepositoryInterface extends QueryBuilderInterface<Flows.Fie
      * revision fallback matters: returning nothing for a draft-headed flow that also has a saved
      * revision would make external sync treat it as deleted.
      * <p>
-     * The default implementation does not filter drafts. Implementations that track draft
-     * revisions should override it.
+     * Only the namespaces where the caller may perform {@code action} are read.
      */
-    default ArrayListTotal<FlowWithSource> findWithSourceExcludingDrafts(
+    ArrayListTotal<FlowWithSource> findWithSourceExcludingDrafts(
         Pageable pageable,
         @Nullable String tenantId,
-        @Nullable List<QueryFilter> filters) {
-        return this.findWithSource(pageable, tenantId, filters);
-    }
+        @Nullable List<QueryFilter> filters,
+        NamespaceAccessControl.ReadAction action);
 
+    /**
+     * Searches the source of the flows, limited to the namespaces where the caller may list flows.
+     */
     ArrayListTotal<SearchResult<Flow>> findSourceCode(Pageable pageable, @Nullable String query, boolean caseSensitive, boolean wholeWord, boolean regex, SourceSearchScope scope, @Nullable String tenantId, @Nullable String namespace);
 
     List<String> findDistinctNamespace(String tenantId);
@@ -274,7 +284,10 @@ public interface FlowRepositoryInterface extends QueryBuilderInterface<Flows.Fie
             .toList();
     }
 
-    Flux<Flow> findAsync(String tenantId, List<QueryFilter> filters);
+    /**
+     * Streams the matching flows, limited to the namespaces where the caller may perform {@code action}.
+     */
+    Flux<Flow> findAsync(String tenantId, List<QueryFilter> filters, NamespaceAccessControl.ReadAction action);
 
     /**
      * Create a flow.

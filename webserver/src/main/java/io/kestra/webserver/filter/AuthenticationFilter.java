@@ -87,7 +87,7 @@ public class AuthenticationFilter implements HttpServerFilter {
                 boolean isConfigEndpoint = isPreAuthRoute(routeMatch)
                     && ("/api/v1/configs/login".equals(normalizedPath)
                         || "/api/v1/login".equals(normalizedPath)
-                        || ((normalizedPath.matches("/api/v1(/[^/]+)?/basicAuth") || "/api/v1/basicAuthValidationErrors".equals(normalizedPath))
+                        || ((normalizedPath.matches("/api/v1/[^/]+/basicAuth") || "/api/v1/basicAuthValidationErrors".equals(normalizedPath))
                             && !basicAuthService.isBasicAuthInitialized()));
 
                 // A path prefix is not an identity: the router resolves it, so the route it picked must

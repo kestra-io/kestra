@@ -76,7 +76,7 @@
                     <p>{{ $t("playground.run_task_info") }}</p>
                     <p>{{ $t("playground.play_icon_info") }}</p>
                 </div>
-                <PlaygroundFlowTriggers v-if="executionsStore.execution" :execution="executionsStore.execution" />
+                <PlaygroundFlowTriggers v-if="executionsStore.execution && canAccessOutputs" :execution="executionsStore.execution" />
             </div>
             <div class="run-history" :class="{'history-visible': historyVisible}">
                 <h3><HistoryIcon class="tab-icon" />{{ $t("playground.history") }}</h3>
@@ -101,6 +101,10 @@
     import PlaygroundLog from "./playground/PlaygroundLog.vue"
     import PlaygroundContext from "./playground/PlaygroundContext.vue"
     import PlaygroundFlowTriggers from "./playground/PlaygroundFlowTriggers.vue"
+    import {useAuthStore} from "override/stores/auth"
+    import resource from "../../models/resource"
+    import action from "../../models/action"
+    import {useFlowStore} from "../../stores/flow"
     import {usePlaygroundStore} from "../../stores/playground"
     import EmptyVisualPlayground from "../../assets/empty_visuals/playground.png"
     import {useExecutionsStore} from "../../stores/executions"
@@ -111,6 +115,11 @@
     import {State} from "@kestra-io/design-system"
 
     const {t} = useI18n()
+    const authStore = useAuthStore()
+    const flowStore = useFlowStore()
+
+    // The context and the flow triggers are both computed from the outputs of the run.
+    const canAccessOutputs = computed(() => authStore.user?.isAllowed(resource.EXECUTION, action.ACCESS_OUTPUTS, flowStore.flow?.namespace) ?? true)
 
     const tabs = computed(() => ([
         {
@@ -136,11 +145,11 @@
             component: markRaw(ExecutionMetric),
             props: {fitHeight: false},
         },
-        {
+        ...(canAccessOutputs.value ? [{
             name: "context",
             title: t("playground.context"),
             component: markRaw(PlaygroundContext),
-        },
+        }] : []),
     ]))
 
     const playgroundStore = usePlaygroundStore()

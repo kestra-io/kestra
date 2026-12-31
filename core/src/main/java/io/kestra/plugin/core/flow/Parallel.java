@@ -175,6 +175,10 @@ public class Parallel extends AbstractBranch<VoidOutput> implements OnChildFailu
 
     @Override
     public Optional<State.Type> resolveState(RunContext runContext, Execution execution, TaskRun parentTaskRun) throws IllegalVariableEvaluationException {
+        if (this.shouldWaitForChildren(runContext, execution, parentTaskRun)) {
+            return Optional.empty();
+        }
+
         List<ResolvedTask> childTasks = this.childTasks(runContext, parentTaskRun);
 
         return FlowableUtils.resolveSequentialState(

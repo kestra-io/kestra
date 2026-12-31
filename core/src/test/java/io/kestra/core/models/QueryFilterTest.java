@@ -17,10 +17,6 @@ import io.kestra.core.models.QueryFilter.Field;
 import io.kestra.core.models.QueryFilter.Logical;
 import io.kestra.core.models.QueryFilter.Op;
 import io.kestra.core.models.QueryFilter.Resource;
-import io.kestra.core.models.dashboards.filters.AbstractFilter;
-import io.kestra.core.models.dashboards.filters.EqualTo;
-import io.kestra.core.models.dashboards.filters.Prefix;
-import io.kestra.core.models.dashboards.filters.StartsWith;
 import io.kestra.core.serializers.JacksonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -984,57 +980,6 @@ public class QueryFilterTest {
 
         // When / Then
         assertDoesNotThrow(() -> QueryFilter.validateQueryFilters(List.of(filter), Resource.EXECUTION));
-    }
-
-    @Test
-    void shouldReturnPrefixFilterWhenOperationIsPrefix() {
-        QueryFilter filter = QueryFilter.builder()
-            .field(Field.NAMESPACE)
-            .operation(Op.PREFIX)
-            .value("io.kestra.tests")
-            .build();
-
-        enum TestField {
-            NAMESPACE
-        }
-        AbstractFilter<TestField> result = filter.toDashboardFilterBuilder(TestField.NAMESPACE, filter.value());
-
-        assertThat(result).isInstanceOf(Prefix.class);
-        Prefix<TestField> prefix = (Prefix<TestField>) result;
-        assertThat(prefix.getValue()).isEqualTo("io.kestra.tests");
-        assertThat(prefix.getField()).isEqualTo(TestField.NAMESPACE);
-    }
-
-    @Test
-    void shouldReturnEqualToFilterWhenOperationIsEquals() {
-        QueryFilter filter = QueryFilter.builder()
-            .field(Field.NAMESPACE)
-            .operation(Op.EQUALS)
-            .value("io.kestra.tests")
-            .build();
-
-        enum TestField {
-            NAMESPACE
-        }
-        AbstractFilter<TestField> result = filter.toDashboardFilterBuilder(TestField.NAMESPACE, filter.value());
-
-        assertThat(result).isInstanceOf(EqualTo.class);
-    }
-
-    @Test
-    void shouldReturnStartsWithFilterWhenOperationIsStartsWith() {
-        QueryFilter filter = QueryFilter.builder()
-            .field(Field.NAMESPACE)
-            .operation(Op.STARTS_WITH)
-            .value("io.kestra")
-            .build();
-
-        enum TestField {
-            NAMESPACE
-        }
-        AbstractFilter<TestField> result = filter.toDashboardFilterBuilder(TestField.NAMESPACE, filter.value());
-
-        assertThat(result).isInstanceOf(StartsWith.class);
     }
 
     static Stream<Arguments> invalidOperationFilters() {

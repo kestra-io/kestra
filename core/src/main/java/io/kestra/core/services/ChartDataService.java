@@ -2,7 +2,6 @@ package io.kestra.core.services;
 
 import java.io.IOException;
 import java.time.Duration;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -11,8 +10,8 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
-import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.dashboards.AggregationType;
+import io.kestra.core.models.dashboards.ChartQuery;
 import io.kestra.core.models.dashboards.ColumnDescriptor;
 import io.kestra.core.models.dashboards.DataFilter;
 import io.kestra.core.models.dashboards.DataFilterKPI;
@@ -25,7 +24,6 @@ import io.kestra.plugin.core.dashboard.chart.Table;
 import io.kestra.plugin.core.dashboard.chart.kpis.KpiOption;
 import io.kestra.plugin.core.dashboard.data.Executions;
 
-import io.micronaut.data.model.Pageable;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
@@ -50,19 +48,18 @@ public class ChartDataService {
     }
 
     public <F extends Enum<F>> ArrayListTotal<Map<String, Object>> generate(
-        String tenantId,
         DataChart<?, DataFilter<F, ? extends ColumnDescriptor<F>>> dataChart,
-        ZonedDateTime startDate,
-        ZonedDateTime endDate,
-        Pageable pageable
+        ChartQuery query
     ) throws IOException {
+        ChartQuery narrowedQuery = query.withGlobalFilters(dataChart.getData().applicableGlobalFilters(query.globalFilters()));
+
         if (dataChart instanceof Table<?, ?> && dataChart.getData() instanceof Executions<?> executions && MapUtils.emptyOnNull(executions.getColumns()).values().stream()
             .anyMatch(column -> column.getField() == Executions.Fields.ID && column.getAgg() == null)) {
-            return generateWithExecutionLinks(tenantId, executions, startDate, endDate, pageable);
+            return generateWithExecutionLinks(executions, narrowedQuery);
         }
 
         return this.<F>queryBuilder(dataChart.getData().repositoryClass())
-            .fetchData(tenantId, dataChart.getData(), startDate, endDate, pageable);
+            .fetchData(dataChart.getData(), narrowedQuery);
     }
 
     /**
@@ -74,11 +71,8 @@ public class ChartDataService {
      * @throws IllegalArgumentException if the chart is not on {@link Executions} data
      */
     public Map<String, Long> generateStateCounts(
-        String tenantId,
         DataChart<?, ?> dataChart,
-        List<QueryFilter> filters,
-        ZonedDateTime startDate,
-        ZonedDateTime endDate,
+        ChartQuery query,
         Duration queryTimeout
     ) throws IOException {
         if (!(dataChart.getData() instanceof Executions<?> executions)) {
@@ -93,11 +87,11 @@ public class ChartDataService {
             ))
             .where(executions.getWhere())
             .build();
-        countData.updateWhereWithGlobalFilters(filters, startDate, endDate);
+        countData.updateWhereWithDateRange(query.startDate(), query.endDate());
         countData.setQueryTimeout(queryTimeout);
 
         return this.<Executions.Fields>queryBuilder(countData.repositoryClass())
-            .fetchData(tenantId, countData, startDate, endDate, null)
+            .fetchData(countData, new ChartQuery(query.tenantId(), countData.applicableGlobalFilters(query.globalFilters()), query.startDate(), query.endDate(), null))
             .stream()
             .collect(Collectors.toMap(
                 row -> String.valueOf(row.get("state")),
@@ -107,17 +101,16 @@ public class ChartDataService {
     }
 
     public <F extends Enum<F>> List<Map<String, Object>> generateKPI(
-        String tenantId,
         DataChartKPI<?, DataFilterKPI<F, ? extends ColumnDescriptor<F>>> dataChart,
-        ZonedDateTime startDate,
-        ZonedDateTime endDate
+        ChartQuery query
     ) throws IOException {
         QueryBuilderInterface<F> queryBuilder = this.queryBuilder(dataChart.getData().repositoryClass());
+        ChartQuery narrowedQuery = query.withGlobalFilters(dataChart.getData().applicableGlobalFilters(query.globalFilters()));
 
-        Double filteredValue = queryBuilder.fetchValue(tenantId, dataChart.getData(), startDate, endDate, dataChart.getData().getNumerator() != null);
+        Double filteredValue = queryBuilder.fetchValue(dataChart.getData(), narrowedQuery, dataChart.getData().getNumerator() != null);
 
         if (dataChart.getChartOptions() != null && dataChart.getChartOptions().getNumberType().equals(KpiOption.NumberType.PERCENTAGE)) {
-            Double totalValue = queryBuilder.fetchValue(tenantId, dataChart.getData(), startDate, endDate, false);
+            Double totalValue = queryBuilder.fetchValue(dataChart.getData(), narrowedQuery, false);
             if (totalValue == null || totalValue == 0) {
                 return List.of(Map.of("value", 0.0));
             }
@@ -131,20 +124,17 @@ public class ChartDataService {
     /** An execution id is unique, so also grouping by its namespace and flow id returns the same rows. */
     @SuppressWarnings("unchecked")
     private ArrayListTotal<Map<String, Object>> generateWithExecutionLinks(
-        String tenantId,
         Executions<?> executions,
-        ZonedDateTime startDate,
-        ZonedDateTime endDate,
-        Pageable pageable
+        ChartQuery query
     ) throws IOException {
         Map<String, ColumnDescriptor<Executions.Fields>> columns = new LinkedHashMap<>(executions.getColumns());
         List<String> addedKeys = new ArrayList<>();
         String namespaceKey = plainColumnKey(columns, Executions.Fields.NAMESPACE, addedKeys);
         String flowIdKey = plainColumnKey(columns, Executions.Fields.FLOW_ID, addedKeys);
-        Executions<ColumnDescriptor<Executions.Fields>> query = ((Executions<ColumnDescriptor<Executions.Fields>>) executions).toBuilder().columns(columns).build();
+        Executions<ColumnDescriptor<Executions.Fields>> linkedExecutions = ((Executions<ColumnDescriptor<Executions.Fields>>) executions).toBuilder().columns(columns).build();
 
-        return this.<Executions.Fields>queryBuilder(query.repositoryClass())
-            .fetchData(tenantId, query, startDate, endDate, pageable)
+        return this.<Executions.Fields>queryBuilder(linkedExecutions.repositoryClass())
+            .fetchData(linkedExecutions, query)
             .map(row -> {
                 Map<String, Object> linked = new LinkedHashMap<>(row);
                 addedKeys.forEach(linked::remove);

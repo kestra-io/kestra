@@ -15,6 +15,7 @@ import io.kestra.core.exceptions.InvalidQueryFiltersException;
 import io.kestra.core.exceptions.TypeConversionException;
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.QueryFilter.Resource;
+import io.kestra.core.models.dashboards.ChartQuery;
 import io.kestra.core.models.dashboards.ColumnDescriptor;
 import io.kestra.core.models.dashboards.DataFilter;
 import io.kestra.core.models.dashboards.DataFilterKPI;
@@ -238,12 +239,7 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
     }
 
     @Override
-    public ArrayListTotal<Map<String, Object>> fetchData(
-        String tenantId,
-        DataFilter<Triggers.Fields, ? extends ColumnDescriptor<Triggers.Fields>> descriptors,
-        ZonedDateTime startDate,
-        ZonedDateTime endDate,
-        Pageable pageable) {
+    public ArrayListTotal<Map<String, Object>> fetchData(DataFilter<Triggers.Fields, ? extends ColumnDescriptor<Triggers.Fields>> descriptors, ChartQuery query) {
         return this.jdbcRepository
             .getDslContextWrapper()
             .transactionResult(configuration ->
@@ -257,7 +253,7 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
                 boolean hasAgg = descriptors.getColumns().entrySet().stream().anyMatch(col -> col.getValue().getAgg() != null);
                 // Generate custom fields for date as they probably need formatting
                 // If they don't have aggs, we format datetime to minutes
-                List<Field<Date>> dateFields = generateDateFields(descriptors, fieldsMapping, startDate, endDate, dateFields(), hasAgg ? null : DateUtils.GroupType.MINUTE);
+                List<Field<Date>> dateFields = generateDateFields(descriptors, fieldsMapping, query.startDate(), query.endDate(), dateFields(), hasAgg ? null : DateUtils.GroupType.MINUTE);
 
                 // Init request
                 SelectConditionStep<Record> selectConditionStep = select(
@@ -267,11 +263,12 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
                     dateFields,
                     this.getFieldsMapping(),
                     this.jdbcRepository.getTable(),
-                    tenantId
+                    query.tenantId()
                 );
 
                 // Apply Where filter
-                selectConditionStep = where(selectConditionStep, filterService, descriptors.getWhere(), fieldsMapping);
+                selectConditionStep = where(selectConditionStep, filterService, descriptors.getWhere(), fieldsMapping)
+                    .and(computeFindCondition(query.globalFilters(), query.tenantId()));
 
                 List<? extends ColumnDescriptor<Triggers.Fields>> columnsWithoutDateWithOutAggs = columnsWithoutDate.values().stream()
                     .filter(column -> column.getAgg() == null)
@@ -289,13 +286,12 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
                 SelectSeekStepN<Record> selectSeekStep = orderBy(selectHavingStep, descriptors);
 
                 // Fetch and paginate if provided
-                return fetchSeekStep(selectSeekStep, pageable);
+                return fetchSeekStep(selectSeekStep, query.pageable());
             });
     }
 
     @Override
-    public Double fetchValue(String tenantId, DataFilterKPI<ITriggers.Fields, ? extends ColumnDescriptor<ITriggers.Fields>> dataFilter, ZonedDateTime startDate, ZonedDateTime endDate,
-        boolean numeratorFilter) {
+    public Double fetchValue(DataFilterKPI<ITriggers.Fields, ? extends ColumnDescriptor<ITriggers.Fields>> dataFilter, ChartQuery query, boolean numeratorFilter) {
         return this.jdbcRepository.getDslContextWrapper().transactionResult(configuration ->
         {
             DSLContext context = QueryTimeout.apply(configuration, dataFilter.getQueryTimeout());
@@ -313,14 +309,15 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
             SelectConditionStep selectStep = context
                 .select(field)
                 .from(this.jdbcRepository.getTable())
-                .where(this.defaultFilter(tenantId));
+                .where(this.defaultFilter(query.tenantId()));
 
             var selectConditionStep = where(
                 selectStep,
                 filterService,
                 filters,
                 getFieldsMapping()
-            );
+            )
+                .and(computeFindCondition(query.globalFilters(), query.tenantId()));
 
             Record result = selectConditionStep.fetchOne();
             if (result != null) {

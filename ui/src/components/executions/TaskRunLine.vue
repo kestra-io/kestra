@@ -352,7 +352,6 @@
         }
 
         .attempt-select {
-            --ks-select-height: 32px;
             width: 115px;
             height: 32px;
         }

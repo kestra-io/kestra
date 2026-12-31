@@ -232,6 +232,9 @@ class JsonSchemaGeneratorTest {
             assertThat(validate(schema, flowWithOutputAsset("id: \"{{ taskrun.value }}_trips\"", "type: " + External.class.getName())), is(empty()));
             // a type no asset plugin provides is deserialized as a custom asset, so the schema accepts it as well
             assertThat(validate(schema, flowWithOutputAsset("id: trips", "namespace: company.team", "type: com.acme.assets.Warehouse")), is(empty()));
+            // one parent or several
+            assertThat(validate(schema, flowWithOutputAsset("id: trips", "partOf: { id: orders }", "type: " + External.class.getName())), is(empty()));
+            assertThat(validate(schema, flowWithOutputAsset("id: trips", "partOf: [ { id: orders }, { id: billing } ]", "type: " + External.class.getName())), is(empty()));
             // a literal is still held to its format
             assertThat(validate(schema, flowWithOutputAsset("id: trips", "namespace: Company Team", "type: " + External.class.getName())), is(not(empty())));
         });

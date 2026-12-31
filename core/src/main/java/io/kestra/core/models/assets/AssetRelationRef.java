@@ -13,8 +13,8 @@ import jakarta.validation.constraints.Size;
  * A reference to another asset of the same tenant.
  *
  * @param hidden {@code true} only on a reference returned to a reader who may not see the referenced asset, in
- *        which case {@code id}, {@code namespace} and {@code role} are all null. Never stored; written back as an
- *        asset's {@code partOf}, it leaves the stored parent unchanged.
+ *        which case {@code id}, {@code namespace} and {@code role} are all null. Never stored; written back in an
+ *        asset's {@code partOf}, it is ignored.
  */
 @Schema(title = "A reference to another asset of the same tenant.")
 public record AssetRelationRef(

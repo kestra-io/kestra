@@ -62,7 +62,7 @@
                     <ChevronDown />
                 </KsIconButton>
                 <KsButton data-test="gantt-panel-loop-show-all-executions" :tag="RouterLink" size="small" link :icon="OpenInNew" :to="allExecutionsRoute">
-                    {{ $t("show_all_executions") }}
+                    {{ $t("gantt_loop_show_all") }}
                 </KsButton>
             </span>
         </div>

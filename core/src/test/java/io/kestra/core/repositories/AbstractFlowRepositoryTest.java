@@ -1,5 +1,6 @@
 package io.kestra.core.repositories;
 
+import java.io.IOException;
 import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.util.*;
@@ -28,6 +29,7 @@ import io.kestra.core.models.QueryFilter.Op;
 import io.kestra.core.models.SearchResult;
 import io.kestra.core.models.conditions.ConditionContext;
 import io.kestra.core.models.dashboards.AggregationType;
+import io.kestra.core.models.dashboards.ChartQuery;
 import io.kestra.core.models.dashboards.ColumnDescriptor;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionTrigger;
@@ -89,6 +91,32 @@ public abstract class AbstractFlowRepositoryTest {
             .id(flowId)
             .namespace(TEST_NAMESPACE)
             .tasks(Collections.singletonList(Return.builder().id(taskId).type(Return.class.getName()).format(Property.ofValue(TEST_FLOW_ID)).build()));
+    }
+
+    @Test
+    void shouldApplyLabelGlobalFilterOnFlowsChart() throws IOException {
+        var tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        var labelled = flowRepository.create(GenericFlow.of(builder(tenant).labels(Label.from(Map.of("team", "data"))).build()));
+        var unlabelled = flowRepository.create(GenericFlow.of(builder(tenant).build()));
+
+        var chart = Flows.builder()
+            .type(Flows.class.getName())
+            .columns(Map.of("id", ColumnDescriptor.<Flows.Fields> builder().field(Flows.Fields.ID).build()))
+            .build();
+        var kpi = FlowsKPI.builder()
+            .type(FlowsKPI.class.getName())
+            .columns(ColumnDescriptor.<FlowsKPI.Fields> builder().field(FlowsKPI.Fields.ID).agg(AggregationType.COUNT).build())
+            .build();
+        var query = new ChartQuery(tenant, List.of(QueryFilter.builder().field(Field.LABELS).operation(Op.EQUALS).value(Map.of("team", "data")).build()), null, null, null);
+
+        try {
+            // JDBC returns the storage key in the ID column, Elasticsearch the bare flow id.
+            assertThat(flowRepository.fetchData(chart, query)).extracting(row -> (String) row.get("id")).singleElement().isIn(labelled.getId(), labelled.uid());
+            assertThat(flowRepository.fetchValue(kpi, query, false)).isEqualTo(1.0);
+        } finally {
+            deleteFlow(labelled);
+            deleteFlow(unlabelled);
+        }
     }
 
     @Test
@@ -1700,7 +1728,6 @@ public abstract class AbstractFlowRepositoryTest {
         try {
             var now = ZonedDateTime.now();
             ArrayListTotal<Map<String, Object>> data = flowRepository.fetchData(
-                tenant,
                 Flows.<ColumnDescriptor<Flows.Fields>> builder()
                     .type(Flows.class.getName())
                     .columns(
@@ -1710,9 +1737,7 @@ public abstract class AbstractFlowRepositoryTest {
                         )
                     )
                     .build(),
-                now.minusHours(1),
-                now,
-                null
+                new ChartQuery(tenant, List.of(), now.minusHours(1), now, null)
             );
 
             // Should return only 1 row (latest revision), not 3
@@ -1738,7 +1763,6 @@ public abstract class AbstractFlowRepositoryTest {
         try {
             var now = ZonedDateTime.now();
             Double value = flowRepository.fetchValue(
-                tenant,
                 FlowsKPI.<ColumnDescriptor<FlowsKPI.Fields>> builder()
                     .type(FlowsKPI.class.getName())
                     .columns(
@@ -1748,8 +1772,7 @@ public abstract class AbstractFlowRepositoryTest {
                             .build()
                     )
                     .build(),
-                now.minusHours(1),
-                now,
+                new ChartQuery(tenant, List.of(), now.minusHours(1), now, null),
                 false
             );
 

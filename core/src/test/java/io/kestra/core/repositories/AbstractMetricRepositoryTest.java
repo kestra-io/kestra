@@ -11,7 +11,11 @@ import java.util.function.Function;
 
 import org.junit.jupiter.api.Test;
 
+import io.kestra.core.models.QueryFilter;
+import io.kestra.core.models.QueryFilter.Field;
+import io.kestra.core.models.QueryFilter.Op;
 import io.kestra.core.models.dashboards.AggregationType;
+import io.kestra.core.models.dashboards.ChartQuery;
 import io.kestra.core.models.dashboards.ColumnDescriptor;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKind;
@@ -515,15 +519,12 @@ public abstract class AbstractMetricRepositoryTest {
         metricRepository.save(testCounter);
 
         var results = metricRepository.fetchData(
-            tenant,
             Metrics.builder().type(Metrics.class.getName()).columns(
                 Map.of(
                     "count", ColumnDescriptor.<Metrics.Fields> builder().field(Metrics.Fields.EXECUTION_ID).agg(AggregationType.COUNT).build()
                 )
             ).build(),
-            null,
-            null,
-            Pageable.UNPAGED
+            new ChartQuery(tenant, List.of(), null, null, Pageable.UNPAGED)
         );
 
         assertThat(results).hasSize(1);
@@ -541,15 +542,35 @@ public abstract class AbstractMetricRepositoryTest {
         metricRepository.save(testCounter);
 
         var results = metricRepository.fetchValue(
-            tenant,
             MetricsKPI.builder().type(MetricsKPI.class.getName()).columns(ColumnDescriptor.<Metrics.Fields> builder().field(Metrics.Fields.EXECUTION_ID).agg(AggregationType.COUNT).build())
                 .build(),
-            null,
-            null,
+            new ChartQuery(tenant, List.of(), null, null, null),
             false
         );
 
         assertThat(results).isEqualTo(1.0);
+    }
+
+    @Test
+    void shouldApplyExecutionIdGlobalFilterOnMetricsChart() throws IOException {
+        var tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        var firstExecutionId = IdUtils.create();
+        var secondExecutionId = IdUtils.create();
+        metricRepository.save(MetricEntry.of(taskRun(tenant, firstExecutionId, "task"), counter("counter"), null));
+        metricRepository.save(MetricEntry.of(taskRun(tenant, secondExecutionId, "task"), counter("counter"), null));
+
+        var chart = Metrics.builder()
+            .type(Metrics.class.getName())
+            .columns(Map.of("executionId", ColumnDescriptor.<Metrics.Fields> builder().field(Metrics.Fields.EXECUTION_ID).build()))
+            .build();
+        var kpi = MetricsKPI.builder()
+            .type(MetricsKPI.class.getName())
+            .columns(ColumnDescriptor.<Metrics.Fields> builder().field(Metrics.Fields.EXECUTION_ID).agg(AggregationType.COUNT).build())
+            .build();
+        var query = new ChartQuery(tenant, List.of(QueryFilter.builder().field(Field.EXECUTION_ID).operation(Op.EQUALS).value(firstExecutionId).build()), null, null, null);
+
+        assertThat(metricRepository.fetchData(chart, query)).extracting(row -> row.get("executionId")).containsExactly(firstExecutionId);
+        assertThat(metricRepository.fetchValue(kpi, query, false)).isEqualTo(1.0);
     }
 
     @Test

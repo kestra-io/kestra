@@ -16,6 +16,7 @@ import io.kestra.core.events.CrudEvent;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.QueryFilter.Resource;
+import io.kestra.core.models.dashboards.ChartQuery;
 import io.kestra.core.models.dashboards.ColumnDescriptor;
 import io.kestra.core.models.dashboards.DataFilter;
 import io.kestra.core.models.dashboards.DataFilterKPI;
@@ -240,6 +241,11 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
     }
 
     private Condition computeFindCondition(@Nullable List<QueryFilter> filters, @Nullable DateFilter dateFilter, @Nullable String tenantId) {
+        Condition condition = searchCondition(filters, dateFilter, tenantId);
+        return QueryFilter.hasField(filters, QueryFilter.Field.KIND) ? condition : condition.and(NORMAL_KIND_CONDITION);
+    }
+
+    private Condition searchCondition(@Nullable List<QueryFilter> filters, @Nullable DateFilter dateFilter, @Nullable String tenantId) {
         // Validated here, on the full list, because OPERATION_ID/OPERATION_OUTCOME leaves are
         // pulled out below before `remainingFilters` ever reaches the nested `this.filter(...)`
         // call (in buildDateFilterCondition) that would otherwise run this same validation.
@@ -254,10 +260,7 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
                 .filter(f -> !operationFilters.contains(f))
                 .toList();
 
-        boolean hasKindFilter = remainingFilters != null && remainingFilters.stream().anyMatch(AbstractJdbcExecutionRepository::containsLeafForKind);
-        Condition dateFilterCondition = buildDateFilterCondition(remainingFilters, dateFilter);
-        Condition baseCondition = hasKindFilter ? dateFilterCondition : dateFilterCondition.and(NORMAL_KIND_CONDITION);
-        return baseCondition.and(combinedNotificationItemCondition(tenantId, operationFilters));
+        return buildDateFilterCondition(remainingFilters, dateFilter).and(combinedNotificationItemCondition(tenantId, operationFilters));
     }
 
     /**
@@ -278,13 +281,6 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
                 .from(AbstractJdbcRepository.NOTIFICATION_ITEMS_TABLE)
                 .where(combined)
         );
-    }
-
-    private static boolean containsLeafForKind(QueryFilter filter) {
-        if (filter.isLeaf()) {
-            return filter.field() == QueryFilter.Field.KIND;
-        }
-        return filter.children().stream().anyMatch(AbstractJdbcExecutionRepository::containsLeafForKind);
     }
 
     private static boolean hasKindFilter(@Nullable List<? extends AbstractFilter<Executions.Fields>> filters) {
@@ -586,12 +582,7 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
     }
 
     @Override
-    public ArrayListTotal<Map<String, Object>> fetchData(
-        String tenantId,
-        DataFilter<Executions.Fields, ? extends ColumnDescriptor<Executions.Fields>> descriptors,
-        ZonedDateTime startDate,
-        ZonedDateTime endDate,
-        Pageable pageable) {
+    public ArrayListTotal<Map<String, Object>> fetchData(DataFilter<Executions.Fields, ? extends ColumnDescriptor<Executions.Fields>> descriptors, ChartQuery query) {
         return this.jdbcRepository
             .getDslContextWrapper()
             .transactionResult(configuration ->
@@ -605,7 +596,7 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
                 boolean hasAgg = descriptors.getColumns().entrySet().stream().anyMatch(col -> col.getValue().getAgg() != null);
                 // Generate custom fields for date as they probably need formatting
                 // If they don't have aggs, we format datetime to minutes
-                List<Field<Date>> dateFields = generateDateFields(descriptors, fieldsMapping, startDate, endDate, dateFields(), hasAgg ? null : DateUtils.GroupType.MINUTE);
+                List<Field<Date>> dateFields = generateDateFields(descriptors, fieldsMapping, query.startDate(), query.endDate(), dateFields(), hasAgg ? null : DateUtils.GroupType.MINUTE);
 
                 // Init request
                 SelectConditionStep<Record> selectConditionStep = select(
@@ -615,12 +606,13 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
                     dateFields,
                     this.getFieldsMapping(),
                     this.jdbcRepository.getTable(),
-                    tenantId
+                    query.tenantId()
                 );
 
                 // Apply Where filter
-                selectConditionStep = where(selectConditionStep, filterService, descriptors.getWhere(), fieldsMapping);
-                if (!hasKindFilter(descriptors.getWhere())) {
+                selectConditionStep = where(selectConditionStep, filterService, descriptors.getWhere(), fieldsMapping)
+                    .and(searchCondition(query.globalFilters(), null, query.tenantId()));
+                if (!hasKindFilter(descriptors.getWhere()) && !QueryFilter.hasField(query.globalFilters(), QueryFilter.Field.KIND)) {
                     selectConditionStep = selectConditionStep.and(NORMAL_KIND_CONDITION);
                 }
 
@@ -640,12 +632,11 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
                 SelectSeekStepN<Record> selectSeekStep = orderBy(selectHavingStep, descriptors);
 
                 // Fetch and paginate if provided
-                return fetchSeekStep(selectSeekStep, pageable);
+                return fetchSeekStep(selectSeekStep, query.pageable());
             });
     }
 
-    public Double fetchValue(String tenantId, DataFilterKPI<Executions.Fields, ? extends ColumnDescriptor<Executions.Fields>> dataFilter, ZonedDateTime startDate, ZonedDateTime endDate,
-        boolean numeratorFilter) {
+    public Double fetchValue(DataFilterKPI<Executions.Fields, ? extends ColumnDescriptor<Executions.Fields>> dataFilter, ChartQuery query, boolean numeratorFilter) {
         return this.jdbcRepository.getDslContextWrapper().transactionResult(configuration ->
         {
             DSLContext context = QueryTimeout.apply(configuration, dataFilter.getQueryTimeout());
@@ -664,15 +655,16 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
             SelectConditionStep selectStep = context
                 .select(field)
                 .from(this.jdbcRepository.getTable())
-                .where(this.defaultFilter(tenantId));
+                .where(this.defaultFilter(query.tenantId()));
 
             SelectConditionStep<Record> selectConditionStep = where(
                 selectStep,
                 filterService,
                 filters,
                 getFieldsMapping()
-            );
-            if (!hasKindFilter(filters)) {
+            )
+                .and(searchCondition(query.globalFilters(), null, query.tenantId()));
+            if (!hasKindFilter(filters) && !QueryFilter.hasField(query.globalFilters(), QueryFilter.Field.KIND)) {
                 selectConditionStep = selectConditionStep.and(NORMAL_KIND_CONDITION);
             }
 

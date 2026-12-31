@@ -26,6 +26,7 @@
     import pt from "element-plus/es/locale/lang/pt"
     import ptBr from "element-plus/es/locale/lang/pt-br"
     import ru from "element-plus/es/locale/lang/ru"
+    import sv from "element-plus/es/locale/lang/sv"
     import tr from "element-plus/es/locale/lang/tr"
     import zhCn from "element-plus/es/locale/lang/zh-cn"
     import {designSystemLocale} from "../../i18n"
@@ -34,7 +35,7 @@
 
     // Element Plus locale pack for each app language; anything else falls back to English.
     const elementLocales: Record<string, typeof en> = {
-        de, en, es, fr, hi, it, ja, ko, pl, pt, pt_BR: ptBr, ru, tr, zh_CN: zhCn,
+        de, en, es, fr, hi, it, ja, ko, pl, pt, pt_BR: ptBr, ru, sv, tr, zh_CN: zhCn,
     }
 
     const englishLocale = {

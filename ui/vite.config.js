@@ -132,6 +132,7 @@ export default defineConfig(({mode}) => {
                 "dayjs/locale/pt",
                 "dayjs/locale/pt-br",
                 "dayjs/locale/ru",
+                "dayjs/locale/sv",
                 "dayjs/locale/tr",
                 "dayjs/locale/zh-cn",
                 "@module-federation/runtime",

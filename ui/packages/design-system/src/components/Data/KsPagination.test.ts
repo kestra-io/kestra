@@ -68,6 +68,16 @@ describe("KsPagination", () => {
             expect(wrapper.find(".kel-pagination__total").text()).toBe("Gesamt 100")
         })
 
+        test("uses the Swedish pack", () => {
+            setDesignSystemLocale("sv")
+            const wrapper = mount(KsPagination, {
+                props: {total: 100, currentPage: 1, pageSize: 10, layout},
+                global: globalConfig,
+            })
+            expect(wrapper.find(".kel-pagination__total").text()).toBe("Totalt 100")
+            expect(wrapper.findComponent(ElConfigProvider).props("locale").el.pagination.pagesize).toBe("/sida")
+        })
+
         test("uses the Turkish pack", () => {
             setDesignSystemLocale("tr")
             const wrapper = mount(KsPagination, {

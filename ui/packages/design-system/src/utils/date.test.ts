@@ -106,6 +106,11 @@ describe("currentLocale and setLocale", () => {
         await setLocale("fr")
         expect(dayjs("2026-07-24").format("MMMM")).toBe("juillet")
         expect(dateFilter("2026-07-24T12:00:00Z", "dddd")).toBe("vendredi")
+
+        await setLocale("sv")
+        expect(currentLocale()).toBe("sv")
+        expect(dayjs("2026-07-24").format("MMMM")).toBe("juli")
+        expect(dateFilter("2026-07-24T12:00:00Z", "dddd")).toBe("fredag")
     })
 
     test("should fall back to default when an unknown or malformed locale is provided rather than throwing", async () => {

@@ -873,6 +873,7 @@ public class FlowController {
     )
     public HttpResponse<byte[]> exportFlowsByIds(
         @RequestBody(description = "A list of tuple flow ID and namespace as flow identifiers") @Body List<IdWithNamespace> ids) throws IOException {
+        findFlowsByIds(ids, "One or more flows could not be exported.");
         var flows = ids.stream()
             .map(id -> flowRepository.findByIdWithSourceForExecution(tenantService.resolveTenant(), id.getNamespace(), id.getId()))
             .flatMap(Optional::stream)

@@ -1602,6 +1602,26 @@ class FlowControllerTest {
     }
 
     @Test
+    void exportByIdsShouldFailWhenOneIdIsMissing() {
+        String namespace = "io.kestra.tests";
+        List<IdWithNamespace> ids = List.of(
+            new IdWithNamespace(namespace, "loop-object"),
+            new IdWithNamespace(namespace, "nonexistent-export-flow")
+        );
+
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().retrieve(HttpRequest.POST("/api/v1/main/flows/export/by-ids", ids), Argument.of(byte[].class))
+        );
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.BAD_REQUEST.getCode());
+        Problems.assertProblem(e, ProblemTypes.BULK_VALIDATION_FAILED);
+        Problems.assertErrors(e)
+            .extracting(ProblemError::path)
+            .containsExactly("flows[" + namespace + ".nonexistent-export-flow]");
+    }
+
+    @Test
     void exportByIdsExcludesDrafts() throws IOException {
         String savedId = "exportbyidsdraftsaved";
         String draftOnlyId = "exportbyidsdraftonly";

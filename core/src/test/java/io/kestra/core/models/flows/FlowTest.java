@@ -213,8 +213,19 @@ class FlowTest {
     void resolvableInputsEmptyWhenNoInputs() {
         // The accessor must never return null even when the flow declares no inputs, so every caller can stream it.
         Flow flow = Flow.builder().id("a").namespace("a").build();
-
         assertThat(flow.resolvableInputs()).isEmpty();
+    }
+
+    @Test
+    void invalidNamespace() {
+        Flow flow = Flow.builder().id("my-flow").namespace("My Team")
+        .tasks(List.of(Log.builder().id("log").type(Log.class.getName()).message("hello").build())).build();
+
+        Optional<ConstraintViolationException> validate = modelValidator.isValid(flow);
+
+        assertThat(validate).isPresent();
+        assertThat(validate.get().getMessage())
+         .contains("namespace: use lowercase letters, digits, \"-\" and \"_\", with \".\" between parts.");
     }
 
     @Test

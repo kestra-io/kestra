@@ -40,7 +40,10 @@ public abstract class AbstractFlow implements FlowInterface {
     String id;
 
     @NotNull
-    @Pattern(regexp = NamespaceInterface.ID_PATTERN)
+    @Pattern(
+    regexp = NamespaceInterface.ID_PATTERN,
+    message = "use lowercase letters, digits, \"-\" and \"_\", with \".\" between parts."
+    )
     @Size(min = 1, max = 150)
     String namespace;
 

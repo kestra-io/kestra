@@ -1,0 +1,15 @@
+id: restart-loop-multiple-failures
+namespace: io.kestra.tests
+
+tasks:
+  - id: loop
+    type: io.kestra.plugin.core.flow.Loop
+    values: ["a", "b", "c"]
+    transmitFailed: true
+    tasks:
+      - id: maybe_fail
+        type: io.kestra.plugin.core.execution.Fail
+        condition: "{{ kv('loop_fix', errorOnMissing=false) != 'yes' }}"
+  - id: after
+    type: io.kestra.plugin.core.log.Log
+    message: "{{ outputs.loop.terminatedIterations }}"

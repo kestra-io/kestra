@@ -1,0 +1,15 @@
+id: restart-loop-values-failure
+namespace: io.kestra.tests
+
+inputs:
+  - id: key
+    type: STRING
+
+tasks:
+  - id: loop
+    type: io.kestra.plugin.core.flow.Loop
+    values: "{{ kv(inputs.key) }}"
+    tasks:
+      - id: log
+        type: io.kestra.plugin.core.log.Log
+        message: "{{ item.value }}"

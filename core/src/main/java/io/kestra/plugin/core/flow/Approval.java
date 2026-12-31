@@ -859,7 +859,10 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
         @Schema(title = "Open an approval case for the request, true when unset.")
         private Property<Boolean> enabled;
 
-        @Schema(title = "Identifier of an existing case of the same execution to reuse, for multi-step approvals.")
+        @Schema(
+            title = "Identifier of an existing case of the same execution to reuse, for multi-step approvals.",
+            description = "The case takes the title and description of this approval."
+        )
         private Property<String> id;
 
         @Schema(title = "Severity of the case.")

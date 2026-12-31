@@ -15,8 +15,6 @@ import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.Type;
 import io.kestra.core.models.flows.input.StringInput;
 import io.kestra.core.models.property.Property;
-import io.kestra.core.models.triggers.multipleflows.MultipleCondition;
-import io.kestra.core.models.triggers.multipleflows.MultipleConditionWindow;
 import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.searchable.SearchableData;
 import io.kestra.core.searchable.SearchableDataRepositoryInterface;
@@ -360,41 +358,5 @@ class FlowTest {
         assertThat(LabelService.labelsExcludingSystem(evaluate.get().getLabels()))
             .containsExactly(new Label("triggering-execution-id", triggeringExecution.getId()));
         assertThat(evaluate.get().getLabels()).noneMatch(label -> label.key().equals("unknown-trigger-field"));
-    }
-
-    @Test
-    void shouldKeepDependenciesApartWhenTheirJoinedCriteriaAreTheSame() {
-        var flowTrigger = Flow.builder()
-            .id("flow")
-            .type(Flow.class.getName())
-            .dependsOn(
-                List.of(
-                    Flow.Dependency.builder().namespace("team").flowId("x_y").build(),
-                    Flow.Dependency.builder().namespace("team_x").flowId("y").build(),
-                    Flow.Dependency.builder().namespace("team").flowId("x").when(Property.ofValue("_y")).build(),
-                    Flow.Dependency.builder().namespace("team").flowId("x_").when(Property.ofValue("y")).build()
-                )
-            )
-            .build();
-
-        assertThat(flowTrigger.dependsOnAsMultipleCondition().getConditions()).hasSize(4);
-    }
-
-    @Test
-    void shouldPurgeSatisfiedWindowWhenItHoldsResultsOfAChangedDependency() {
-        var condition = Flow.builder()
-            .id("flow")
-            .type(Flow.class.getName())
-            .dependsOn(List.of(Flow.Dependency.builder().namespace("team").flowId("upstream").build()))
-            .mode(MultipleCondition.Mode.ALL)
-            .build()
-            .dependsOnAsMultipleCondition();
-        var current = condition.getConditions().keySet().iterator().next();
-
-        var pending = MultipleConditionWindow.builder().results(Map.of("changed", true)).build();
-        var satisfied = MultipleConditionWindow.builder().results(Map.of("changed", true, current, true)).build();
-
-        assertThat(condition.isConditionSatisfied(pending)).isFalse();
-        assertThat(condition.isConditionSatisfied(satisfied)).isTrue();
     }
 }

@@ -14,7 +14,7 @@
             </i18n-t>
         </template>
 
-        <ReviewForm ref="form" hideDecisions :execution :taskRun :task @reviewed="onReviewed">
+        <ReviewForm ref="form" hideDecisions :execution :taskRun :task @reviewed="onReviewed" @failed="onFailed">
             <template #default="{due}">
                 <KsText v-if="due" class="deadline" type="secondary" size="small" data-test="review-deadline">
                     {{ $t("approval.deadline") }} <KsDateAgo :date="due" />
@@ -36,6 +36,7 @@
     import {approvalRequestComponent} from "override/components/executions/overview/OverviewExtensions"
     import type {ApprovalTask, ApprovalTaskRun} from "../../utils/approval"
     import type {Execution, ReviewDecision} from "../../stores/executions"
+    import type {KestraHttpError} from "../../utils/kestraHttp"
 
     defineProps<{
         execution: Execution;
@@ -43,7 +44,7 @@
         task: ApprovalTask;
     } & /* @vue-ignore */ {onClosed?: () => void}>()
 
-    const emit = defineEmits<{reviewed: [decision: ReviewDecision]}>()
+    const emit = defineEmits<{reviewed: [decision: ReviewDecision]; refused: []}>()
 
     const visible = defineModel<boolean>({default: false})
 
@@ -52,6 +53,13 @@
     function onReviewed(decision: ReviewDecision) {
         visible.value = false
         emit("reviewed", decision)
+    }
+
+    // Only a 409 says the request no longer waits for a decision: after any other failure, what was typed can be sent again.
+    function onFailed(error: unknown) {
+        if ((error as KestraHttpError).status !== 409) return
+        visible.value = false
+        emit("refused")
     }
 </script>
 

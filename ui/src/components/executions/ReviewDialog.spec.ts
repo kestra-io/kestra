@@ -28,6 +28,7 @@ vi.mock("override/components/executions/overview/OverviewExtensions", () => ({
 }))
 
 import ReviewDialog from "./ReviewDialog.vue"
+import ReviewForm from "./ReviewForm.vue"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 import type {Execution, InputMetaData} from "../../stores/executions"
 
@@ -221,6 +222,19 @@ describe("ReviewDialog", () => {
         await flushPromises()
 
         expect(wrapper.emitted("reviewed")).toEqual([["DENY"]])
+    })
+
+    it("closes on a request already decided, and keeps what was typed after any other failure", async () => {
+        const wrapper = mountDialog()
+        await flushPromises()
+        const form = wrapper.findComponent(ReviewForm)
+
+        form.vm.$emit("failed", {status: 503})
+        expect(wrapper.emitted("update:modelValue")).toBeUndefined()
+
+        form.vm.$emit("failed", {status: 409})
+        expect(wrapper.emitted("update:modelValue")).toEqual([[false]])
+        expect(wrapper.emitted("refused")).toHaveLength(1)
     })
 
     it("labels each decision with the translated default unless the task names it", async () => {

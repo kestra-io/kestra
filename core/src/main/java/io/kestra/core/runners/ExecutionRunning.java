@@ -30,7 +30,7 @@ public class ExecutionRunning implements HasUID {
 
     @Override
     public String uid() {
-        return IdUtils.fromParts(this.tenantId, this.namespace, this.flowId, this.execution.getId());
+        return IdUtils.fromPartsAndSeparator('|', this.tenantId, this.namespace, this.flowId, this.execution.getId());
     }
 
     // Note: the KILLED state is only used in the Kafka implementation to difference between purging terminated running execution (null)

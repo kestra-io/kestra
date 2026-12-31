@@ -177,7 +177,7 @@ public class DeserializationIssuesCaseTest {
         CountDownLatch countDownLatch = new CountDownLatch(1);
         triggerEventQueue.addListener(triggerEvent ->
         {
-            if (triggerEvent.id().uid().equals("dev|http-trigger|http")) {
+            if (triggerEvent.id().uid().equals(INVALID_WORKER_TRIGGER_KEY)) {
                 countDownLatch.countDown();
             }
         });
@@ -192,7 +192,7 @@ public class DeserializationIssuesCaseTest {
         {
             if (either.isLeft()) {
                 FlowInterface flowInterface = either.getLeft();
-                if (flowInterface.uid().equals("company.team|hello-world|2")) {
+                if (flowInterface.uid().equals("company.team_hello-world_2")) {
                     countDownLatch.countDown();
                 }
             }

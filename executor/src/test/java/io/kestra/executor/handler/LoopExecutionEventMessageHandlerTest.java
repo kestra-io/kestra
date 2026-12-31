@@ -20,6 +20,7 @@ import io.kestra.core.models.executions.LoopExecutionEvent;
 import io.kestra.core.models.executions.LoopRun;
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.executions.TaskRunAttempt;
+import io.kestra.core.models.executions.statistics.TaskRunStateCounts;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.models.flows.State;
@@ -210,6 +211,39 @@ class LoopExecutionEventMessageHandlerTest {
 
         // Then — handler emits next loop execution and returns empty (null from inner lambda)
         assertThat(maybeExecutor).isEmpty();
+    }
+
+    @Test
+    void shouldAccumulatePerTaskStateCountsAcrossIterations() throws InternalException {
+        var flow = flowRepository.create(GenericFlow.of(loopFlow(false)));
+        var execution = Execution.newExecution(flow, Collections.emptyList());
+        String loopTaskRunId = IdUtils.create();
+        var loopTaskRun = loopTaskRun(loopTaskRunId, execution);
+        executionRepository.save(execution.withTaskRunList(List.of(loopTaskRun)));
+        taskOutputService.saveOutputs(
+            loopTaskRun, Map.of(
+                Loop.ITERATION_COUNT_OUTPUT, 3,
+                Loop.RUNNING_ITERATIONS_OUTPUT, 3,
+                Loop.TERMINATED_ITERATIONS_OUTPUT, Collections.emptyMap()
+            )
+        );
+
+        var iterationStates = List.of(State.Type.SUCCESS, State.Type.FAILED, State.Type.SUCCESS);
+        Optional<ExecutorContext> maybeExecutor = Optional.empty();
+        for (int index = 0; index < iterationStates.size(); index++) {
+            State.Type state = iterationStates.get(index);
+            var subTaskRun = TaskRun.builder().id(IdUtils.create()).taskId("sub").state(new State().withState(state)).build();
+            var loopRun = new LoopRun(execution, "loop", loopTaskRunId, index, null, String.valueOf(index), null, false);
+            maybeExecutor = handler.handle(
+                new LoopExecutionEvent(
+                    loopRun, IdUtils.create(), state, null, null, TaskRunStateCounts.of(List.of(subTaskRun))
+                )
+            );
+        }
+
+        assertThat(maybeExecutor).isPresent();
+        assertThat(taskOutputService.getOutputs(loopTaskRun))
+            .containsEntry(Loop.TASK_RUN_STATE_COUNTS_OUTPUT, Map.of("sub", Map.of("SUCCESS", 2, "FAILED", 1)));
     }
 
     @Test

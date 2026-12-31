@@ -49,11 +49,13 @@ const store = reactive({
     errorMessageFor: vi.fn(() => ""),
 })
 
+const routerReplace = vi.fn()
+
 vi.mock("vue-router", () => ({
     useRoute: () => mockRoute,
     useRouter: () => ({
         push: vi.fn(),
-        replace: vi.fn(),
+        replace: routerReplace,
     }),
 }))
 
@@ -186,6 +188,52 @@ describe("FlowsSearch", () => {
         const banner = wrapper.find("[data-test=\"source-search-suggestion-banner\"]")
         expect(banner.exists()).toBe(true)
         expect(banner.find("[data-test=\"source-search-suggestion-button\"]").text()).toBe("eu_west_2")
+
+        wrapper.unmount()
+    })
+
+    it("starts with regex and case sensitivity taken from the URL", async () => {
+        mockRoute.query = {q: "kv\\('k'", regex: "true", caseSensitive: "true"}
+        search.mockResolvedValue(1)
+
+        const wrapper = i18nMount(FlowsSearch, {
+            global: {
+                stubs: {
+                    TopNavBar: true,
+                    NamespaceSelect: true,
+                    SourceSearchResults: true,
+                    SourceSearchPreview: true,
+                },
+            },
+        })
+        await flushPromises()
+
+        expect(search).toHaveBeenCalledWith(expect.objectContaining({regex: true, caseSensitive: true}))
+
+        wrapper.unmount()
+    })
+
+    it("drops the regex and case sensitivity from the URL once they are unticked", async () => {
+        mockRoute.query = {q: "kv", regex: "true", caseSensitive: "true"}
+        search.mockResolvedValue(0)
+        routerReplace.mockClear()
+
+        const wrapper = i18nMount(FlowsSearch, {
+            global: {
+                stubs: {
+                    TopNavBar: true,
+                    NamespaceSelect: true,
+                    SourceSearchResults: true,
+                    SourceSearchPreview: true,
+                },
+            },
+        })
+        await flushPromises()
+
+        await wrapper.find("[data-test=\"flows-search-regex-enabled-checkbox-button\"] input").setValue(false)
+        await flushPromises()
+
+        expect(routerReplace).toHaveBeenLastCalledWith({query: {q: "kv", caseSensitive: "true"}})
 
         wrapper.unmount()
     })

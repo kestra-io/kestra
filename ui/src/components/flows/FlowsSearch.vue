@@ -400,9 +400,9 @@
 
     const replaceOpen = ref(false)
     const replacement = ref("")
-    const caseSensitive = ref(false)
+    const caseSensitive = ref(route.query.caseSensitive === "true")
     const wholeWord = ref(false)
-    const regexEnabled = ref(false)
+    const regexEnabled = ref(route.query.regex === "true")
 
     const exampleQueries = [
         "io.kestra.plugin.gcp.bigquery.Query",
@@ -451,6 +451,15 @@
         if (options?.replace) router.replace({query: routeQuery})
         else router.push({query: routeQuery})
     }
+
+    watch([caseSensitive, regexEnabled], ([isCaseSensitive, isRegex]) => {
+        pushQuery((q) => {
+            if (isCaseSensitive) q.caseSensitive = "true"
+            else delete q.caseSensitive
+            if (isRegex) q.regex = "true"
+            else delete q.regex
+        }, {replace: true})
+    })
 
     const query = computed({
         get: () => (route.query.q as string) ?? "",

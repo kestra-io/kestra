@@ -46,7 +46,17 @@
                 :label="keyOnly ? $t('secret.names') : $t('key')"
             >
                 <template #default="scope">
-                    <KsId v-if="scope.row?.key !== undefined" :value="scope.row.key" :shrink="false" />
+                    <KsId v-if="scope.row?.key !== undefined" :value="scope.row.key" :shrink="false" @click="viewSecret = scope.row as NamespaceSecret" />
+                </template>
+            </KsTableColumn>
+
+            <KsTableColumn v-if="!paneView && canListFlows" columnKey="usedBy" :label="$t('key_usages.title')">
+                <template #default="scope">
+                    <KeyUsageCount
+                        v-if="scope.row?.key !== undefined"
+                        :target="{kind: 'secret', namespace: keyOnly ? undefined : scope.row.namespace, key: scope.row.key}"
+                        @open="viewSecret = scope.row as NamespaceSecret"
+                    />
                 </template>
             </KsTableColumn>
 
@@ -141,6 +151,40 @@
                 </template>
             </KsTableColumn>
         </KsDataTable>
+
+        <KsDrawer
+            v-if="viewSecret"
+            :modelValue="true"
+            @update:modelValue="viewSecret = undefined"
+        >
+            <template #header>
+                <span class="secret-drawer__title" data-test="secret-drawer-title">
+                    <KsId :value="viewSecret.key" :shrink="false" />
+                    <KsTag v-if="viewSecret.namespace" size="small">{{ viewSecret.namespace }}</KsTag>
+                </span>
+            </template>
+            <div class="secret-drawer">
+                <KsForm labelPosition="top">
+                    <KsFormItem data-test="secret-drawer-value-field" :label="$t('value')">
+                        <KsInput :modelValue="$t('secret.value_hidden')" readonly>
+                            <template #prefix>
+                                <KsIcon><Lock /></KsIcon>
+                            </template>
+                        </KsInput>
+                    </KsFormItem>
+                    <KsFormItem data-test="secret-drawer-expression-field" :label="$t('secret.pebble_expression')">
+                        <KsInput :modelValue="secretExpression(viewSecret.key)" readonly>
+                            <template #suffix>
+                                <KsIconButton :tooltip="$t('copy_pebble_expression')" placement="left" @click="copyKey(viewSecret.key)">
+                                    <ContentCopy />
+                                </KsIconButton>
+                            </template>
+                        </KsInput>
+                    </KsFormItem>
+                </KsForm>
+                <KeyUsages v-if="canListFlows" compact :target="{kind: 'secret', namespace: keyOnly ? undefined : viewSecret.namespace, key: viewSecret.key}" />
+            </div>
+        </KsDrawer>
 
         <KsDialog
             data-test="secrets-table-edit-dialog"
@@ -241,6 +285,8 @@
 
     import {KsId, KsIconButton, KsPassword, rowKey, deepMerge} from "@kestra-io/design-system"
     import Labels from "../layout/Labels.vue"
+    import KeyUsages from "../usages/KeyUsages.vue"
+    import KeyUsageCount from "../usages/KeyUsageCount.vue"
     import {KsFilter as KSFilter} from "@kestra-io/design-system"
     import {routeQueryToQueryFilters} from "../../utils/queryFilters"
     import NamespaceSelect from "../namespaces/components/NamespaceSelect.vue"
@@ -311,6 +357,7 @@
     const route = useRoute()
     const router = useRouter()
     const authStore = useAuthStore()
+    const canListFlows = computed(() => !!authStore.user?.hasAnyActionOnAnyNamespace(resource.FLOW, action.LIST))
     const namespacesStore = useNamespacesStore()
     const apiStore = useApiStore()
 
@@ -320,6 +367,8 @@
     const hasData = ref<boolean>()
     const areNamespaceSecretsReadOnly = ref(false)
     const secrets = ref<(NamespaceSecret & {namespace?: string})[]>()
+
+    const viewSecret = ref<NamespaceSecret>()
 
     const secret = ref<SecretForm>({
         namespace: props.namespace,
@@ -601,8 +650,10 @@
         secret.value?.tags?.splice(index, 1)
     }
 
+    const secretExpression = (key: string) => `{{ secret('${key}') }}`
+
     const copyKey = async (key: string) => {
-        await Utils.copy(`{{ secret('${key}') }}`)
+        await Utils.copy(secretExpression(key))
         toast.success(t("copied"))
     }
 
@@ -744,6 +795,23 @@
         align-items: center;
         justify-content: space-between;
         width: 100%;
+    }
+
+    .secret-drawer__title {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--ks-spacing-2);
+        min-width: 0;
+    }
+
+    .secret-drawer {
+        display: flex;
+        flex-direction: column;
+        gap: var(--ks-spacing-5);
+    }
+
+    .secret-drawer > .key-usages {
+        margin-top: 0;
     }
 
     .lock-icon {

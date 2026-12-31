@@ -130,6 +130,15 @@ describe("FlowRootTopBar", () => {
         expect(wrapper.find(".badge").attributes("data-tooltip")).toBeUndefined()
     })
 
+    it("opens the draft tooltip below the badge so it is not pinned to the top of the page", () => {
+        mocks.flow.draft = true
+        mocks.hasPublishedRevision = true
+
+        const wrapper = mountFlowRootTopBar()
+
+        expect(wrapper.find(".badge").attributes("data-placement")).toBe("bottom")
+    })
+
     it("does not show the draft badge for flows that are not drafts", () => {
         const wrapper = mountFlowRootTopBar()
 

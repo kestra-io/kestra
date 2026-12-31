@@ -1,6 +1,7 @@
 package io.kestra.core.models.assets;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 import org.apache.commons.lang3.ObjectUtils;
@@ -180,14 +181,15 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
         if (!Objects.equals(id, this.id)) {
             this.metadata.put(FULL_ID_METADATA_KEY, id);
         }
-        Instant now = Instant.now();
+        Instant now = now();
         this.created = Optional.ofNullable(created).orElse(now);
         this.updated = Optional.ofNullable(updated).orElse(now);
         this.deleted = deleted;
     }
 
     /**
-     * Merges this asset over {@code previousAsset}, which is {@code null} on creation.
+     * Merges this asset over {@code previousAsset}, which is {@code null} on creation. Metadata objects are merged
+     * key by key, and the items of a metadata list are added to the stored ones.
      *
      * @param previousAsset the stored asset this one is merged over, or {@code null} when creating.
      * @param namespaceDeclared whether the source explicitly declared the namespace field (present, even as
@@ -197,8 +199,17 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
      * @return this asset, merged.
      */
     public <T extends Asset> T toUpdated(T previousAsset, boolean namespaceDeclared) {
+        return toUpdated(previousAsset, namespaceDeclared, false);
+    }
+
+    /**
+     * Same as {@link #toUpdated(Asset, boolean)}, with a choice on the metadata lists.
+     *
+     * @param replaceLists {@code true} for a metadata list, at any depth, to replace the stored one instead of adding to it.
+     */
+    public <T extends Asset> T toUpdated(T previousAsset, boolean namespaceDeclared, boolean replaceLists) {
         this.created = Optional.ofNullable(previousAsset).map(Asset::getCreated).or(() -> Optional.ofNullable(this.created)).orElseGet(Instant::now);
-        this.updated = Instant.now();
+        this.updated = now();
 
         String previousType = Optional.ofNullable(previousAsset).map(Asset::getType).orElse(null);
         // External is a placeholder for "referenced but never declared", never a real user-chosen type: a
@@ -224,6 +235,8 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
                 mergedMetadata.remove(key);
             } else if (REPLACED_METADATA_KEYS.contains(key)) {
                 mergedMetadata.put(key, value);
+            } else if (replaceLists && previousMetadata != null) {
+                mergedMetadata.put(key, mergeReplacingLists(previousMetadata.get(key), value));
             }
         });
         this.metadata = mergedMetadata;
@@ -235,6 +248,18 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
         this.partOf = Optional.ofNullable(this.partOf).or(() -> Optional.ofNullable(previousAsset).map(Asset::getPartOf)).orElse(null);
 
         return (T) this;
+    }
+
+    private static Object mergeReplacingLists(Object previous, Object incoming) {
+        if (incoming == null) {
+            return previous;
+        }
+        if (!(previous instanceof Map<?, ?> previousMap) || !(incoming instanceof Map<?, ?> incomingMap)) {
+            return incoming;
+        }
+        Map<Object, Object> merged = new HashMap<>(previousMap);
+        incomingMap.forEach((key, value) -> merged.put(key, mergeReplacingLists(previousMap.get(key), value)));
+        return merged;
     }
 
     /** Convenience for callers with no raw-source presence information: a non-null namespace is treated as declared. */
@@ -306,7 +331,7 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     @Override
     public Asset toDeleted() {
         this.deleted = true;
-        this.updated = Instant.now();
+        this.updated = now();
         return this;
     }
 
@@ -419,5 +444,10 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     public Asset withDependsOn(List<AssetRelationRef> dependsOn) {
         this.dependsOn = dependsOn;
         return this;
+    }
+
+    /** The storage keeps microseconds: a finer date would differ from the stored one when a caller sends it back. */
+    private static Instant now() {
+        return Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 }

@@ -70,6 +70,21 @@ class StateTest {
     }
 
     @Test
+    void shouldStopDurationAtTheBreakpointWhenStoppedAtABreakpoint() {
+        // Given
+        State state = new State(
+            State.Type.BREAKPOINT, List.of(
+                new State.History(State.Type.CREATED, START),
+                new State.History(State.Type.BREAKPOINT, END)
+            )
+        );
+
+        // When / Then
+        assertThat(state.getEndDate()).contains(END);
+        assertThat(state.getDuration()).contains(Duration.between(START, END));
+    }
+
+    @Test
     void shouldGetDurationBetweenStartAndEndWhenTerminated() {
         // Given / When / Then
         assertThat(terminatedState().getDuration()).contains(Duration.between(START, END));

@@ -1,5 +1,6 @@
 package io.kestra.jdbc.repository;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
@@ -9,6 +10,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.jooq.exception.IntegrityConstraintViolationException;
 import org.jooq.*;
 import org.jooq.Record;
 import org.jooq.impl.DSL;
@@ -16,14 +18,31 @@ import org.jooq.impl.DSL;
 import io.kestra.core.models.FetchVersion;
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.TenantAndNamespace;
+import io.kestra.core.exceptions.KestraRuntimeException;
 import io.kestra.core.models.namespaces.files.NamespaceFileMetadata;
+import io.kestra.core.models.tasks.retrys.Random;
 import io.kestra.core.repositories.ArrayListTotal;
 import io.kestra.core.repositories.NamespaceFileMetadataRepositoryInterface;
+import io.kestra.core.utils.RetryUtils;
 
 import io.micronaut.data.model.Pageable;
 import jakarta.annotation.Nullable;
 
 public abstract class AbstractJdbcNamespaceFileMetadataRepository extends AbstractJdbcRepository implements NamespaceFileMetadataRepositoryInterface {
+    // a concurrent insert of the first revision of a path hits the primary key: read again
+    private static final RetryUtils.Retryer SAVE_RETRYER = RetryUtils.Instance.<Object, RuntimeException> builder()
+        .policy(
+            Random.builder()
+                .minInterval(Duration.ofMillis(5))
+                .maxInterval(Duration.ofMillis(25))
+                .maxAttempts(-1)
+                .maxDuration(Duration.ofSeconds(5))
+                .build()
+        )
+        .failureFunction(failed -> failed.getCause() instanceof RuntimeException e ? e : new KestraRuntimeException(failed))
+        .build()
+        .retryerIf(e -> e instanceof IntegrityConstraintViolationException);
+
     protected final io.kestra.jdbc.AbstractJdbcRepository<NamespaceFileMetadata> jdbcRepository;
 
     public AbstractJdbcNamespaceFileMetadataRepository(
@@ -74,18 +93,18 @@ public abstract class AbstractJdbcNamespaceFileMetadataRepository extends Abstra
     public Optional<NamespaceFileMetadata> findByPath(String tenantId, String namespace, String path) {
         return jdbcRepository
             .getDslContextWrapper()
-            .transactionResult(configuration ->
-            {
-                Select<Record1<Object>> from = DSL
-                    .using(configuration)
-                    .select(VALUE_FIELD)
-                    .from(this.jdbcRepository.getTable())
-                    .where(this.defaultFilter(tenantId, true))
-                    .and(field("namespace").eq(namespace))
-                    .and(pathCondition(path))
-                    .and(lastCondition());
-                return this.jdbcRepository.fetchOne(from);
-            });
+            .transactionResult(configuration -> findByPath(DSL.using(configuration), tenantId, namespace, path, false));
+    }
+
+    private Optional<NamespaceFileMetadata> findByPath(DSLContext context, String tenantId, String namespace, String path, boolean forUpdate) {
+        SelectConditionStep<Record1<Object>> select = context
+            .select(VALUE_FIELD)
+            .from(this.jdbcRepository.getTable())
+            .where(this.defaultFilter(tenantId, true))
+            .and(field("namespace").eq(namespace))
+            .and(pathCondition(path))
+            .and(lastCondition());
+        return forUpdate ? this.jdbcRepository.fetchOne(select.forUpdate()) : this.jdbcRepository.fetchOne(select);
     }
 
     private SelectConditionStep<Record1<Object>> findSelect(
@@ -187,13 +206,19 @@ public abstract class AbstractJdbcNamespaceFileMetadataRepository extends Abstra
 
     @Override
     public NamespaceFileMetadata save(NamespaceFileMetadata namespaceFileMetadata) {
+        return SAVE_RETRYER.run(() -> trySave(namespaceFileMetadata));
+    }
+
+    private NamespaceFileMetadata trySave(NamespaceFileMetadata namespaceFileMetadata) {
         return this.jdbcRepository
             .getDslContextWrapper()
             .transactionResult(configuration ->
             {
                 DSLContext context = DSL.using(configuration);
 
-                Optional<NamespaceFileMetadata> maybePrevious = this.findByPath(namespaceFileMetadata.getTenantId(), namespaceFileMetadata.getNamespace(), namespaceFileMetadata.getPath());
+                // Locks the current row so concurrent writers of the same path are serialized: the others wait here,
+                // then no longer see it as the last one and read again.
+                Optional<NamespaceFileMetadata> maybePrevious = this.findByPath(context, namespaceFileMetadata.getTenantId(), namespaceFileMetadata.getNamespace(), namespaceFileMetadata.getPath(), true);
                 NamespaceFileMetadata nsFileMetadataToPersist = namespaceFileMetadata.asLast().toBuilder().deleted(false).revision(maybePrevious.map(previous ->
                 {
                     if (previous.isDirectory()) {
@@ -217,7 +242,15 @@ public abstract class AbstractJdbcNamespaceFileMetadataRepository extends Abstra
                 }
 
                 Map<Field<Object>, Object> fields = this.jdbcRepository.persistFields(nsFileMetadataToPersist);
-                this.jdbcRepository.persist(nsFileMetadataToPersist, context, fields);
+                if (maybePrevious.isPresent()) {
+                    this.jdbcRepository.persist(nsFileMetadataToPersist, context, fields);
+                } else {
+                    // nothing to lock on a first revision: the primary key makes a concurrent first insert fail instead of overwrite
+                    context.insertInto(this.jdbcRepository.getTable())
+                        .set(KEY_FIELD, this.jdbcRepository.key(nsFileMetadataToPersist))
+                        .set(fields)
+                        .execute();
+                }
 
                 return nsFileMetadataToPersist;
             });

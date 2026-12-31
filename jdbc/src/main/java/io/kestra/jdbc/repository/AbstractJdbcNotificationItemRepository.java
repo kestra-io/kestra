@@ -91,8 +91,7 @@ public class AbstractJdbcNotificationItemRepository extends AbstractJdbcCrudRepo
     }
 
     private Condition tenantAndOperationCondition(String tenantId, String operationId) {
-        Condition tenantCondition = tenantId == null ? field("tenant_id").isNull() : field("tenant_id").eq(tenantId);
-        return tenantCondition.and(field("operation_id").eq(operationId));
+        return buildTenantOrInstanceCondition(tenantId).and(field("operation_id").eq(operationId));
     }
 
     @Override

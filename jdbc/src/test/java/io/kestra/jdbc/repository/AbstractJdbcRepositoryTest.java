@@ -105,6 +105,13 @@ class AbstractJdbcRepositoryTest extends AbstractJdbcRepository {
     }
 
     @Test
+    void shouldRejectANullTenantWhenBuildingTheTenantCondition() {
+        assertThatThrownBy(() -> this.buildTenantCondition(null))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("A tenant id is required for this query.");
+    }
+
+    @Test
     void shouldUseIsNullWhenEqualsValueIsNull() {
         // Given
         Name columnName = DSL.quotedName(QueryFilter.Field.NAMESPACE.name().toLowerCase());

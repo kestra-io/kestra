@@ -555,6 +555,12 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
+    @ExecuteFlow("flows/valids/loop-warning.yaml")
+    protected void loopWarning(Execution execution) throws Exception {
+        loopCaseTest.loopWarning(execution);
+    }
+
+    @Test
     @ExecuteFlow("flows/valids/loop-run-if-false.yaml")
     protected void loopRunIfFalse(Execution execution) throws Exception {
         loopCaseTest.loopRunIfFalse(execution);

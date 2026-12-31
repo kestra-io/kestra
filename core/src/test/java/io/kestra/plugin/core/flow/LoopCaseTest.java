@@ -148,6 +148,15 @@ public class LoopCaseTest {
         assertThat(subExecutions.getFirst().getState().getCurrent()).isEqualTo(State.Type.FAILED);
     }
 
+    public void loopWarning(Execution execution) throws InternalException {
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.WARNING);
+        TaskRun loopTaskRun = execution.findTaskRunsByTaskId("loop").getFirst();
+        assertThat(loopTaskRun.getState().getCurrent()).isEqualTo(State.Type.WARNING);
+        assertThat(taskOutputService.getOutputs(loopTaskRun))
+            .containsEntry(Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("SUCCESS", 2, "WARNING", 1));
+        assertThat(execution.findTaskRunsByTaskId("after").getFirst().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+    }
+
     public void loopRunIfFalse(Execution execution) {
         // Then — the Loop is skipped like any other task whose runIf is false: no iteration runs
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);

@@ -1,0 +1,16 @@
+id: loop-warning
+namespace: io.kestra.tests
+
+tasks:
+  - id: loop
+    type: io.kestra.plugin.core.flow.Loop
+    concurrencyLimit: 1
+    values: ["1", "2", "3"]
+    tasks:
+      - id: maybe
+        type: io.kestra.plugin.core.execution.Fail
+        allowFailure: true
+        condition: "{{ item.value == '2' }}"
+  - id: after
+    type: io.kestra.plugin.core.log.Log
+    message: after

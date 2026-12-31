@@ -270,6 +270,38 @@ describe("FlowFileEditorTab", () => {
         expect(wrapper.findComponent({name: "KsEditor"}).attributes("modelvalue")).toBe("file content edited")
     })
 
+    it("should stop handling the global save shortcut while a KeepAlive tab is inactive", async () => {
+        fileMetadata.mockResolvedValue({size: 1024})
+        saveOrCreateFile.mockResolvedValue(undefined)
+        const shown = ref(true)
+        const Host = defineComponent({
+            setup: () => () => h(KeepAlive, null, {
+                default: () => shown.value ? h(FlowFileEditorTab, namespaceFileProps) : h("div"),
+            }),
+        })
+        const wrapper = mountWithTabContext(Host)
+        await flushPromises()
+        wrapper.findComponent({name: "KsEditor"}).vm.$emit("update:model-value", "edited content")
+        await flushPromises()
+
+        const pressSave = () => window.dispatchEvent(new KeyboardEvent("keydown", {key: "s", ctrlKey: true, bubbles: true, cancelable: true}))
+        shown.value = false
+        await flushPromises()
+        pressSave()
+        await flushPromises()
+        expect(saveOrCreateFile).not.toHaveBeenCalled()
+
+        shown.value = true
+        await flushPromises()
+        pressSave()
+        await flushPromises()
+        expect(saveOrCreateFile).toHaveBeenCalledExactlyOnceWith({
+            namespace: "io.kestra.test",
+            path: "data.txt",
+            content: "edited content",
+        })
+    })
+
     it("should keep text typed while the read of a tab shown again is still in flight", async () => {
         fileMetadata.mockResolvedValue({size: 1024})
         const shown = ref(true)

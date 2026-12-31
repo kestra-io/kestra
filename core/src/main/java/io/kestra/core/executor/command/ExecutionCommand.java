@@ -97,7 +97,7 @@ public interface ExecutionCommand extends HasUID, DispatchEvent, AsyncOperation 
     @JsonIgnore
     @Override
     default String key() {
-        return IdUtils.routingKeyFromParts(this.tenantId(), this.namespace(), this.flowId(), this.executionId());
+        return uid();
     }
 
     /**

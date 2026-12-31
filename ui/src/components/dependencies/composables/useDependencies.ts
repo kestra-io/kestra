@@ -567,7 +567,7 @@ export function useDependencies(
 
     /** Applies a live execution-state update to its node, replacing the element so Vue picks up the change. */
     const applyExecutionUpdate = (message: ExecutionStatusEvent): void => {
-        const nodeId = `${message.tenantId}|${message.namespace}|${message.flowId}`
+        const nodeId = `${message.tenantId}_${message.namespace}_${message.flowId}`
         const idx = elements.value.data.findIndex(
             (el): el is {data: Node} => el.data.type === NODE && el.data.id === nodeId,
         )

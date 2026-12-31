@@ -208,7 +208,7 @@ public class AbstractJdbcConcurrencyLimitStateStore extends AbstractJdbcReposito
         var select = dslContext
             .select()
             .from(this.jdbcRepository.getTable())
-            .where(KEY_FIELD.eq(IdUtils.fromParts(flow.getTenantId(), flow.getNamespace(), flow.getId())));
+            .where(KEY_FIELD.eq(IdUtils.fromPartsAndSeparator('|', flow.getTenantId(), flow.getNamespace(), flow.getId())));
 
         return this.jdbcRepository.fetchOne(select.forUpdate());
     }

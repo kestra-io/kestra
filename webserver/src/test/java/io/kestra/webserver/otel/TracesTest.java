@@ -72,7 +72,7 @@ public class TracesTest {
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
             assertThat(spansForTenant(tenantId))
                 .extracting(SpanData::getName)
-                .contains("EXECUTOR - %s|io.kestra.tests|trace-parent".formatted(tenantId), "WORKER - io.kestra.plugin.core.output.OutputValues")
+                .contains("EXECUTOR - %s_io.kestra.tests_trace-parent".formatted(tenantId), "WORKER - io.kestra.plugin.core.output.OutputValues")
         );
 
         List<SpanData> spans = spansForTenant(tenantId);

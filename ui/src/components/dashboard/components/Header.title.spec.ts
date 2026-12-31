@@ -15,6 +15,10 @@ vi.mock("../../../stores/dashboard", () => ({
     useDashboardStore: () => ({list: async () => ({results: []}), saveDefaults: vi.fn(), delete: vi.fn()}),
 }))
 
+vi.mock("../../../stores/flow", () => ({
+    useFlowStore: () => ({findFlows: vi.fn()}),
+}))
+
 vi.mock("../../../utils/toast", () => ({
     useToast: () => ({confirm: vi.fn(), deleted: vi.fn()}),
 }))

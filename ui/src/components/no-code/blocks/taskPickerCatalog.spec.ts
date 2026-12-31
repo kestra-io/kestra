@@ -1,5 +1,5 @@
 import {describe, it, expect} from "vitest"
-import {buildPickerEntries} from "./taskPickerCatalog"
+import {buildPickerEntries, filterPickerEntries, type PickerEntry} from "./taskPickerCatalog"
 
 describe("buildPickerEntries", () => {
     // GET /plugins/groups/subgroups returns every plugin twice: once with subGroup null,
@@ -89,5 +89,36 @@ describe("buildPickerEntries", () => {
         ], "tasks")
 
         expect(entries.map(entry => entry.label)).toEqual(["S3 Trigger", "Trigger"])
+    })
+})
+
+describe("filterPickerEntries", () => {
+    const pickerEntry = (name: string, label: string = name, group = "Core"): PickerEntry => ({
+        fqcn: `io.kestra.plugin.core.${name}`,
+        name,
+        label,
+        group,
+    })
+
+    const entries = [
+        pickerEntry("AuditLogShipper", "Audit Log Shipper", "Audit"),
+        pickerEntry("Logger"),
+        pickerEntry("Log"),
+        pickerEntry("Logs"),
+        pickerEntry("CatalogLog", "Catalog Log"),
+    ]
+
+    it("ranks exact names first, then prefix matches, then other matches in catalog order", () => {
+        expect(filterPickerEntries(entries, "Log").map(item => item.name)).toEqual([
+            "Log",
+            "Logger",
+            "Logs",
+            "AuditLogShipper",
+            "CatalogLog",
+        ])
+    })
+
+    it("keeps catalog order for an empty search", () => {
+        expect(filterPickerEntries(entries, " ").map(item => item.name)).toEqual(entries.map(item => item.name))
     })
 })

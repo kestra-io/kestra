@@ -180,6 +180,7 @@
         selectableChartId?: string;
         brushStart?: string;
         brushEnd?: string;
+        hideListSearchWarning?: boolean;
     }>()
 
     const chartTypesById = computed(() => new Map((props.charts ?? []).map((chart) => [chart.id, chart.type])))
@@ -205,7 +206,10 @@
 
     const notifiedIgnoredFilters = new Map<string, string>()
 
-    provide(IGNORED_FILTERS_INJECTION_KEY, (chartId, fields) => {
+    const LIST_SEARCH_FIELD = "q"
+
+    provide(IGNORED_FILTERS_INJECTION_KEY, (chartId, ignoredFields) => {
+        const fields = props.hideListSearchWarning ? ignoredFields.filter((field) => field !== LIST_SEARCH_FIELD) : ignoredFields
         const notified = fields.join(",")
 
         if (notifiedIgnoredFilters.get(chartId) === notified) {

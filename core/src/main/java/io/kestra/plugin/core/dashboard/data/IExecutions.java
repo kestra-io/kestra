@@ -1,5 +1,6 @@
 package io.kestra.plugin.core.dashboard.data;
 
+import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 
@@ -15,18 +16,32 @@ import io.kestra.core.models.dashboards.filters.GreaterThanOrEqualTo;
 import io.kestra.core.models.dashboards.filters.In;
 import io.kestra.core.models.dashboards.filters.IsNotNull;
 import io.kestra.core.models.dashboards.filters.IsNull;
+import io.kestra.core.models.dashboards.filters.LessThan;
 import io.kestra.core.models.dashboards.filters.LessThanOrEqualTo;
 import io.kestra.core.models.dashboards.filters.NotContains;
 import io.kestra.core.models.dashboards.filters.NotEqualTo;
 import io.kestra.core.models.dashboards.filters.NotIn;
 import io.kestra.core.models.dashboards.filters.Or;
+import io.kestra.core.utils.ListUtils;
+import io.kestra.core.utils.TypeConverter;
 
 public interface IExecutions extends IData<IExecutions.Fields> {
     Set<Fields> DURATION_FIELDS = Set.of(Fields.DURATION);
+    Set<QueryFilter.Field> GLOBAL_FILTER_FIELDS = Set.of(QueryFilter.Field.NAMESPACE, QueryFilter.Field.LABELS, QueryFilter.Field.FLOW_ID, QueryFilter.Field.KIND, QueryFilter.Field.STATE, QueryFilter.Field.SCOPE);
 
     @Override
     default Set<Fields> durationFields() {
         return DURATION_FIELDS;
+    }
+
+    @Override
+    default Set<QueryFilter.Field> globalFilterFields() {
+        return GLOBAL_FILTER_FIELDS;
+    }
+
+    @Override
+    default boolean appliesStartDateUpperBound() {
+        return true;
     }
 
     default List<AbstractFilter<Fields>> whereWithGlobalFilters(List<QueryFilter> filters, ZonedDateTime startDate, ZonedDateTime endDate, List<AbstractFilter<Fields>> where) {
@@ -108,7 +123,19 @@ public interface IExecutions extends IData<IExecutions.Fields> {
             }
         }
 
+        ListUtils.emptyOnNull(filters).stream()
+            .filter(IData::isStartDateUpperBound)
+            .forEach(f -> updatedWhere.add(startDateUpperBound(f)));
+
         return updatedWhere;
+    }
+
+    private static AbstractFilter<Fields> startDateUpperBound(QueryFilter filter) {
+        Instant bound = TypeConverter.toZonedDateTime(filter.value()).toInstant();
+        if (QueryFilter.Op.LESS_THAN.equals(filter.operation())) {
+            return LessThan.<Fields> builder().field(Fields.START_DATE).value(bound).build();
+        }
+        return LessThanOrEqualTo.<Fields> builder().field(Fields.START_DATE).value(bound).build();
     }
 
     private static Object kindFilterValue(Object value) {

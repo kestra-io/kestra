@@ -13,13 +13,17 @@ const KsDataTable = defineComponent({
     },
 })
 
-function chartFilters(props: {namespace: string; flowId?: string}) {
+function chartSections(props: {namespace: string; flowId?: string}) {
     const wrapper = i18nShallowMount(Executions, {
         props: {...props, topbar: false},
         global: {plugins: [routedPinia()], stubs: {KsDataTable}},
     })
 
-    return wrapper.findComponent(Sections).props("baseFilters")
+    return wrapper.findComponent(Sections)
+}
+
+function chartFilters(props: {namespace: string; flowId?: string}) {
+    return chartSections(props).props("baseFilters")
 }
 
 describe("Executions chart scope", () => {
@@ -38,6 +42,10 @@ describe("Executions chart scope", () => {
             {field: "namespace", operation: "EQUALS", value: "qa.concurrency"},
             {field: "flowId", operation: "EQUALS", value: "queued_chart"},
         ])
+    })
+
+    it("does not warn that its charts ignore the list search, which only filters the list", () => {
+        expect(chartSections({namespace: "qa"}).props("hideListSearchWarning")).toBe(true)
     })
 
     it("counts the executions of a namespace and of its children", () => {

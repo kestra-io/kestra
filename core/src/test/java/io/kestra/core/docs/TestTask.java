@@ -8,6 +8,7 @@ import io.kestra.core.models.annotations.Example;
 import io.kestra.core.models.annotations.Metric;
 import io.kestra.core.models.annotations.Plugin;
 import io.kestra.core.models.annotations.PluginProperty;
+import io.kestra.core.models.assets.AssetRelationRef;
 import io.kestra.core.models.enums.MonacoLanguages;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.Output;
@@ -94,6 +95,9 @@ public class TestTask extends Task implements RunnableTask<TestTask.TestOutput> 
     @Schema(title = "Items", description = "A bounded list of strings.")
     @Size(min = 1, max = 3)
     private Property<List<String>> items;
+
+    @Schema(title = "References", description = "A list whose items are an object or its bare id.")
+    private List<AssetRelationRef> references;
 
     @Schema(title = "Named objects", description = "Nested objects keyed by name.")
     private Property<Map<String, NestedObject>> namedObjects;

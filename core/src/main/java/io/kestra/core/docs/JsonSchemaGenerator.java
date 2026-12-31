@@ -41,6 +41,7 @@ import io.kestra.core.models.annotations.ServerOwned;
 import io.kestra.core.models.annotations.TicketingField;
 import io.kestra.core.models.assets.Asset;
 import io.kestra.core.models.assets.AssetExporter;
+import io.kestra.core.models.assets.AssetRelationRef;
 import io.kestra.core.models.assets.Custom;
 import io.kestra.core.models.dashboards.DataFilter;
 import io.kestra.core.models.dashboards.DataFilterKPI;
@@ -774,6 +775,13 @@ public class JsonSchemaGenerator {
                             .createDefinitionReference(context.getTypeContext().resolve(String.class))
                             .put("format", "partial-time"); // we change the default 'time' format for 'partial-time' as Monaco Editor mandates an offset or a timezone for 'time' format
                         return new CustomDefinition(definitionReference, true);
+                    } else if (javaType.isInstanceOf(AssetRelationRef.class)) {
+                        // a bare id is read as well; inline, so that the no-code form and the docs still find the properties in the referenced definition
+                        ObjectNode definition = context.getGeneratorConfig().createObjectNode();
+                        definition.putArray("anyOf")
+                            .add(context.createStandardDefinitionReference(javaType, this))
+                            .add(context.createStandardDefinitionReference(context.getTypeContext().resolve(String.class), null));
+                        return new CustomDefinition(definition, CustomDefinition.DefinitionType.INLINE, CustomDefinition.AttributeInclusion.NO);
                     } else {
                         return null;
                     }

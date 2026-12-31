@@ -94,6 +94,8 @@ class DocumentationGeneratorTest {
         );
         assertThat(propertyDocumentation(render, "legacyNonDynamicString")).contains("* **Dynamic:** ❌");
         assertThat(propertyDocumentation(render, "deprecatedProperty")).contains("⚠ Deprecated");
+        assertThat(propertyDocumentation(render, "references"))
+            .contains("* **SubType:**\n  * [==AssetRelationRef==](#io.kestra.core.models.assets.assetrelationref)\n  * ==string==");
 
         int propertiesIndex = render.indexOf("Properties");
         int outputsIndex = render.indexOf("Outputs");

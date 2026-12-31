@@ -27,6 +27,7 @@ import io.kestra.core.models.annotations.Example;
 import io.kestra.core.models.annotations.Plugin;
 import io.kestra.core.models.annotations.PluginProperty;
 import io.kestra.core.models.annotations.TicketingField;
+import io.kestra.core.models.assets.AssetRelationRef;
 import io.kestra.core.models.assets.AssetsDeclaration;
 import io.kestra.core.models.assets.Custom;
 import io.kestra.core.models.assets.External;
@@ -235,6 +236,18 @@ class JsonSchemaGeneratorTest {
             // one parent or several
             assertThat(validate(schema, flowWithOutputAsset("id: trips", "partOf: { id: orders }", "type: " + External.class.getName())), is(empty()));
             assertThat(validate(schema, flowWithOutputAsset("id: trips", "partOf: [ { id: orders }, { id: billing } ]", "type: " + External.class.getName())), is(empty()));
+            // a bare id, alone or next to a reference with more to say
+            assertThat(validate(schema, flowWithOutputAsset("id: trips", "partOf: orders", "type: " + External.class.getName())), is(empty()));
+            assertThat(validate(schema, flowWithOutputAsset("id: trips", "partOf: [ orders, { id: billing, removed: true } ]", "dependsOn: [ db ]", "type: " + External.class.getName())), is(empty()));
+            // the no-code form and the docs read the fields of a reference from its definition
+            assertThat(properties(definitions.get(AssetRelationRef.class.getName())), hasKey("role"));
+            var dependsOn = properties(definitions.get(Custom.class.getName())).get("dependsOn");
+            var oneReference = List.of(Map.of("$ref", "#/definitions/" + AssetRelationRef.class.getName()), Map.of("type", "string"));
+            assertThat(((Map<String, Object>) dependsOn.get("items")).get("anyOf"), is(oneReference));
+            // flat: the form offers one choice per branch and cannot name a nested one
+            var partOf = (List<Map<String, Object>>) properties(definitions.get(Custom.class.getName())).get("partOf").get("anyOf");
+            assertThat(partOf.subList(0, 2), is(oneReference));
+            assertThat(partOf.get(2).get("type"), is("array"));
             // a literal is still held to its format
             assertThat(validate(schema, flowWithOutputAsset("id: trips", "namespace: Company Team", "type: " + External.class.getName())), is(not(empty())));
         });

@@ -10,6 +10,7 @@ import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -17,6 +18,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import io.kestra.core.serializers.JacksonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class AssetTest {
     private static final String LONG_ID = "/subscriptions/0b9a2e4c-1f3d-4a5b-9c8d-7e6f5a4b3c2d/resourceGroups/" + "rg".repeat(45)
@@ -460,6 +462,92 @@ class AssetTest {
         assertThat(known.getPartOf()).containsExactly(first, second);
         assertThat(renamed.getPartOf()).containsExactly(new AssetRelationRef("dep-1", null, "backup"), second);
         assertThat(cleared.getPartOf()).isNull();
+    }
+
+    @Test
+    void shouldCompleteTheDeclaredParentWithWhatOnlyTheStoredOneSays() {
+        Asset stored = External.builder().id("web-1").build().withPartOf(List.of(new AssetRelationRef("dep-1", "old", null), new AssetRelationRef("dep-2", "old", "primary")));
+
+        Asset declared = External.builder().id("web-1").build()
+            .withPartOf(List.of(new AssetRelationRef("dep-1", "new", null), new AssetRelationRef("dep-2", null, null)))
+            .keepPartOf(stored);
+
+        assertThat(declared.getPartOf()).containsExactly(new AssetRelationRef("dep-1", "new", null), new AssetRelationRef("dep-2", "old", "primary"));
+    }
+
+    @Test
+    void shouldReadAReferenceGivenAsItsId() throws Exception {
+        Asset one = JacksonMapper.ofYaml().readValue("""
+            id: web-1
+            type: io.kestra.core.models.assets.External
+            partOf: dep-1
+            dependsOn: [db-1]
+            """, Asset.class);
+        Asset several = JacksonMapper.ofYaml().readValue("""
+            id: web-1
+            type: io.kestra.core.models.assets.External
+            partOf:
+              - dep-1
+              - id: dep-2
+                role: backup
+            """, Asset.class);
+
+        assertThat(one.getPartOf()).containsExactly(new AssetRelationRef("dep-1", null, null));
+        assertThat(one.getDependsOn()).containsExactly(new AssetRelationRef("db-1", null, null));
+        assertThat(several.getPartOf()).containsExactly(new AssetRelationRef("dep-1", null, null), new AssetRelationRef("dep-2", null, "backup"));
+    }
+
+    @Test
+    void shouldNotReadAnEmptyIdAsTheRemovalOfEveryParent() throws Exception {
+        Asset asset = JacksonMapper.ofJson().readValue("{\"id\":\"web-1\",\"type\":\"io.kestra.core.models.assets.External\",\"partOf\":\"\"}", Asset.class);
+
+        assertThat(asset.getPartOf()).containsExactly(new AssetRelationRef("", null, null));
+    }
+
+    @Test
+    void shouldRemoveOnlyTheParentTheWriterLeaves() throws Exception {
+        AssetRelationRef first = new AssetRelationRef("dep-1", null, null);
+        AssetRelationRef second = new AssetRelationRef("dep-2", null, null);
+        AssetRelationRef third = new AssetRelationRef("dep-3", null, null);
+        Asset previous = External.builder().id("web-1").build().withPartOf(List.of(first, second));
+        Asset onlyChild = External.builder().id("web-1").build().withPartOf(first);
+        String declared = """
+            id: web-1
+            type: io.kestra.core.models.assets.External
+            partOf:
+              - dep-3
+              - id: dep-1
+                removed: true
+            """;
+
+        Asset moved = JacksonMapper.ofYaml().readValue(declared, Asset.class).keepPartOf(previous).toUpdated(previous, false);
+        Asset left = External.builder().id("web-1").build().withoutPartOf("dep-1").keepPartOf(onlyChild).toUpdated(onlyChild, false);
+        Asset created = JacksonMapper.ofYaml().readValue(declared, Asset.class).keepPartOf(null).toUpdated(null, false);
+
+        assertThat(moved.getPartOf()).containsExactly(second, third);
+        assertThat(left.getPartOf()).isNull();
+        assertThat(created.getPartOf()).containsExactly(third);
+    }
+
+    @Test
+    void shouldReadAParentNotRemovedAsAPlainReference() throws Exception {
+        AssetRelationRef parent = JacksonMapper.ofYaml().readValue("{id: dep-1, removed: false}", AssetRelationRef.class);
+
+        assertThat(parent).isEqualTo(new AssetRelationRef("dep-1", null, null));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "related", "dependsOn" })
+    void shouldRefuseARemovedReferenceOutsidePartOf(String property) {
+        String source = """
+            id: web-1
+            type: io.kestra.core.models.assets.External
+            %s:
+              - id: db-1
+                removed: true
+            """.formatted(property);
+
+        assertThatThrownBy(() -> JacksonMapper.ofYaml().readValue(source, Asset.class)).hasMessageContaining("`removed` only applies to `partOf`");
     }
 
     @Test

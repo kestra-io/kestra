@@ -114,7 +114,7 @@ export function extractTypeInfo(property: JSONProperty): ExtractedTypes {
     if (result.types.includes("array") && property.items) {
         const typesToAdd = getTypes(property.items)
         if (typesToAdd && property.items.anyOf) {
-            result.types = result.types.filter((type) => type !== "array").concat(typesToAdd)
+            result.types = result.types.concat(typesToAdd).filter(distinctFilter)
         }
     }
 

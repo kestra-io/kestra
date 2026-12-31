@@ -130,12 +130,11 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
 
     // A single parent stays an object, the only shape 2.1 readers and the assets they stored know.
     @Nullable
-    @Size(max = 50)
     @JsonFormat(with = { JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY, JsonFormat.Feature.WRITE_SINGLE_ELEM_ARRAYS_UNWRAPPED })
     @PluginProperty(dynamic = true)
     @Schema(
         title = "The assets this one is part of.",
-        description = "One reference, or a list of them. A task adds the parents it declares to the stored ones and a bulk import keeps the stored ones, while an update from the UI or the API replaces them. An empty list removes them, and omitting the property keeps them.",
+        description = "One reference or a list of them, each an id or an object. A task adds the parents it declares to the stored ones, or leaves one with `removed: true`, and a bulk import keeps the stored ones, while an update from the UI or the API replaces them. An empty list removes them, and omitting the property keeps them.",
         implementation = Object.class,
         anyOf = { AssetRelationRef.class, AssetRelationRef[].class }
     )
@@ -254,7 +253,8 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
             : Optional.ofNullable(previousAsset).map(Asset::getAssetActions).orElse(null);
 
         List<AssetRelationRef> parents = this.partOf != null || previousAsset == null ? this.partOf : previousAsset.getPartOf();
-        this.partOf = ListUtils.isEmpty(parents) ? null : distinctParents(parents);
+        List<AssetRelationRef> kept = distinctParents(ListUtils.emptyOnNull(parents));
+        this.partOf = kept.isEmpty() ? null : kept;
 
         return (T) this;
     }
@@ -271,10 +271,20 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
         return merged;
     }
 
-    /** Of two references to the same parent, the last one wins unless it alone lacks a role. */
+    /** Of two references to the same parent, the last one wins, completed with what only the first one says; a parent removed last is left out. */
     private static List<AssetRelationRef> distinctParents(List<AssetRelationRef> parents) {
         Map<String, AssetRelationRef> byId = new LinkedHashMap<>();
-        parents.forEach(parent -> byId.merge(parent.id(), parent, (known, declared) -> declared.role() == null ? known : declared));
+        for (AssetRelationRef parent : parents) {
+            if (Boolean.TRUE.equals(parent.removed())) {
+                byId.remove(parent.id());
+            } else {
+                byId.merge(
+                    parent.id(), parent, (known, declared) -> new AssetRelationRef(
+                        declared.id(), ObjectUtils.getIfNull(declared.namespace(), known.namespace()), ObjectUtils.getIfNull(declared.role(), known.role()), declared.hidden(), null
+                    )
+                );
+            }
+        }
         return List.copyOf(byId.values());
     }
 
@@ -371,12 +381,19 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
 
     @JsonProperty("related")
     public void setRelated(List<AssetRelationRef> related) {
-        this.related = related;
+        this.related = refuseRemoved(related);
     }
 
     @JsonProperty("dependsOn")
     public void setDependsOn(List<AssetRelationRef> dependsOn) {
-        this.dependsOn = dependsOn;
+        this.dependsOn = refuseRemoved(dependsOn);
+    }
+
+    private static List<AssetRelationRef> refuseRemoved(List<AssetRelationRef> references) {
+        if (ListUtils.emptyOnNull(references).stream().anyMatch(reference -> reference != null && Boolean.TRUE.equals(reference.removed()))) {
+            throw new IllegalArgumentException("`removed` only applies to `partOf`.");
+        }
+        return references;
     }
 
     @Override
@@ -463,13 +480,20 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
         return this;
     }
 
+    /** Takes this asset out of one parent once a task writes it, the others being kept. */
+    public Asset withoutPartOf(String parentId) {
+        return this.withPartOf(new AssetRelationRef(parentId, null, null, null, true));
+    }
+
     /**
-     * Keeps the parents {@code stored} has next to the declared ones, for a writer that only knows its own parent. An asset that declares no parent, or an
-     * empty list to remove them all, is left as it is.
+     * Keeps the parents {@code stored} has next to the declared ones, except those declared as removed, for a writer that only knows its own parent. An asset
+     * that declares no parent, or an empty list to remove them all, is left as it is.
+     *
+     * @param stored {@code null} when this asset is new
      */
-    public Asset keepPartOf(Asset stored) {
+    public Asset keepPartOf(@Nullable Asset stored) {
         if (!ListUtils.isEmpty(this.partOf)) {
-            this.partOf = distinctParents(ListUtils.concat(stored.getPartOf(), this.partOf));
+            this.partOf = distinctParents(ListUtils.concat(stored == null ? null : stored.getPartOf(), this.partOf));
         }
         return this;
     }

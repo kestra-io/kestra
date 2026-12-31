@@ -156,7 +156,7 @@
     }
 
     .expand-button {
-        margin-top: 4px;
+        margin-top: var(--ks-spacing-1);
         font-size: var(--ks-font-size-xs);
     }
 </style>

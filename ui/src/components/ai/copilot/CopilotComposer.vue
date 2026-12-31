@@ -526,7 +526,7 @@
     .copilot-voice {
         display: flex;
         align-items: center;
-        gap: 1.5px;
+        gap: 0.09375rem;
         height: var(--ks-spacing-8);
         overflow: hidden;
     }
@@ -536,7 +536,7 @@
         min-width: 1.5px;
         max-width: 2.5px;
         min-height: 2px;
-        border-radius: 1px;
+        border-radius: 0.0625rem;
         background: var(--ks-text-secondary);
     }
 

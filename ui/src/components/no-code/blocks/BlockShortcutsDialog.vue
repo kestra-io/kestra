@@ -81,7 +81,7 @@
         background: var(--ks-bg-tag-inactive);
         border: 1px solid var(--ks-border-subtle);
         border-radius: var(--ks-radius-sm);
-        padding: 1px var(--ks-spacing-1);
+        padding: var(--ks-spacing-px) var(--ks-spacing-1);
         color: var(--ks-text-secondary);
         min-width: 18px;
         text-align: center;
@@ -90,6 +90,6 @@
     .block-editor-shortcut-or {
         font-size: var(--ks-font-size-xs);
         color: var(--ks-text-muted);
-        padding: 0 1px;
+        padding: 0 var(--ks-spacing-px);
     }
 </style>

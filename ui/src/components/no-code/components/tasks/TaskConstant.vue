@@ -34,8 +34,8 @@
 .ks-constant {
     display: block;
     width: 100%;
-    padding: 0 9px;
+    padding: 0 0.5625rem;
     border: 1px solid var(--ks-border-default);
-    border-radius: 4px;
+    border-radius: var(--ks-radius-xs);
 }
 </style>

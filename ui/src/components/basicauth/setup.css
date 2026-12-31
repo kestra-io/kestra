@@ -20,7 +20,7 @@
   flex-direction: column;
   gap: 2rem;
   padding: 0 1.5rem;
-  border-radius: 12px;
+  border-radius: 0.75rem;
   max-width: 30%;
 
   .logo-container {

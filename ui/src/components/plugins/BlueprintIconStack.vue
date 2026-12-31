@@ -90,7 +90,7 @@
         justify-content: center;
         width: var(--ks-spacing-5);
         height: var(--ks-spacing-5);
-        padding: 2px;
+        padding: 0.125rem;
         background-color: var(--ks-bg-plugin-icon);
         border: 1px solid var(--ks-border-default);
         color: var(--ks-black);

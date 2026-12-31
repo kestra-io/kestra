@@ -209,7 +209,7 @@
         padding: var(--ks-spacing-2);
         display: flex;
         flex-direction: column;
-        gap: 1px;
+        gap: var(--ks-spacing-px);
     }
 
     .block-command-menu-group {
@@ -263,7 +263,7 @@
         min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 1px;
+        gap: var(--ks-spacing-px);
     }
 
     .block-command-menu-item-title {
@@ -290,7 +290,7 @@
         color: var(--ks-text-muted);
         background: var(--ks-bg-tag);
         border-radius: var(--ks-radius-sm);
-        padding: 1px var(--ks-spacing-1);
+        padding: var(--ks-spacing-px) var(--ks-spacing-1);
     }
 
     .block-command-menu-empty {

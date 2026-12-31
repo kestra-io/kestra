@@ -152,7 +152,7 @@
         justify-content: center;
         height: 1.5rem;
         padding: 0 var(--ks-spacing-2);
-        border-radius: 4.57px;
+        border-radius: 0.285625rem;
         border: 0.3px solid var(--ks-border-default);
         background-color: var(--ks-bg-tag);
         color: var(--ks-text-secondary);

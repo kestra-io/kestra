@@ -225,13 +225,13 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 4px;
+        gap: var(--ks-spacing-1);
         color: var(--ks-text-primary);
-        border-radius: 8px;
+        border-radius: var(--ks-radius-base);
         width: 30px;
         height: 32px;
         transition: background-color var(--ks-duration-fast) var(--ks-ease-standard), border-color var(--ks-duration-fast) var(--ks-ease-standard), color var(--ks-duration-fast) var(--ks-ease-standard);
-        padding: 4px 8px;
+        padding: var(--ks-spacing-1) var(--ks-spacing-2);
         flex-shrink: 0;
 
         &:hover:not(.disabled),
@@ -276,6 +276,6 @@
         display: flex;
         align-items: center;
         gap: 0.5rem;
-        padding: 12px 28px 0;
+        padding: var(--ks-spacing-3) 1.75rem 0;
     }
 </style>

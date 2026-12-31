@@ -195,7 +195,7 @@
 
     .input {
         min-height: 7rem;
-        border-radius: 8px;
+        border-radius: var(--ks-radius-base);
         border: 1px solid var(--ks-border-default);
     }
 

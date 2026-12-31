@@ -102,7 +102,7 @@
         background: var(--ks-bg-tag-inactive);
         border: 1px solid var(--ks-border-subtle);
         border-radius: var(--ks-radius-sm);
-        padding: 1px var(--ks-spacing-1);
+        padding: var(--ks-spacing-px) var(--ks-spacing-1);
         min-width: 18px;
         text-align: center;
         color: var(--ks-text-secondary);
@@ -148,7 +148,7 @@
         background: var(--ks-bg-tag-inactive);
         border: 1px solid var(--ks-border-subtle);
         border-radius: var(--ks-radius-sm);
-        padding: 1px var(--ks-spacing-1);
+        padding: var(--ks-spacing-px) var(--ks-spacing-1);
         min-width: 18px;
         text-align: center;
         color: var(--ks-text-secondary);

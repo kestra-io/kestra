@@ -322,6 +322,6 @@
 .complex-value-editor {
     margin-top: 0.5rem;
     border: 1px solid var(--ks-border-default);
-    border-radius: 4px;
+    border-radius: var(--ks-radius-xs);
 }
 </style>

@@ -615,6 +615,34 @@ public class QueryFilterTest {
             ),
 
             buildQueryFiltersForOperations(
+                Field.STATUS, Resource.APP_SHARE_LINK,
+                Set.of(
+                    Op.EQUALS,
+                    Op.NOT_EQUALS
+                )
+            ),
+
+            buildQueryFiltersForOperations(
+                Field.CREATED_BY, Resource.APP_SHARE_LINK,
+                Set.of(
+                    Op.EQUALS,
+                    Op.NOT_EQUALS,
+                    Op.IN,
+                    Op.NOT_IN
+                )
+            ),
+
+            buildQueryFiltersForOperations(
+                Field.REVOKED_BY, Resource.APP_SHARE_LINK,
+                Set.of(
+                    Op.EQUALS,
+                    Op.NOT_EQUALS,
+                    Op.IN,
+                    Op.NOT_IN
+                )
+            ),
+
+            buildQueryFiltersForOperations(
                 Field.INSTANCE_OWNER, Resource.INVITATION,
                 Set.of(
                     Op.EQUALS
@@ -1518,6 +1546,22 @@ public class QueryFilterTest {
                     Op.PREFIX,
                     Op.NOT_EQUALS,
                     Op.IN
+                )
+            ),
+
+            buildQueryFiltersForOperations(
+                Field.STATUS, Resource.APP_SHARE_LINK,
+                Set.of(
+                    Op.IN,
+                    Op.NOT_IN
+                )
+            ),
+
+            buildQueryFiltersForOperations(
+                Field.CREATED_BY, Resource.APP_SHARE_LINK,
+                Set.of(
+                    Op.CONTAINS,
+                    Op.GREATER_THAN
                 )
             ),
 

@@ -514,13 +514,10 @@ public class Flow extends AbstractTrigger implements TriggerOutput<Flow.Output> 
         private String hash(Dependency dependency) {
             return Hashing.hashToString(
                 dependency.namespace,
-                "|", // no namespace or flow id accepts it, so their boundary is never ambiguous
+                "_", // avoid possible mismatch between namespace and flowId
                 dependency.flowId,
-                "|",
                 dependency.when != null ? dependency.when.toString() : null,
-                "|",
                 ListUtils.emptyOnNull(dependency.states).stream().map(Enum::name).sorted().collect(Collectors.joining(",")),
-                "|",
                 MapUtils.emptyOnNull(dependency.labels).entrySet().stream().sorted(Map.Entry.comparingByKey()).map(entry -> entry.getKey() + ":" + entry.getValue())
                     .collect(Collectors.joining(","))
             );

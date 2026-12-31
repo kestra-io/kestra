@@ -12,6 +12,7 @@ import KestraDesignSystem from "@kestra-io/design-system"
 import {setDesignSystemLocale, dateUtils, registerDesignSystemI18n} from "@kestra-io/design-system"
 import createUnsavedChanged from "./unsavedChange"
 import createEventsRouter from "./eventsRouter"
+import {setupPreloadErrorReloadHandler} from "./preloadErrorReload"
 import "./global"
 import {documentationGuard, updateDocId} from "./documentationGuard"
 import {entityNotFoundGuard} from "./routeEntityGuard"
@@ -37,6 +38,8 @@ export default async (
         afterEach?: (router: Router, to: RouteLocationNormalizedLoaded, from: RouteLocationNormalizedLoaded) => unknown,
     } = {},
 ) => {
+    setupPreloadErrorReloadHandler()
+
     // router
     const router = createRouter({
         // make e2e tests pass in dev mode

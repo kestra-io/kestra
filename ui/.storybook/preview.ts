@@ -75,6 +75,8 @@ setup(async (app) => {
     renderError ??= error
     reportError?.(error, instance, info)
   }
+  // Registered before initApp, so it runs first and keeps the reload handler from firing on a failed story import.
+  window.addEventListener("vite:preloadError", (event) => event.stopImmediatePropagation())
   const {piniaStore} = await initApp(app, [], {}, en)
   // Isolated stories lack many namespaced i18n keys, so silence vue-i18n's
   // noisy "Not found" warnings in Storybook (it already falls back to the key).

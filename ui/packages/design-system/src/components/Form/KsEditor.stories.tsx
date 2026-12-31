@@ -397,6 +397,31 @@ export const DiffFollowsItsContentHeight: Story = {
     },
 }
 
+export const DiffFollowsModelValue: Story = {
+    parameters: {controls: {disable: true}, docs: {description: {story: "A read-only diff editor used as a live preview follows a `modelValue` changed by its parent."}}},
+    render: () => ({
+        setup() {
+            const value = ref("id: before")
+            return () => (
+                <div style="padding:24px;height:300px">
+                    <button data-test="diff-model-change" onClick={() => { value.value = "id: after" }}>change</button>
+                    <KsEditor modelValue={value.value} original="id: before" lang="yaml" readOnly />
+                </div>
+            )
+        },
+    }),
+    play: async ({canvasElement}) => {
+        const modifiedLines = () => [...canvasElement.querySelectorAll<HTMLElement>(".modified-in-monaco-diff-editor .view-line")].map(line => line.textContent?.replaceAll("\u00a0", " "))
+        await waitFor(() => {
+            if (!modifiedLines().includes("id: before")) throw new Error("the diff editor did not render its first content")
+        }, {timeout: 15000})
+        canvasElement.querySelector<HTMLButtonElement>("[data-test='diff-model-change']")!.click()
+        await waitFor(() => {
+            if (!modifiedLines().includes("id: after")) throw new Error("a diff editor no longer follows a modelValue changed by its parent")
+        }, {timeout: 10000})
+    },
+}
+
 export const InstallsWindowHelpers: Story = {
     parameters: {controls: {disable: true}},
     render: handleStory("helpers"),

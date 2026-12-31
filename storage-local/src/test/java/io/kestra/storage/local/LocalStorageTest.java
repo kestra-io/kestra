@@ -12,7 +12,9 @@ import java.util.Map;
 
 import org.apache.commons.lang3.RandomStringUtils;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import io.kestra.core.exceptions.KestraRuntimeException;
 import io.kestra.core.storage.StorageTestSuite;
 import io.kestra.core.storages.StorageObject;
 import io.kestra.core.utils.IdUtils;
@@ -43,6 +45,20 @@ class LocalStorageTest extends StorageTestSuite {
         assertThat(put.getPath(), not(longObjectName));
         String suffix = put.getPath().substring(7); // we remove the random 5 char + '-'
         assertTrue(longObjectName.endsWith(suffix));
+    }
+
+    @Test
+    void shouldRejectTheFilesystemRootAsBasePath(@TempDir Path tempDir) throws IOException {
+        Path realTempDir = tempDir.toRealPath();
+        Path root = realTempDir.getRoot();
+        Path link = Files.createSymbolicLink(tempDir.resolve("link"), root);
+
+        for (Path basePath : List.of(root, realTempDir.resolve("../".repeat(realTempDir.getNameCount())), link)) {
+            LocalStorage storage = new LocalStorage();
+            storage.setBasePath(basePath);
+
+            assertThrows(KestraRuntimeException.class, storage::init, basePath.toString());
+        }
     }
 
     // GHSA-qw4v-6w32-xx9h: a Windows-style backslash traversal must not escape the storage

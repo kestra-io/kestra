@@ -1,6 +1,8 @@
 import {LOG_LEVELS} from "@kestra-io/design-system"
 import {cssVar} from "@kestra-io/design-system"
 import type {Log} from "../stores/logs"
+import action from "../models/action"
+import resource from "../models/resource"
 
 export type LevelKey = typeof LOG_LEVELS[number];
 
@@ -145,3 +147,20 @@ export function executionLogsDownloadFilename(executionId: string, date: Date): 
     return `kestra-execution-${stamp}-${executionId}.log`
 }
 
+type LogsDeletePermissions = {
+    isAllowed: (permission: string, action: string, namespace?: string) => boolean
+    isAllowedGlobal: (permission: string, action: string) => boolean
+    getNamespacesForAction: (permission: string, action: string) => string[]
+}
+
+export function canDeleteLogs(user: LogsDeletePermissions | undefined): boolean {
+    if (!user) {
+        return false
+    }
+    if (user.isAllowedGlobal(resource.EXECUTION, action.ACCESS_LOGS)) {
+        return user.isAllowedGlobal(resource.EXECUTION, action.DELETE)
+    }
+    const readableNamespaces = user.getNamespacesForAction(resource.EXECUTION, action.ACCESS_LOGS)
+    return readableNamespaces.length > 0
+        && readableNamespaces.every((namespace) => user.isAllowed(resource.EXECUTION, action.DELETE, namespace))
+}

@@ -50,7 +50,7 @@ const permissions = vi.hoisted(() => ({
 }))
 
 vi.mock("override/stores/auth", () => ({
-    useAuthStore: () => ({user: {isAllowed: (...args: [string, string]) => permissions.isAllowed(...args)}}),
+    useAuthStore: () => ({user: {isAllowed: (...args: [string, string]) => permissions.isAllowed(...args), isAllowedGlobal: () => false, getNamespacesForAction: () => []}}),
 }))
 
 vi.mock("override/stores/misc", () => ({

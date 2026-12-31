@@ -8,7 +8,7 @@ const searchLogs = vi.hoisted(() => vi.fn())
 
 vi.mock("@kestra-io/kestra-sdk/logs", () => ({searchLogs, deleteLogsFromFlow: vi.fn()}))
 vi.mock("override/stores/auth", () => ({
-    useAuthStore: () => ({user: {isAllowed: () => false, hasAny: () => false, hasAnyAction: () => false}}),
+    useAuthStore: () => ({user: {isAllowed: () => false, isAllowedGlobal: () => false, getNamespacesForAction: () => [], hasAny: () => false, hasAnyAction: () => false, hasAnyActionOnAnyNamespace: () => false}}),
 }))
 vi.mock("../../../stores/flow", () => ({useFlowStore: () => ({})}))
 vi.mock("../../../stores/executions", () => ({useExecutionsStore: () => ({})}))

@@ -780,8 +780,8 @@ export type ConcurrencyLimitControllerConcurrencyLimitUpdateRequest = {
 /**
  * Paged response for stores that may not know their exact row count (e.g. an external log store): `total` is only present when the backing store can compute it. Kept as a separate type from PagedResults rather than a shared `total` field: only this path can legitimately omit `total`, so the OpenAPI schema (and generated SDK types) can still mark `total` as required on every other, always-countable, endpoint. When `total` is absent, pagination falls back to an opaque cursor (`type`/`nextCursor`) since there is no page count to offset from.
  */
-export type CursorOrOffsetPagedResultsLogEntry = {
-    results: Array<LogEntry>;
+export type CursorOrOffsetPagedResultsKeyedLog = {
+    results: Array<KeyedLog>;
     /**
      * Exact total row count --- present when the store can compute it (offset mode), omitted when it can't (cursor mode).
      */
@@ -1740,6 +1740,26 @@ export type KvEntry = {
 
 export type KvType = 'STRING' | 'NUMBER' | 'BOOLEAN' | 'DATETIME' | 'DATE' | 'DURATION' | 'JSON';
 
+export type KeyedLog = {
+    /**
+     * Storage key of the log, the input of DELETE /logs/by-ids; absent when the store has none.
+     */
+    key?: string | null;
+    namespace: string;
+    flowId: string;
+    taskId?: string | null;
+    executionId?: string | null;
+    taskRunId?: string | null;
+    attemptNumber?: number | null;
+    triggerId?: string | null;
+    timestamp?: string;
+    level?: Level;
+    thread?: string;
+    message?: string;
+    executionKind?: ExecutionKind | null;
+    progress?: string | null;
+};
+
 /**
  * A key/value pair that can be attached to a Flow or Execution. Labels are often used to organize and categorize objects.
  */
@@ -1775,6 +1795,7 @@ export type LoopRun = {
     value?: string;
     parents?: Array<LoopRunParent>;
     parseValues?: boolean;
+    valuesFromUri?: boolean | null;
 };
 
 export type LoopRunParent = {
@@ -3096,6 +3117,7 @@ export type LoopRunWritable = {
     value?: string;
     parents?: Array<LoopRunParent>;
     parseValues?: boolean;
+    valuesFromUri?: boolean | null;
 };
 
 /**
@@ -6146,7 +6168,7 @@ export type SetLabelsOnTerminatedExecutionsByIdsResponse = SetLabelsOnTerminated
 
 export type SetLabelsOnTerminatedExecutionsByQueryData = {
     /**
-     * The labels to add to the execution
+     * The labels to add or update on each execution
      */
     body: Array<Label>;
     path: {
@@ -7594,7 +7616,7 @@ export type KillExecutionResponse = KillExecutionResponses[keyof KillExecutionRe
 
 export type SetLabelsOnTerminatedExecutionData = {
     /**
-     * The labels to add to the execution
+     * The complete list of labels of the execution: existing non-system labels that are not listed are removed
      */
     body: Array<Label>;
     path: {
@@ -7970,6 +7992,62 @@ export type RestartExecutionResponses = {
 };
 
 export type RestartExecutionResponse = RestartExecutionResponses[keyof RestartExecutionResponses];
+
+export type ResubmitTaskRunData = {
+    body?: never;
+    path: {
+        /**
+         * The execution id
+         */
+        executionId: string;
+        tenant: string;
+    };
+    query: {
+        /**
+         * The task run id
+         */
+        taskRunId: string;
+    };
+    url: '/api/v1/{tenant}/executions/{executionId}/actions/resubmit';
+};
+
+export type ResubmitTaskRunErrors = {
+    /**
+     * if the task run id is missing or blank
+     */
+    400: ProblemDetail;
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * if the execution or the task run is not found
+     */
+    404: ProblemDetail;
+    /**
+     * if the task run cannot be re-submitted
+     */
+    409: ProblemDetail;
+    /**
+     * if the task definition is not found in the flow
+     */
+    500: ProblemDetail;
+};
+
+export type ResubmitTaskRunError = ResubmitTaskRunErrors[keyof ResubmitTaskRunErrors];
+
+export type ResubmitTaskRunResponses = {
+    /**
+     * On success
+     */
+    200: Execution;
+};
+
+export type ResubmitTaskRunResponse = ResubmitTaskRunResponses[keyof ResubmitTaskRunResponses];
 
 export type ResumeExecutionData = {
     /**
@@ -9184,6 +9262,10 @@ export type DisableFlowsByIdsData = {
 
 export type DisableFlowsByIdsErrors = {
     /**
+     * Validation errors
+     */
+    400: ProblemDetail;
+    /**
      * Authentication required
      */
     401: ProblemDetail;
@@ -9301,6 +9383,10 @@ export type EnableFlowsByIdsData = {
 };
 
 export type EnableFlowsByIdsErrors = {
+    /**
+     * Validation errors
+     */
+    400: ProblemDetail;
     /**
      * Authentication required
      */
@@ -10520,6 +10606,88 @@ export type ListAllKeysResponses = {
 
 export type ListAllKeysResponse = ListAllKeysResponses[keyof ListAllKeysResponses];
 
+export type DeleteLogsByIdsData = {
+    /**
+     * The keys of the logs to delete, as returned in the `key` field of GET /logs/search
+     */
+    body: Array<string>;
+    path: {
+        tenant: string;
+    };
+    query?: never;
+    url: '/api/v1/{tenant}/logs/by-ids';
+};
+
+export type DeleteLogsByIdsErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type DeleteLogsByIdsError = DeleteLogsByIdsErrors[keyof DeleteLogsByIdsErrors];
+
+export type DeleteLogsByIdsResponses = {
+    /**
+     * deleteLogsByIds 200 response
+     */
+    200: BulkResponse;
+};
+
+export type DeleteLogsByIdsResponse = DeleteLogsByIdsResponses[keyof DeleteLogsByIdsResponses];
+
+export type DeleteLogsByQueryData = {
+    body?: never;
+    path: {
+        tenant: string;
+    };
+    query?: {
+        /**
+         * Filters. PHP-style nested query is used - examples: `filters[flowId][EQUALS]=hello-world`, `filters[timeRange][EQUALS]=P7D`, `filters[level][EQUALS]=DEBUG`
+         */
+        filters?: Array<QueryFilter> | null;
+    };
+    url: '/api/v1/{tenant}/logs/by-query';
+};
+
+export type DeleteLogsByQueryErrors = {
+    /**
+     * At least one valid filter is required
+     */
+    400: ProblemDetail;
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type DeleteLogsByQueryError = DeleteLogsByQueryErrors[keyof DeleteLogsByQueryErrors];
+
+export type DeleteLogsByQueryResponses = {
+    /**
+     * On success; `count` is omitted when the log store cannot report the number of deleted logs
+     */
+    200: BulkResponse;
+};
+
+export type DeleteLogsByQueryResponse = DeleteLogsByQueryResponses[keyof DeleteLogsByQueryResponses];
+
 export type SearchLogsData = {
     body?: never;
     path: {
@@ -10571,7 +10739,7 @@ export type SearchLogsResponses = {
     /**
      * searchLogs 200 response
      */
-    200: CursorOrOffsetPagedResultsLogEntry;
+    200: CursorOrOffsetPagedResultsKeyedLog;
 };
 
 export type SearchLogsResponse = SearchLogsResponses[keyof SearchLogsResponses];

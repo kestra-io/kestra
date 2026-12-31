@@ -1,8 +1,11 @@
 package io.kestra.core.repositories.log;
 
+import java.util.List;
+
 import org.slf4j.event.Level;
 
 import io.kestra.core.models.AccessScope;
+import io.kestra.core.models.QueryFilter;
 
 /**
  * Access-control + audit collaborator for {@link io.kestra.core.repositories.LogDataStoreInterface}
@@ -43,5 +46,19 @@ public interface LogDataStoreAccessControl {
      * Default no-op; EE publishes an audit event.
      */
     default void onDeleteByQuery(String tenantId, String namespace, String flowId, String triggerId) {
+    }
+
+    /**
+     * Invoked before a {@code deleteByFilters(tenantId, filters)} / {@code deleteByFiltersAndCount(tenantId, filters)}.
+     * Default no-op; EE publishes an audit event.
+     */
+    default void onDeleteByFilters(String tenantId, List<QueryFilter> filters) {
+    }
+
+    /**
+     * Invoked before a {@code deleteByIds(tenantId, keys)}.
+     * Default no-op; EE publishes an audit event.
+     */
+    default void onDeleteByIds(String tenantId, List<String> keys) {
     }
 }

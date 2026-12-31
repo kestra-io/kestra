@@ -4,7 +4,7 @@ import type {FlowGraph} from "@kestra-io/topology/vue-flow-utils"
 import {Execution, useExecutionsStore} from "./executions"
 import {flattenInputs, normalize} from "../utils/inputs"
 import {useRoute, useRouter} from "vue-router"
-import {State} from "@kestra-io/design-system"
+import {State, getPath} from "@kestra-io/design-system"
 import {Flow, isSuccessfulFlowSaveOutcome, useFlowStore} from "./flow"
 import {useFileExplorerStore} from "./fileExplorer"
 import {useProductTourStore} from "./productTour"
@@ -134,9 +134,17 @@ export const usePlaygroundStore = defineStore("playground", () => {
             formData = {}
             const lastInputs = inputsSource.value?.inputs || {}
 
-            for (const input of (flow.inputs || [])) {
-                const {type, defaults, id} = input
-                const valueToUse = lastInputs[id] !== undefined ? lastInputs[id] : defaults
+            for (const input of flattenInputs(flow.inputs)) {
+                const {type, itemType, defaults, id} = input
+                const isInForm = !flow.inputs?.includes(input)
+                const lastInput = isInForm ? getPath(lastInputs, id) : lastInputs[id]
+                // The server renders the defaults inside a FORM itself, and returns a SECRET encrypted.
+                if (isInForm && (type === "SECRET" || lastInput === undefined || lastInput === null)) continue
+
+                const lastOrDefault = lastInput !== undefined ? lastInput : defaults
+                const valueToUse = itemType === "DURATION" && Array.isArray(lastOrDefault)
+                    ? lastOrDefault.map(item => normalize(itemType, item))
+                    : lastOrDefault
 
                 // for dates and times, no need to normalize the value
                 // https://github.com/kestra-io/kestra/issues/10576

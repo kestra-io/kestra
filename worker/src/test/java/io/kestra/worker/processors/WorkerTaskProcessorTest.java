@@ -74,6 +74,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -847,6 +848,7 @@ class WorkerTaskProcessorTest {
 
         Flow flow = Flow.builder()
             .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
             .namespace("io.kestra.unit-test")
             .tasks(List.of(task))
             .build();
@@ -870,6 +872,7 @@ class WorkerTaskProcessorTest {
 
         Flow flow = Flow.builder()
             .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
             .namespace("io.kestra.unit-test")
             .tasks(List.of(task))
             .build();
@@ -1124,6 +1127,7 @@ class WorkerTaskProcessorTest {
     private WorkerTask workerTaskFor(Task task) {
         Flow flow = Flow.builder()
             .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
             .namespace("io.kestra.unit-test")
             .tasks(List.of(task))
             .build();

@@ -9,6 +9,7 @@ import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.flows.FlowInterface;
 import io.kestra.plugin.core.trigger.AbstractWebhookTrigger;
 
+import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
@@ -34,7 +35,7 @@ public class UriProvider {
         return executionUrl(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), execution.getId());
     }
 
-    public URI executionUrl(String tenantId, String namespace, String flowId, String id) {
+    public URI executionUrl(@Nullable String tenantId, String namespace, String flowId, String id) {
         return this.build(
             "/ui/" +
                 (tenantId != null ? tenantId + "/" : "") +
@@ -48,7 +49,7 @@ public class UriProvider {
     public URI flowUrl(Execution execution) {
         return this.build(
             "/ui/" +
-                (execution.getTenantId() != null ? execution.getTenantId() + "/" : "") +
+                execution.getTenantId() + "/" +
                 "flows/" +
                 execution.getNamespace() + "/" +
                 execution.getFlowId()
@@ -58,7 +59,7 @@ public class UriProvider {
     public URI flowUrl(FlowInterface flow) {
         return this.build(
             "/ui/" +
-                (flow.getTenantId() != null ? flow.getTenantId() + "/" : "") +
+                flow.getTenantId() + "/" +
                 "flows/" +
                 flow.getNamespace() + "/" +
                 flow.getId()
@@ -68,7 +69,7 @@ public class UriProvider {
     public URI webhookUrl(FlowInterface flow, AbstractWebhookTrigger trigger) {
         return this.build(
             "/api/v1/" +
-                (flow.getTenantId() != null ? flow.getTenantId() + "/" : "") +
+                flow.getTenantId() + "/" +
                 "executions/webhook/" +
                 flow.getNamespace() + "/" +
                 flow.getId() + "/" +

@@ -38,7 +38,7 @@ public class FlowGovernanceNotifier {
     /**
      * Notifies that the governance of the given tenant changed, restricted to a namespace subtree when one is given.
      */
-    public void notifyChanged(@Nullable final String tenantId, @Nullable final String namespace) {
+    public void notifyChanged(final String tenantId, @Nullable final String namespace) {
         notifyListeners(
             flow -> Objects.equals(flow.getTenantId(), tenantId)
                 && (namespace == null || NamespaceInterface.isDescendantOrSelf(namespace, flow.getNamespace()))

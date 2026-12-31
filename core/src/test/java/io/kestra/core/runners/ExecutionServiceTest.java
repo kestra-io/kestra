@@ -176,7 +176,7 @@ class ExecutionServiceTest {
             - id: d
               type: io.kestra.plugin.core.log.Log
               message: "{{ task.id }}\"""";
-        Flow flow = YamlParser.parse(updatedSource, Flow.class);
+        Flow flow = YamlParser.parse(updatedSource, Flow.class).toBuilder().tenantId(TENANT_1).build();
         flowRepository.update(
             GenericFlow.of(flow),
             flow
@@ -295,8 +295,8 @@ class ExecutionServiceTest {
     @LoadFlows({ "flows/valids/restart-approval-failed-child.yaml" })
     void shouldKeepAnApprovalKilledAfterItsDecisionWhenReplayingFromItsKilledChild() throws Exception {
         Flow flow = flowRepository.findById(MAIN_TENANT, "io.kestra.tests", "restart-approval-failed-child").orElseThrow();
-        TaskRun approval = TaskRun.builder().id("approval").taskId("approval").state(new State()).build().run().withStateAndAttempt(State.Type.KILLED);
-        TaskRun onApprove = TaskRun.builder().id("on_approve").taskId("on_approve").parentTaskRunId("approval").state(new State()).build().run().withStateAndAttempt(State.Type.KILLED);
+        TaskRun approval = TaskRun.builder().tenantId(MAIN_TENANT).id("approval").taskId("approval").state(new State()).build().run().withStateAndAttempt(State.Type.KILLED);
+        TaskRun onApprove = TaskRun.builder().tenantId(MAIN_TENANT).id("on_approve").taskId("on_approve").parentTaskRunId("approval").state(new State()).build().run().withStateAndAttempt(State.Type.KILLED);
         Execution execution = Execution.newExecution(flow, Collections.emptyList()).withTaskRunList(List.of(approval, onApprove)).withState(State.Type.KILLED);
 
         Execution replay = executionService.replay(execution, flow, "on_approve", null, Optional.empty());
@@ -308,8 +308,8 @@ class ExecutionServiceTest {
     @LoadFlows({ "flows/valids/restart-loop-until-max-iterations.yaml" })
     void shouldKeepALoopUntilKilledBetweenTwoIterationsWhenReplayingFromItsBody() throws Exception {
         Flow flow = flowRepository.findById(MAIN_TENANT, "io.kestra.tests", "restart-loop-until-max-iterations").orElseThrow();
-        TaskRun loop = TaskRun.builder().id("loop").taskId("loop").state(new State()).build().run().withStateAndAttempt(State.Type.KILLED);
-        TaskRun allowFailure = TaskRun.builder().id("allow_failure").taskId("allow_failure").parentTaskRunId("loop").state(new State()).build().run().withStateAndAttempt(State.Type.WARNING);
+        TaskRun loop = TaskRun.builder().tenantId(MAIN_TENANT).id("loop").taskId("loop").state(new State()).build().run().withStateAndAttempt(State.Type.KILLED);
+        TaskRun allowFailure = TaskRun.builder().tenantId(MAIN_TENANT).id("allow_failure").taskId("allow_failure").parentTaskRunId("loop").state(new State()).build().run().withStateAndAttempt(State.Type.WARNING);
         Execution execution = Execution.newExecution(flow, Collections.emptyList()).withTaskRunList(List.of(loop, allowFailure)).withState(State.Type.KILLED);
 
         Execution replay = executionService.replay(execution, flow, "allow_failure", null, Optional.empty());

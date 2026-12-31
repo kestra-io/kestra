@@ -208,13 +208,36 @@ public class RunContextFactory {
             .build();
     }
 
+    /**
+     * @deprecated still used by plugin tests; tests use {@code TestRunContextFactory} and production code uses {@link #forTenant(String, Map)}.
+     */
+    @Deprecated(since = "2.2.0", forRemoval = true)
     @VisibleForTesting
     public RunContext of(final Map<String, Object> variables) {
         return of((Task) null, variables);
     }
 
+    /**
+     * @deprecated still used by plugin tests; tests use {@code TestRunContextFactory} and production code uses {@link #forTenant(String, Task, Map)}.
+     */
+    @Deprecated(since = "2.2.0", forRemoval = true)
     @VisibleForTesting
     public RunContext of(final Task task, final Map<String, Object> variables) {
+        Object tenantId = variables.get("flow") instanceof Map<?, ?> flow ? flow.get("tenantId") : null;
+        return forTenant(Optional.ofNullable(tenantId).map(Object::toString).orElse(MAIN_TENANT), task, variables);
+    }
+
+    /** Creates a run context that is not bound to a flow, on the storage of the given tenant. */
+    public RunContext forTenant(final String tenantId, final Map<String, Object> variables) {
+        return forTenant(tenantId, (Task) null, variables);
+    }
+
+    /** Creates a run context for a task that is not bound to a flow, on the storage of the given tenant. */
+    public RunContext forTenant(final String tenantId, final Task task, final Map<String, Object> variables) {
+        if (tenantId == null) {
+            throw new IllegalArgumentException("A tenant id is required to create a run context.");
+        }
+
         RunContextLogger runContextLogger = new RunContextLogger();
         return newBuilder()
             .withLogger(runContextLogger)
@@ -227,11 +250,9 @@ public class RunContextFactory {
                             return URI.create("");
                         }
 
-                        @SuppressWarnings("unchecked")
                         @Override
                         public String getTenantId() {
-                            var tenantId = ((Map<String, Object>) variables.getOrDefault("flow", Map.of())).get("tenantId");
-                            return Optional.ofNullable(tenantId).map(Object::toString).orElse(MAIN_TENANT);
+                            return tenantId;
                         }
 
                         @SuppressWarnings("unchecked")
@@ -251,6 +272,10 @@ public class RunContextFactory {
             .build();
     }
 
+    /**
+     * @deprecated still used by plugin tests; tests use {@code TestRunContextFactory} and production code uses {@link #forTenant(String, Map)}.
+     */
+    @Deprecated(since = "2.2.0", forRemoval = true)
     @VisibleForTesting
     public RunContext of() {
         return of(Map.of());

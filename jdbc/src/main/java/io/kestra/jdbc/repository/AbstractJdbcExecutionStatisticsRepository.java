@@ -51,7 +51,7 @@ public abstract class AbstractJdbcExecutionStatisticsRepository extends Abstract
     /** {@inheritDoc} **/
     @Override
     protected Condition defaultFilter(String tenantId) {
-        return tenantCondition(tenantId).and(aclCondition(QueryFilter.Resource.EXECUTION));
+        return buildTenantCondition(tenantId).and(aclCondition(QueryFilter.Resource.EXECUTION));
     }
 
     /** {@inheritDoc} **/
@@ -151,13 +151,6 @@ public abstract class AbstractJdbcExecutionStatisticsRepository extends Abstract
         return dialect.family() == SQLDialect.MYSQL
             ? LocalDateTime.ofInstant(instant, ZoneOffset.UTC)
             : instant.atOffset(ZoneOffset.UTC);
-    }
-
-    /**
-     * Tenant-null-safe equality condition on {@code tenant_id}.
-     */
-    static Condition tenantCondition(String tenantId) {
-        return tenantId == null ? TENANT_ID_FIELD.isNull() : TENANT_ID_FIELD.eq(tenantId);
     }
 
     /**

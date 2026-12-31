@@ -35,7 +35,7 @@ public interface MetricRepositoryInterface extends IndexingRepository<MetricEntr
     Integer purge(List<Execution> executions);
 
     int purge(
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable String namespace,
         @Nullable String flowId,
         @Nullable String executionId,
@@ -44,7 +44,7 @@ public interface MetricRepositoryInterface extends IndexingRepository<MetricEntr
         @Nullable Integer batchSize
     );
 
-    Flux<MetricEntry> findAllAsync(@Nullable String tenantId);
+    Flux<MetricEntry> findAllAsync(String tenantId);
 
     default Function<String, String> sortMapping() throws IllegalArgumentException {
         return s -> s;

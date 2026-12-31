@@ -81,7 +81,7 @@ class FlowServiceTest {
     private FlowMetaStoreInterface flowMetaStore;
 
     private static FlowWithSource create(String flowId, String taskId, Integer revision) {
-        return create(null, TEST_NAMESPACE, flowId, taskId, revision);
+        return create(TenantService.MAIN_TENANT, TEST_NAMESPACE, flowId, taskId, revision);
     }
 
     private static FlowWithSource create(String tenantId, String namespace, String flowId, String taskId, Integer revision) {
@@ -298,19 +298,19 @@ class FlowServiceTest {
 
     @Test
     void findByNamespacePrefix() {
-        FlowWithSource exactMatch = create(null, "prefix.namespace", "prefixExact", "test", 1);
+        FlowWithSource exactMatch = create(TenantService.MAIN_TENANT, "prefix.namespace", "prefixExact", "test", 1);
         flowRepository.create(GenericFlow.of(exactMatch));
 
-        FlowWithSource childMatch = create(null, "prefix.namespace.child", "prefixChild", "test", 1);
+        FlowWithSource childMatch = create(TenantService.MAIN_TENANT, "prefix.namespace.child", "prefixChild", "test", 1);
         flowRepository.create(GenericFlow.of(childMatch));
 
-        FlowWithSource similarPrefix = create(null, "prefix.namespace2", "prefixSimilar", "test", 1);
+        FlowWithSource similarPrefix = create(TenantService.MAIN_TENANT, "prefix.namespace2", "prefixSimilar", "test", 1);
         flowRepository.create(GenericFlow.of(similarPrefix));
 
-        FlowWithSource differentNs = create(null, "other.namespace", "prefixOther", "test", 1);
+        FlowWithSource differentNs = create(TenantService.MAIN_TENANT, "other.namespace", "prefixOther", "test", 1);
         flowRepository.create(GenericFlow.of(differentNs));
 
-        List<Flow> results = flowService.findByNamespacePrefix(null, "prefix.namespace");
+        List<Flow> results = flowService.findByNamespacePrefix(TenantService.MAIN_TENANT, "prefix.namespace");
 
         assertThat(results)
             .hasSize(2)
@@ -322,7 +322,7 @@ class FlowServiceTest {
     void findById() {
         FlowWithSource flow = create("findByIdTest", "test", 1);
         FlowWithSource saved = flowRepository.create(GenericFlow.of(flow));
-        assertThat(flowService.findById(null, saved.getNamespace(), saved.getId()).isPresent()).isTrue();
+        assertThat(flowService.findById(TenantService.MAIN_TENANT, saved.getNamespace(), saved.getId()).isPresent()).isTrue();
     }
 
     @Test

@@ -1624,7 +1624,7 @@ public abstract class AbstractFlowRepositoryTest {
     }
 
     @Test
-    void shouldCountForNullTenant() {
+    void shouldCountFlowsOfTenant() {
         String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
         FlowWithSource toDelete = null;
         try {
@@ -1635,7 +1635,7 @@ public abstract class AbstractFlowRepositoryTest {
             int count = flowRepository.count(tenant);
 
             // Then
-            assertTrue(count > 0);
+            assertThat(count).isEqualTo(1);
         } finally {
             Optional.ofNullable(toDelete).ifPresent(flow ->
             {

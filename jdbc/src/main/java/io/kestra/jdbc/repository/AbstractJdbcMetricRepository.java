@@ -190,7 +190,7 @@ public abstract class AbstractJdbcMetricRepository extends AbstractJdbcCrudRepos
 
     @Override
     public int purge(
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable String namespace,
         @Nullable String flowId,
         @Nullable String executionId,

@@ -45,7 +45,7 @@ public class FlowWithDefaultCache {
      * Expires all cache entries belonging to the given tenant.
      * Useful when tenant-level plugin defaults change.
      *
-     * @param tenantId the tenant identifier, may be {@code null} for single-tenant deployments
+     * @param tenantId the tenant identifier
      */
     public void flush(String tenantId) {
         cache.asMap().values().stream()
@@ -59,7 +59,7 @@ public class FlowWithDefaultCache {
      * a tenant. Namespace-level settings apply hierarchically, so a change on {@code acme} must also
      * re-resolve flows cached under {@code acme.data}.
      *
-     * @param tenantId the tenant identifier, may be {@code null} for single-tenant deployments
+     * @param tenantId the tenant identifier
      * @param namespace the namespace prefix
      */
     public void flush(String tenantId, String namespace) {

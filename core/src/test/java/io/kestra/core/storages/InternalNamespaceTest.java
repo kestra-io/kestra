@@ -60,7 +60,7 @@ class InternalNamespaceTest {
     }
 
     @Test
-    void shouldPutFileGivenNoTenant() throws IOException, URISyntaxException {
+    void shouldPutFile() throws IOException, URISyntaxException {
         // Given
         final String namespaceId = TestsUtils.randomNamespace();
         final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, namespaceId, storageInterface, namespaceFileMetadataStateStore);
@@ -139,7 +139,7 @@ class InternalNamespaceTest {
     }
 
     @Test
-    void shouldFindAllMatchingGivenNoTenant() throws IOException, URISyntaxException {
+    void shouldFindAllMatching() throws IOException, URISyntaxException {
         // Given
         final String namespaceId = TestsUtils.randomNamespace();
         final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, namespaceId, storageInterface, namespaceFileMetadataStateStore);

@@ -40,7 +40,7 @@ public abstract class AbstractJdbcMcpSessionRepository extends AbstractJdbcCrudR
      */
     @Override
     protected Condition defaultFilter(String tenantId) {
-        return buildTenantCondition(tenantId);
+        return buildTenantOrInstanceCondition(tenantId);
     }
 
     /**

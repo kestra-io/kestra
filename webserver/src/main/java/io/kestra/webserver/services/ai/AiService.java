@@ -233,7 +233,7 @@ public abstract class AiService<T extends AiConfiguration> implements AiServiceI
         return expressionContextService;
     }
 
-    private String buildPebbleExpressions(@Nullable String tenantId, String flowYaml, @Nullable String namespace) {
+    private String buildPebbleExpressions(String tenantId, String flowYaml, @Nullable String namespace) {
         if (flowYaml != null && !flowYaml.isBlank()) {
             try {
                 Flow flow = flowParsingService.parse(tenantId, flowYaml, false);

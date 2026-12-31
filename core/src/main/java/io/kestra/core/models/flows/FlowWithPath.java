@@ -3,7 +3,6 @@ package io.kestra.core.models.flows;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.validations.FlowValidation;
 
-import jakarta.annotation.Nullable;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -18,7 +17,6 @@ import lombok.experimental.SuperBuilder;
 @FlowValidation
 public class FlowWithPath {
     private FlowInterface flow;
-    @Nullable
     private String tenantId;
     private String id;
     private String namespace;

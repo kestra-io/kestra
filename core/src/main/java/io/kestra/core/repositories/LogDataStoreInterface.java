@@ -109,14 +109,14 @@ public interface LogDataStoreInterface extends IndexingRepository<LogEntry>, Que
 
     Page<LogEntry> find(
         Pageable pageable,
-        @Nullable String tenantId,
+        String tenantId,
         List<QueryFilter> filters);
 
     Flux<LogEntry> findAsync(
-        @Nullable String tenantId,
+        String tenantId,
         List<QueryFilter> filters);
 
-    Flux<LogEntry> findAllAsync(@Nullable String tenantId);
+    Flux<LogEntry> findAllAsync(String tenantId);
 
     /**
      * A log entry together with its stable storage key (the unique row/document id), needed to
@@ -138,7 +138,7 @@ public interface LogDataStoreInterface extends IndexingRepository<LogEntry>, Que
      * @return up to {@code pageSize} keyed log entries in (timestamp, key) ascending order
      */
     List<KeyedLog> findAfterWithoutAcl(
-        @Nullable String tenantId,
+        String tenantId,
         List<QueryFilter> filters,
         Instant afterTimestamp,
         @Nullable String afterKey,

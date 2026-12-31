@@ -254,6 +254,13 @@ public abstract class AbstractMcpSessionRepositoryTest {
         assertThat(mcpSessionRepository.find(tenant, recent.serverId(), recent.sessionId())).isPresent();
     }
 
+    @Test
+    void shouldFindASessionOfThePlatformServerWithNoTenant() {
+        McpSession saved = mcpSessionRepository.save(new McpSession(null, "server-" + IdUtils.create(), IdUtils.create(), "node-1", "user", false));
+
+        assertThat(mcpSessionRepository.find(null, saved.serverId(), saved.sessionId())).contains(saved);
+    }
+
     /** Sets {@code created_at} to {@code timestamp} for the given session. Implemented by JDBC-module subclasses. */
     protected abstract void backdateCreatedAt(String sessionId, Instant timestamp);
 

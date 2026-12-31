@@ -16,7 +16,7 @@ import jakarta.annotation.Nullable;
  *                      apply every one of them
  */
 public record ChartQuery(
-    @Nullable String tenantId,
+    String tenantId,
     List<QueryFilter> globalFilters,
     @Nullable ZonedDateTime startDate,
     @Nullable ZonedDateTime endDate,

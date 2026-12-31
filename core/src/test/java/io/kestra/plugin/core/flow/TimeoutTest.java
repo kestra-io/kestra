@@ -24,6 +24,7 @@ import io.kestra.core.utils.TestsUtils;
 
 import jakarta.inject.Inject;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @KestraTest(startRunner = true)
@@ -44,6 +45,7 @@ class TimeoutTest {
 
         Flow flow = Flow.builder()
             .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
             .namespace("io.kestra.unittest")
             .revision(1)
             .tasks(

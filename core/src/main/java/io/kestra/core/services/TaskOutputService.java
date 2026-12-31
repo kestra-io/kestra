@@ -93,6 +93,10 @@ public class TaskOutputService extends AbstractOutputService {
             return taskRun.getOutputs();
         }
 
+        if (isStoredWithoutTenant(taskRun)) {
+            return Collections.emptyMap();
+        }
+
         return outputRepository.findById(taskRun.getTenantId(), taskRun.getId())
             .map(throwFunction(output -> readOutput(taskRun, output)))
             .orElse(Collections.emptyMap());
@@ -234,10 +238,19 @@ public class TaskOutputService extends AbstractOutputService {
     }
 
     public void copyOutputs(TaskRun originalTaskRun, TaskRun newTaskRun) {
+        if (isStoredWithoutTenant(originalTaskRun)) {
+            return;
+        }
+
         var previousOutput = outputRepository.findById(originalTaskRun.getTenantId(), originalTaskRun.getId());
         if (previousOutput.isPresent()) {
             var newOutput = new TaskOutput(newTaskRun.getId(), newTaskRun.getTenantId(), newTaskRun.getExecutionId(), previousOutput.get().value(), previousOutput.get().uri());
             outputRepository.save(newOutput);
         }
+    }
+
+    // TODO https://github.com/kestra-io/kestra/issues/9017 delete once the tenant can no longer be null: only dynamic task runs stored before kestra-io/kestra#24318 have none, and they never have outputs.
+    private static boolean isStoredWithoutTenant(TaskRun taskRun) {
+        return taskRun.getTenantId() == null;
     }
 }

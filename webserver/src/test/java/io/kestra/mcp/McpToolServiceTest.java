@@ -34,6 +34,7 @@ import io.modelcontextprotocol.spec.McpSchema;
 import io.modelcontextprotocol.spec.McpSchema.ToolAnnotations;
 import jakarta.inject.Inject;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @KestraTest(environments = "h2")
@@ -85,7 +86,7 @@ class McpToolServiceTest {
         FlowWithSource savedFlow = flowRepository.create(GenericFlow.of(buildFlow(List.of(MCP_TRIGGER_ONE))));
 
         // When
-        List<McpServerFeatures.AsyncToolSpecification> tools = mcpToolService.listToolSpecsForServer(null, SERVER_ID, AccessScope.global());
+        List<McpServerFeatures.AsyncToolSpecification> tools = mcpToolService.listToolSpecsForServer(MAIN_TENANT, SERVER_ID, AccessScope.global());
 
         // Then
         assertThat(tools).hasSize(1);
@@ -98,7 +99,7 @@ class McpToolServiceTest {
         flowRepository.create(GenericFlow.of(buildFlow(List.of(MCP_TRIGGER_ONE))));
 
         // When
-        List<McpServerFeatures.AsyncToolSpecification> tools = mcpToolService.listToolSpecsForServer(null, SERVER_ID, AccessScope.global());
+        List<McpServerFeatures.AsyncToolSpecification> tools = mcpToolService.listToolSpecsForServer(MAIN_TENANT, SERVER_ID, AccessScope.global());
 
         // Then
         ToolAnnotations annotations = tools.getFirst().tool().annotations();
@@ -120,7 +121,7 @@ class McpToolServiceTest {
         FlowWithSource savedFlow = flowRepository.create(GenericFlow.of(buildFlow(List.of(scheduleTrigger))));
 
         // When
-        List<McpServerFeatures.AsyncToolSpecification> tools = mcpToolService.listToolSpecsForServer(null, SERVER_ID, AccessScope.global());
+        List<McpServerFeatures.AsyncToolSpecification> tools = mcpToolService.listToolSpecsForServer(MAIN_TENANT, SERVER_ID, AccessScope.global());
 
         // Then
         assertThat(tools).isEmpty();
@@ -132,7 +133,7 @@ class McpToolServiceTest {
         flowRepository.create(GenericFlow.of(buildFlow(List.of(MCP_TRIGGER_ONE, MCP_TRIGGER_TWO))));
 
         // When
-        List<McpServerFeatures.AsyncToolSpecification> tools = mcpToolService.listToolSpecsForServer(null, SERVER_ID, AccessScope.global());
+        List<McpServerFeatures.AsyncToolSpecification> tools = mcpToolService.listToolSpecsForServer(MAIN_TENANT, SERVER_ID, AccessScope.global());
 
         // Then
         assertThat(tools).hasSize(2);
@@ -147,8 +148,8 @@ class McpToolServiceTest {
         flowRepository.create(GenericFlow.of(buildFlow(List.of(MCP_TRIGGER_ONE))));
 
         // When
-        List<McpServerFeatures.AsyncToolSpecification> firstCall = mcpToolService.listToolSpecsForServer(null, SERVER_ID, AccessScope.global());
-        List<McpServerFeatures.AsyncToolSpecification> secondCall = mcpToolService.listToolSpecsForServer(null, SERVER_ID, AccessScope.global());
+        List<McpServerFeatures.AsyncToolSpecification> firstCall = mcpToolService.listToolSpecsForServer(MAIN_TENANT, SERVER_ID, AccessScope.global());
+        List<McpServerFeatures.AsyncToolSpecification> secondCall = mcpToolService.listToolSpecsForServer(MAIN_TENANT, SERVER_ID, AccessScope.global());
 
         // Then
         assertThat(firstCall).hasSize(1);
@@ -163,7 +164,7 @@ class McpToolServiceTest {
         FlowWithSource savedFlow2 = flowRepository.create(GenericFlow.of(buildFlow(List.of(MCP_TRIGGER_TWO))));
 
         // When
-        List<McpServerFeatures.AsyncToolSpecification> tools = mcpToolService.listToolSpecsForServer(null, SERVER_ID, AccessScope.global());
+        List<McpServerFeatures.AsyncToolSpecification> tools = mcpToolService.listToolSpecsForServer(MAIN_TENANT, SERVER_ID, AccessScope.global());
 
         // Then
         assertThat(tools).hasSize(2);
@@ -178,7 +179,7 @@ class McpToolServiceTest {
         flowRepository.delete(savedFlow);
 
         // When
-        List<McpServerFeatures.AsyncToolSpecification> tools = mcpToolService.listToolSpecsForServer(null, SERVER_ID, AccessScope.global());
+        List<McpServerFeatures.AsyncToolSpecification> tools = mcpToolService.listToolSpecsForServer(MAIN_TENANT, SERVER_ID, AccessScope.global());
 
         // Then
         assertThat(tools).isEmpty();
@@ -190,7 +191,7 @@ class McpToolServiceTest {
         FlowWithSource savedFlow = flowRepository.create(GenericFlow.of(buildFlow(List.of(DISABLED_MCP_TRIGGER))));
 
         // When
-        List<McpServerFeatures.AsyncToolSpecification> tools = mcpToolService.listToolSpecsForServer(null, SERVER_ID, AccessScope.global());
+        List<McpServerFeatures.AsyncToolSpecification> tools = mcpToolService.listToolSpecsForServer(MAIN_TENANT, SERVER_ID, AccessScope.global());
 
         // Then
         assertThat(tools).isEmpty();
@@ -202,7 +203,7 @@ class McpToolServiceTest {
         FlowWithSource savedFlow = flowRepository.create(GenericFlow.of(buildFlow(List.of())));
         try {
             // When
-            List<McpServerFeatures.AsyncToolSpecification> tools = mcpToolService.listToolSpecsForServer(null, SERVER_ID, AccessScope.global());
+            List<McpServerFeatures.AsyncToolSpecification> tools = mcpToolService.listToolSpecsForServer(MAIN_TENANT, SERVER_ID, AccessScope.global());
 
             // Then
             assertThat(tools).isEmpty();
@@ -281,6 +282,7 @@ class McpToolServiceTest {
     private static Execution minimalExecution(Flow flow) {
         return Execution.builder()
             .id(IdUtils.create())
+            .tenantId(flow.getTenantId())
             .namespace(flow.getNamespace())
             .flowId(flow.getId())
             .state(new State())
@@ -294,6 +296,7 @@ class McpToolServiceTest {
     private Flow buildFlowWithInputs(List<io.kestra.core.models.flows.Input<?>> inputs, List<Label> labels) {
         return Flow.builder()
             .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
             .namespace("namespace")
             .labels(labels)
             .inputs(inputs)
@@ -324,6 +327,7 @@ class McpToolServiceTest {
     private Flow buildFlow(List<AbstractTrigger> triggers) {
         return Flow.builder()
             .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
             .namespace("namespace")
             .tasks(
                 List.of(

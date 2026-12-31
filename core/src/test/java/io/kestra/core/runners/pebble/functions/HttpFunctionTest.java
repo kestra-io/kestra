@@ -1,6 +1,7 @@
 package io.kestra.core.runners.pebble.functions;
 
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -25,7 +26,9 @@ import jakarta.inject.Inject;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @MicronautTest
@@ -37,13 +40,13 @@ class HttpFunctionTest {
 
     @Test
     void defaultHttpCall() throws IllegalVariableEvaluationException {
-        String rendered = variableRenderer.render("{{ http(url) }}", Map.of("url", "https://dummyjson.com/todos"));
+        String rendered = render("{{ http(url) }}", Map.of("url", "https://dummyjson.com/todos"));
         Assertions.assertTrue(rendered.startsWith("{\"todos\":[{"));
     }
 
     @Test
     void postWithBodyHttpCall() throws IllegalVariableEvaluationException {
-        String rendered = variableRenderer.render(
+        String rendered = render(
             "{{ http(url,'POST',body=body) }}", Map.of(
                 "url", "https://dummyjson.com/todos/add",
                 "body", Map.of(
@@ -58,14 +61,14 @@ class HttpFunctionTest {
 
     @Test
     void wrongMethod() {
-        var exception = assertThrows(IllegalVariableEvaluationException.class, () -> variableRenderer.render("{{ http(url) }}", Map.of("url", "https://dummyjson.com/todos/add")));
+        var exception = assertThrows(IllegalVariableEvaluationException.class, () -> render("{{ http(url) }}", Map.of("url", "https://dummyjson.com/todos/add")));
         assertThat(exception.getCause()).isInstanceOf(PebbleException.class);
         assertThat(exception.getCause().getMessage()).isEqualTo("Failed to execute HTTP Request, server respond with status 404 : Not Found ({{ http(url) }}:1)");
     }
 
     @Test
     void getWithQueryHttpCall() throws IllegalVariableEvaluationException, JsonProcessingException {
-        String rendered = variableRenderer.render(
+        String rendered = render(
             """
                 {{
                   http(
@@ -100,7 +103,7 @@ class HttpFunctionTest {
         );
 
         // Assert that we receive properly YAML but we also can access the body as an object directly
-        String rendered = variableRenderer.render(
+        String rendered = render(
             """
                 {{
                     http(
@@ -146,7 +149,7 @@ class HttpFunctionTest {
                 )
         );
 
-        String rendered = variableRenderer.render(
+        String rendered = render(
             """
                 {{
                     http(
@@ -180,7 +183,7 @@ class HttpFunctionTest {
                 )
         );
 
-        String rendered = variableRenderer.render(
+        String rendered = render(
             """
                 {{
                     http(
@@ -215,7 +218,7 @@ class HttpFunctionTest {
         );
 
         // When
-        String rendered = variableRenderer.render(
+        String rendered = render(
             "{{ http(url, options={'auth': {'type': 'BASIC', 'username': 'myUser', 'password': password}}) }}",
             Map.of("url", "http://localhost:28182/basicAuthWithExpression", "password", password)
         );
@@ -230,7 +233,7 @@ class HttpFunctionTest {
 
         assertThrows(
             IllegalVariableEvaluationException.class,
-            () -> variableRenderer.render("{{ http(url, options={'unknown': true}) }}", Map.of("url", "http://localhost:28182/unknownOption"))
+            () -> render("{{ http(url, options={'unknown': true}) }}", Map.of("url", "http://localhost:28182/unknownOption"))
         );
     }
 
@@ -240,7 +243,7 @@ class HttpFunctionTest {
         stubFor(WireMock.get(urlEqualTo("/withoutAuth")).willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("{}")));
 
         // When
-        variableRenderer.render(
+        render(
             """
                 {% set options = {'auth': {'type': 'BASIC', 'username': 'user', 'password': 'password'}} %}
                 {{ http(url, options={'allowFailed': true}) }}""",
@@ -249,5 +252,17 @@ class HttpFunctionTest {
 
         // Then
         WireMock.verify(getRequestedFor(urlEqualTo("/withoutAuth")).withoutHeader("Authorization"));
+    }
+
+    @Test
+    void shouldFailWhenTheVariablesHoldNoFlowTenant() {
+        assertThatThrownBy(() -> variableRenderer.render("{{ http(url) }}", Map.of("url", "http://localhost:28182/noTenant")))
+            .hasStackTraceContaining("A tenant id is required to create a run context.");
+    }
+
+    private String render(String template, Map<String, Object> variables) throws IllegalVariableEvaluationException {
+        Map<String, Object> withFlow = new HashMap<>(variables);
+        withFlow.put("flow", Map.of("id", "id", "namespace", "namespace", "tenantId", MAIN_TENANT));
+        return variableRenderer.render(template, withFlow);
     }
 }

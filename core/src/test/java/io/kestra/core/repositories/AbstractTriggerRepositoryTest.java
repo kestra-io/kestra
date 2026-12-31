@@ -486,7 +486,7 @@ public abstract class AbstractTriggerRepositoryTest {
     }
 
     @Test
-    void shouldCountForNullTenant() {
+    void shouldCountTriggersOfTenant() {
         // Given
         String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
         triggerStateStore.save(

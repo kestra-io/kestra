@@ -18,6 +18,7 @@ import io.kestra.libs.copilot.services.ai.PebbleExpressionsFormatter;
 
 import jakarta.inject.Inject;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @KestraTest
@@ -39,7 +40,7 @@ class ExpressionContextServiceTest {
 
     @lombok.SneakyThrows
     private Flow parseFlow(String yaml) {
-        return flowParsingService.parse(null, yaml, false);
+        return flowParsingService.parse(MAIN_TENANT, yaml, false);
     }
 
     @Test

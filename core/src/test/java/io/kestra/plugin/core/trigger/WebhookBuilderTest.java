@@ -18,6 +18,7 @@ import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
 import reactor.core.publisher.Mono;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -65,6 +66,7 @@ public class WebhookBuilderTest {
 
         Flow flow = Flow.builder()
             .id("test-flow")
+            .tenantId(MAIN_TENANT)
             .namespace("io.kestra.tests")
             .build();
 

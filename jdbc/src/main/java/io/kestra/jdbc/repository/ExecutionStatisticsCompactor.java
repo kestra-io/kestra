@@ -147,7 +147,7 @@ public class ExecutionStatisticsCompactor {
             List<ExecutionStatistic> rawRows = jdbcRepository.fetch(
                 context.select(VALUE_FIELD)
                     .from(jdbcRepository.getTable())
-                    .where(tenantCondition(key.tenantId()))
+                    .where(TENANT_ID_FIELD.eq(key.tenantId()))
                     .and(NAMESPACE_FIELD.eq(key.namespace()))
                     .and(FLOW_ID_FIELD.eq(key.flowId()))
                     .and(STATE_FIELD.eq(key.state()))

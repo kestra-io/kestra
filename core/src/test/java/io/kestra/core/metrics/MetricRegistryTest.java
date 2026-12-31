@@ -18,6 +18,7 @@ import io.micronaut.test.annotation.MockBean;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -44,6 +45,7 @@ class MetricRegistryTest {
 
         var execution = Execution.builder()
             .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
             .namespace("io.kestra.unittest")
             .flowId("flow")
             .flowRevision(1)
@@ -60,7 +62,8 @@ class MetricRegistryTest {
         assertThat(tags).containsExactly(
             "flow_id", "flow",
             "namespace_id", "io.kestra.unittest",
-            "state", "SUCCESS"
+            "state", "SUCCESS",
+            "tenant_id", MAIN_TENANT
         );
     }
 
@@ -72,6 +75,7 @@ class MetricRegistryTest {
 
         var executionContainingConfiguredLabel = Execution.builder()
             .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
             .namespace("io.kestra.unittest")
             .flowId("flow")
             .flowRevision(1)
@@ -90,11 +94,13 @@ class MetricRegistryTest {
             "namespace_id", "io.kestra.unittest",
             "state", "SUCCESS",
             "label_execution-label-foo",
-            "test1"
+            "test1",
+            "tenant_id", MAIN_TENANT
         );
 
         var executionNotContainingConfiguredLabel = Execution.builder()
             .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
             .namespace("io.kestra.unittest")
             .flowId("flow")
             .flowRevision(1)
@@ -112,7 +118,8 @@ class MetricRegistryTest {
             "namespace_id", "io.kestra.unittest",
             "state", "SUCCESS",
             "label_execution-label-foo",
-            "__none__"
+            "__none__",
+            "tenant_id", MAIN_TENANT
         );
     }
 
@@ -130,7 +137,8 @@ class MetricRegistryTest {
             "flow_id", "flow",
             "namespace_id", "io.kestra.unittest",
             "state", "CREATED",
-            "label_owner_team", "platform"
+            "label_owner_team", "platform",
+            "tenant_id", MAIN_TENANT
         );
     }
 
@@ -148,7 +156,8 @@ class MetricRegistryTest {
             "flow_id", "flow",
             "namespace_id", "io.kestra.unittest",
             "state", "CREATED",
-            "label_owner_team", "data"
+            "label_owner_team", "data",
+            "tenant_id", MAIN_TENANT
         );
     }
 
@@ -166,7 +175,8 @@ class MetricRegistryTest {
             "flow_id", "flow",
             "namespace_id", "io.kestra.unittest",
             "state", "CREATED",
-            "label_owner_team", "__none__"
+            "label_owner_team", "__none__",
+            "tenant_id", MAIN_TENANT
         );
     }
 
@@ -194,6 +204,6 @@ class MetricRegistryTest {
     }
 
     private static TriggerId triggerId() {
-        return TriggerId.of(null, "io.kestra.unittest", "flow", "trigger");
+        return TriggerId.of(MAIN_TENANT, "io.kestra.unittest", "flow", "trigger");
     }
 }

@@ -38,6 +38,7 @@ class ExecutionServiceTest {
         TaskRun successTask = mockTaskRun(flow, "success-task", State.Type.SUCCESS);
         Execution execution = Execution.builder()
             .id(IdUtils.create())
+            .tenantId(flow.getTenantId())
             .namespace(flow.getNamespace())
             .flowId(flow.getId())
             .state(new State())
@@ -65,6 +66,7 @@ class ExecutionServiceTest {
         TaskRun failedTask = mockTaskRun(flow, "failed-task", State.Type.FAILED);
         Execution execution = Execution.builder()
             .id(IdUtils.create())
+            .tenantId(flow.getTenantId())
             .namespace(flow.getNamespace())
             .flowId(flow.getId())
             .state(new State())
@@ -109,6 +111,7 @@ class ExecutionServiceTest {
 
         Execution execution = Execution.builder()
             .id(IdUtils.create())
+            .tenantId(flow.getTenantId())
             .namespace(flow.getNamespace())
             .flowId(flow.getId())
             .state(new State())
@@ -155,6 +158,7 @@ class ExecutionServiceTest {
 
         Execution execution = Execution.builder()
             .id(IdUtils.create())
+            .tenantId(flow.getTenantId())
             .namespace(flow.getNamespace())
             .flowId(flow.getId())
             .state(new State())
@@ -271,6 +275,7 @@ class ExecutionServiceTest {
 
         Execution execution = Execution.builder()
             .id(IdUtils.create())
+            .tenantId(flow.getTenantId())
             .namespace(flow.getNamespace())
             .flowId(flow.getId())
             .state(new State())
@@ -317,6 +322,7 @@ class ExecutionServiceTest {
 
         return Execution.builder()
             .id(IdUtils.create())
+            .tenantId(flow.getTenantId())
             .namespace(flow.getNamespace())
             .flowId(flow.getId())
             .state(new State())
@@ -328,6 +334,7 @@ class ExecutionServiceTest {
     private TaskRun mockTaskRun(Flow flow, String taskId, State.Type state) {
         return TaskRun.builder()
             .id(IdUtils.create())
+            .tenantId(flow.getTenantId())
             .taskId(taskId)
             .namespace(flow.getNamespace())
             .flowId(flow.getId())

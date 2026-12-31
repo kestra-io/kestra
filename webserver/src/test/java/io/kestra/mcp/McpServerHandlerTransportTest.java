@@ -16,6 +16,7 @@ import io.kestra.plugin.core.trigger.McpToolTrigger;
 
 import jakarta.inject.Inject;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @KestraTest(environments = "h2")
@@ -38,15 +39,15 @@ class McpServerHandlerTransportTest {
 
         mcpServerHandlerTransport.getServerHandler(contextFor(serverA));
         mcpServerHandlerTransport.getServerHandler(contextFor(serverB));
-        assertThat(mcpServerHandlerTransport.listToolsForServer(null, serverA).collectList().block()).hasSize(1);
-        assertThat(mcpServerHandlerTransport.listToolsForServer(null, serverB).collectList().block()).hasSize(1);
+        assertThat(mcpServerHandlerTransport.listToolsForServer(MAIN_TENANT, serverA).collectList().block()).hasSize(1);
+        assertThat(mcpServerHandlerTransport.listToolsForServer(MAIN_TENANT, serverB).collectList().block()).hasSize(1);
 
         // When — the context closes
         mcpServerHandlerTransport.close();
 
         // Then — no server is left behind, so no keep-alive scheduler outlives the context
-        assertThat(mcpServerHandlerTransport.listToolsForServer(null, serverA).collectList().block()).isEmpty();
-        assertThat(mcpServerHandlerTransport.listToolsForServer(null, serverB).collectList().block()).isEmpty();
+        assertThat(mcpServerHandlerTransport.listToolsForServer(MAIN_TENANT, serverA).collectList().block()).isEmpty();
+        assertThat(mcpServerHandlerTransport.listToolsForServer(MAIN_TENANT, serverB).collectList().block()).isEmpty();
     }
 
     @Test
@@ -57,7 +58,7 @@ class McpServerHandlerTransportTest {
 
     private KestraMcpTransportContext contextFor(String serverId) {
         return KestraMcpTransportContext.builder()
-            .tenantId(null)
+            .tenantId(MAIN_TENANT)
             .serverId(serverId)
             .build();
     }
@@ -65,6 +66,7 @@ class McpServerHandlerTransportTest {
     private Flow buildFlowWithMcpTrigger(String serverId) {
         return Flow.builder()
             .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
             .namespace("io.kestra.mcp.shutdown")
             .tasks(
                 List.of(

@@ -73,7 +73,8 @@ public class HttpFunction<T> implements KestraFunction {
 
         // We need late injection otherwise there is a circular dependency issue between Extension and VariableRenderer from RunContextFactory
         RunContextFactory runContextFactory = runContextFactoryProvider.get();
-        RunContext runContext = runContextFactory.of(pebbleVariables);
+        String tenantId = (String) ((Map<String, Object>) pebbleVariables.getOrDefault("flow", Map.of())).get("tenantId");
+        RunContext runContext = runContextFactory.forTenant(tenantId, pebbleVariables);
 
         URI uri = args.get("uri") instanceof URI uriObject
             ? uriObject
@@ -100,7 +101,7 @@ public class HttpFunction<T> implements KestraFunction {
 
         HttpRequest httpRequest = HttpRequest.of(uriWithQueryBuilder.build(), method, body, headers);
 
-        try (HttpClient httpClient = new HttpClient(runContext, httpConfiguration(runContextFactory, args.get("options")))) {
+        try (HttpClient httpClient = new HttpClient(runContext, httpConfiguration(runContextFactory, tenantId, args.get("options")))) {
             HttpResponse<Object> response = httpClient.request(httpRequest, Object.class);
             return response.getBody();
         } catch (HttpClientResponseException e) {
@@ -115,7 +116,7 @@ public class HttpFunction<T> implements KestraFunction {
         }
     }
 
-    private HttpConfiguration httpConfiguration(RunContextFactory runContextFactory, Object options) throws IllegalVariableEvaluationException {
+    private HttpConfiguration httpConfiguration(RunContextFactory runContextFactory, String tenantId, Object options) throws IllegalVariableEvaluationException {
         if (options == null) {
             return null;
         }
@@ -124,7 +125,7 @@ public class HttpFunction<T> implements KestraFunction {
         JacksonMapper.toMap(options, HttpConfiguration.class);
 
         // A separate context, as additional variables are merged with the variables of the same name.
-        return runContextFactory.of(Map.of("options", options))
+        return runContextFactory.forTenant(tenantId, Map.of("options", options))
             .render(Property.<HttpConfiguration>ofExpression("{{ options }}"))
             .as(HttpConfiguration.class)
             .orElse(null);

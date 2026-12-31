@@ -126,27 +126,6 @@ class RunVariablesTest {
     }
 
     @Test
-    void shouldGetVariablesGivenFlowWithNoTenant() {
-        Map<String, Object> variables = new RunVariables.DefaultBuilder()
-            .withFlow(
-                Flow
-                    .builder()
-                    .id("id-value")
-                    .namespace("namespace-value")
-                    .revision(42)
-                    .build()
-            )
-            .build(new RunContextLogger(), PropertyContext.create(renderer));
-        Assertions.assertEquals(
-            Map.of(
-                "id", "id-value",
-                "namespace", "namespace-value",
-                "revision", 42
-            ), variables.get("flow")
-        );
-    }
-
-    @Test
     void shouldGetVariablesGivenFlowWithTenant() {
         Map<String, Object> variables = new RunVariables.DefaultBuilder()
             .withFlow(

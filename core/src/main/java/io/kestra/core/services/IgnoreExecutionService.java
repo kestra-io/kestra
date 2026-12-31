@@ -111,7 +111,7 @@ public class IgnoreExecutionService {
 
     @VisibleForTesting
     boolean ignoreExecution(String tenant, String namespace, String flow, String executionId) {
-        return (tenant != null && ignoredTenants.contains(tenant)) ||
+        return ignoredTenants.contains(tenant) ||
             ignoredNamespaces.contains(new NamespaceId(tenant, namespace)) ||
             ignoredFlows.contains(FlowId.of(tenant, namespace, flow, null)) ||
             (executionId != null && ignoredExecutions.contains(executionId));

@@ -155,7 +155,21 @@ public abstract class AbstractJdbcRepository {
     }
 
     protected Condition buildTenantCondition(String tenantId) {
+        return TENANT_ID_FIELD.eq(requireTenantId(tenantId));
+    }
+
+    /**
+     * Only for tables that also hold instance-level rows, which a null tenant selects.
+     */
+    protected Condition buildTenantOrInstanceCondition(@Nullable String tenantId) {
         return tenantId == null ? TENANT_ID_FIELD.isNull() : TENANT_ID_FIELD.eq(tenantId);
+    }
+
+    protected static String requireTenantId(String tenantId) {
+        if (tenantId == null) {
+            throw new IllegalArgumentException("A tenant id is required for this query.");
+        }
+        return tenantId;
     }
 
     /**

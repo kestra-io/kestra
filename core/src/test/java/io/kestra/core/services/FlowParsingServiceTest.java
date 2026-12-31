@@ -16,6 +16,7 @@ import io.kestra.plugin.core.log.Log;
 
 import jakarta.inject.Inject;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @KestraTest
@@ -37,7 +38,7 @@ class FlowParsingServiceTest {
         flow.put("tasks", new ArrayList<>(List.of(task)));
 
         // When
-        Map<String, Object> injected = flowParsingService.injectPluginVersions(null, "io.kestra.unittest", flow);
+        Map<String, Object> injected = flowParsingService.injectPluginVersions(MAIN_TENANT, "io.kestra.unittest", flow);
 
         // Then nothing is injected: plugin versioning is EE-only, the open-source implementation is a no-op
         assertThat(injected).isSameAs(flow);
@@ -61,7 +62,7 @@ class FlowParsingServiceTest {
             """;
 
         // When parsed leniently (read path), the flow still parses but nothing is injected
-        FlowWithSource parsed = flowParsingService.parse(null, source, false);
+        FlowWithSource parsed = flowParsingService.parse(MAIN_TENANT, source, false);
 
         // Then the task keeps its own default level: the WARN default value is not injected
         Log task = (Log) parsed.getTasks().getFirst();
@@ -81,7 +82,7 @@ class FlowParsingServiceTest {
                 message: hi
             """;
 
-        FlowWithSource parsed = flowParsingService.parse(null, source, false);
+        FlowWithSource parsed = flowParsingService.parse(MAIN_TENANT, source, false);
 
         assertThat(parsed.getNamespace()).isEqualTo("132312312");
     }

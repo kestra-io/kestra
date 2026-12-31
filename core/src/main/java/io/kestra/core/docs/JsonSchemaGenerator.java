@@ -1008,25 +1008,7 @@ public class JsonSchemaGenerator {
                 }
             });
 
-        builder.forFields().withAdditionalPropertiesResolver(target ->
-        {
-            PluginProperty pluginPropertyAnnotation = target.getAnnotationConsideringFieldAndGetter(PluginProperty.class);
-            Schema schemaAnnotation = target.getAnnotationConsideringFieldAndGetter(Schema.class);
-            Content contentAnnotation = target.getAnnotationConsideringFieldAndGetter(Content.class);
-            Schema contentSchemaAnnotation = contentAnnotation == null ? null : contentAnnotation.additionalPropertiesSchema();
-
-            if (pluginPropertyAnnotation != null) {
-                return pluginPropertyAnnotation.additionalProperties();
-            } else if (target.getType().isInstanceOf(Map.class)) {
-                return target.getTypeParameterFor(Map.class, 1);
-            } else if (schemaAnnotation != null && schemaAnnotation.additionalPropertiesSchema() != Void.class) {
-                return schemaAnnotation.additionalPropertiesSchema();
-            } else if (contentSchemaAnnotation != null && contentSchemaAnnotation.additionalPropertiesSchema() != Void.class) {
-                return contentSchemaAnnotation.additionalPropertiesSchema();
-            }
-
-            return Object.class;
-        });
+        builder.forFields().withAdditionalPropertiesResolver(JsonSchemaGenerator::resolveAdditionalProperties);
 
         if (builder.build().getSchemaVersion() != SchemaVersion.DRAFT_2019_09) {
             // Subtype resolver for all plugins
@@ -1609,5 +1591,29 @@ public class JsonSchemaGenerator {
         }
 
         return null;
+    }
+
+    @SuppressWarnings("removal")
+    private static Type resolveAdditionalProperties(MemberScope<?, ?> target) {
+        PluginProperty pluginPropertyAnnotation = target.getAnnotationConsideringFieldAndGetter(PluginProperty.class);
+        if (pluginPropertyAnnotation != null && pluginPropertyAnnotation.additionalProperties() != Object.class) {
+            return pluginPropertyAnnotation.additionalProperties();
+        }
+        if (target.getType().isInstanceOf(Map.class)) {
+            return target.getTypeParameterFor(Map.class, 1);
+        }
+
+        Schema schemaAnnotation = target.getAnnotationConsideringFieldAndGetter(Schema.class);
+        if (schemaAnnotation != null && schemaAnnotation.additionalPropertiesSchema() != Void.class) {
+            return schemaAnnotation.additionalPropertiesSchema();
+        }
+
+        Content contentAnnotation = target.getAnnotationConsideringFieldAndGetter(Content.class);
+        Schema contentSchemaAnnotation = contentAnnotation == null ? null : contentAnnotation.additionalPropertiesSchema();
+        if (contentSchemaAnnotation != null && contentSchemaAnnotation.additionalPropertiesSchema() != Void.class) {
+            return contentSchemaAnnotation.additionalPropertiesSchema();
+        }
+
+        return Object.class;
     }
 }

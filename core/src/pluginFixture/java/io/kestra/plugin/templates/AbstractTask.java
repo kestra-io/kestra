@@ -2,7 +2,6 @@ package io.kestra.plugin.templates;
 
 import java.util.Map;
 
-import io.kestra.core.models.annotations.PluginProperty;
 import io.kestra.core.models.tasks.RunnableTask;
 import io.kestra.core.models.tasks.Task;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -58,7 +57,6 @@ public abstract class AbstractTask extends Task implements RunnableTask<Abstract
             title = "Short description for this map",
             description = "Full description of this map"
         )
-        @PluginProperty(additionalProperties = OutputMap.class)
         private final Map<String, OutputMap> outputChildMap;
     }
 

@@ -18,7 +18,9 @@ public @interface PluginProperty {
 
     /**
      * @return the Class for a map
+     * @deprecated Map value types are inferred from {@code Map<String, V>} automatically; for non-Map fields use {@link io.swagger.v3.oas.annotations.media.Schema#additionalPropertiesSchema()}.
      */
+    @Deprecated(forRemoval = true, since = "2.2.0")
     Class<?> additionalProperties() default Object.class;
 
     /**

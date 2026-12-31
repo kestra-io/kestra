@@ -1,6 +1,7 @@
 import {computed, Ref} from "vue"
 import {useRoute} from "vue-router"
 import {useI18n} from "vue-i18n"
+import type {BookmarkLabelPart} from "../../../utils/bookmarkLabel"
 
 interface Breadcrumb {
     label: string;
@@ -11,6 +12,7 @@ interface Breadcrumb {
 interface Details {
     title: string;
     breadcrumb: Breadcrumb[];
+    bookmarkLabel: BookmarkLabelPart[];
 }
 
 export function useHelpers() {
@@ -35,6 +37,7 @@ export function useHelpers() {
                 link: listRoute.value,
             },
         ],
+        bookmarkLabel: [{key: "mcp.servers"}, serverId.value || {key: "mcp.create"}],
     }))
 
     return {details, serverId, isCreate, listRoute}

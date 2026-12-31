@@ -2,8 +2,10 @@ import {describe, it, expect, vi} from "vitest"
 import {defineComponent, h} from "vue"
 import {createPinia} from "pinia"
 
+const routeParams = vi.hoisted(() => ({id: "company.team"}))
+
 vi.mock("vue-router", () => ({
-    useRoute: () => ({params: {id: "company.team"}}),
+    useRoute: () => ({params: routeParams}),
 }))
 
 import {useHelpers} from "./useHelpers"
@@ -32,5 +34,17 @@ describe("namespaces useHelpers — embedded tab title suppression", () => {
         const {tabs} = mountHelpers()
         const executionsTab = tabs.value.find((tab) => tab.name === "executions")
         expect(executionsTab?.props?.embed).toBe(true)
+    })
+
+    it("describes a single-level namespace with the translated namespaces section", () => {
+        routeParams.id = "company"
+
+        expect(mountHelpers().details.value.bookmarkLabel).toEqual([{key: "namespaces"}, "company"])
+    })
+
+    it("keeps the text of a nested namespace, which holds no translated word", () => {
+        routeParams.id = "company.team"
+
+        expect(mountHelpers().details.value.bookmarkLabel).toBeUndefined()
     })
 })

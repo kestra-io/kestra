@@ -1,5 +1,5 @@
 <template>
-    <TopNavBar :title="details.title" :breadcrumb="details.breadcrumb">
+    <TopNavBar :title="details.title" :breadcrumb="details.breadcrumb" :bookmarkLabel="details.bookmarkLabel">
         <template v-if="showCreateToolFlow" #actions>
             <KsButton data-test="mcp-server-create-tool-flow" type="primary" :icon="Plus" @click="createToolFlow">
                 {{ $t("mcp.tools.create_tool_flow") }}

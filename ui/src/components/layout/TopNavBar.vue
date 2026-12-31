@@ -14,6 +14,7 @@
     import {nextTick, onMounted, onUnmounted, useSlots, watchEffect} from "vue"
     import {useTopNavStore} from "../../stores/topNav"
     import type {KsBreadcrumbItem, KsBreadcrumbLoader} from "@kestra-io/design-system"
+    import type {BookmarkLabel} from "../../utils/bookmarkLabel"
 
     defineOptions({inheritAttrs: false})
 
@@ -22,7 +23,7 @@
         description?: string;
         breadcrumb?: KsBreadcrumbItem[];
         titleSiblings?: KsBreadcrumbLoader;
-        bookmarkLabel?: string;
+        bookmarkLabel?: BookmarkLabel;
         beta?: boolean;
     }>()
 

@@ -2,6 +2,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {mount} from "@vue/test-utils"
 import {createPinia, setActivePinia} from "pinia"
 import {nextTick, reactive} from "vue"
+import {createI18n} from "vue-i18n"
 
 // Reactive so a test can navigate: the bug under test is a route change the topNav store never
 // catches up with, which a route object rebuilt per call cannot express.
@@ -35,12 +36,14 @@ import AppTopNavBar from "./AppTopNavBar.vue"
 import {useTopNavStore} from "../../stores/topNav"
 import {useBookmarksStore} from "../../stores/bookmarks"
 
+const i18n = createI18n({legacy: false, locale: "en", messages: {en: {}}})
+
 const KsTopNavBarStub = {name: "KsTopNavBar", template: "<div><slot name=\"search\" /></div>"}
 
 let wrapper: ReturnType<typeof mount> | undefined
 
 const mountNavBar = () => {
-    wrapper = mount(AppTopNavBar, {global: {stubs: {KsTopNavBar: KsTopNavBarStub}}})
+    wrapper = mount(AppTopNavBar, {global: {plugins: [i18n], stubs: {KsTopNavBar: KsTopNavBarStub}}})
     return wrapper
 }
 

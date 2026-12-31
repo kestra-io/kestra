@@ -1,5 +1,5 @@
 <template>
-    <TopNavBar :title="details.title" :breadcrumb="details.breadcrumb" :titleSiblings="details.titleSiblings">
+    <TopNavBar :title="details.title" :breadcrumb="details.breadcrumb" :titleSiblings="details.titleSiblings" :bookmarkLabel="details.bookmarkLabel">
         <template #actions>
             <Actions />
         </template>

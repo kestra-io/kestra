@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {mount} from "@vue/test-utils"
 import {createPinia, setActivePinia} from "pinia"
+import {createI18n} from "vue-i18n"
 
 vi.mock("vue-router", () => ({
     useRoute: () => ({
@@ -33,11 +34,17 @@ import AppTopNavBar from "./AppTopNavBar.vue"
 import {useTopNavStore} from "../../stores/topNav"
 import {useBookmarksStore} from "../../stores/bookmarks"
 
+const i18n = createI18n({
+    legacy: false,
+    locale: "en",
+    messages: {en: {dashboards: {labels: {plural: "Dashboards"}}}},
+})
+
 const KsTopNavBarStub = {name: "KsTopNavBar", template: "<div><slot name=\"search\" /></div>"}
 
 const starCurrentPage = () => {
     const wrapper = mount(AppTopNavBar, {
-        global: {stubs: {KsTopNavBar: KsTopNavBarStub}},
+        global: {plugins: [i18n], stubs: {KsTopNavBar: KsTopNavBarStub}},
     })
     wrapper.findComponent(KsTopNavBarStub).vm.$emit("star-click")
     return useBookmarksStore().pages
@@ -74,5 +81,18 @@ describe("AppTopNavBar favourite label", () => {
         useTopNavStore().title = "Executions"
 
         expect(starCurrentPage()).toEqual([{path: "/main/dashboards/dash1/edit", label: "Executions", custom: false}])
+    })
+
+    it("keeps the label parts of a page that describes its label with translated words", () => {
+        const topNavStore = useTopNavStore()
+        topNavStore.title = "Ops"
+        topNavStore.bookmarkLabel = [{key: "dashboards.labels.plural"}, "Ops"]
+
+        expect(starCurrentPage()).toEqual([{
+            path: "/main/dashboards/dash1/edit",
+            label: "Dashboards: Ops",
+            labelParts: [{key: "dashboards.labels.plural"}, "Ops"],
+            custom: false,
+        }])
     })
 })

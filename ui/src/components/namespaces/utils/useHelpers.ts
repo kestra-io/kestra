@@ -3,6 +3,7 @@ import {useRoute} from "vue-router"
 import {useI18n} from "vue-i18n"
 import type {KsBreadcrumbItem, KsBreadcrumbLoader} from "@kestra-io/design-system"
 import {useNamespaceBreadcrumb} from "../../../composables/useNamespaceBreadcrumb"
+import type {BookmarkLabelPart} from "../../../utils/bookmarkLabel"
 
 import SystemBlueprintsTab from "../../flows/SystemBlueprintsTab.vue"
 import Flows from "../../../components/flows/Flows.vue"
@@ -28,6 +29,7 @@ interface Details {
     title: string;
     breadcrumb: KsBreadcrumbItem[];
     titleSiblings?: KsBreadcrumbLoader;
+    bookmarkLabel?: BookmarkLabelPart[];
 }
 
 export const ORDER = [
@@ -63,6 +65,7 @@ export function useHelpers() {
             title: current.label,
             breadcrumb: levels.value.slice(0, -1),
             titleSiblings: current.siblings,
+            bookmarkLabel: levels.value.length === 2 ? [{key: "namespaces"}, current.label] : undefined,
         }
     })
 

@@ -658,7 +658,8 @@
         namespacesStore.kv({namespace, key: value})
             .then(() => callback(new Error(t("kv.duplicate"))))
             .catch((e: unknown) => {
-                handledIf(e, [403, 404])
+                // 410: the key only held an expired value, so it is free to create again
+                handledIf(e, [403, 404, 410])
                 callback()
             })
     }

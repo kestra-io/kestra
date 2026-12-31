@@ -9,6 +9,6 @@ export class BaseApi {
     protected readonly apiUrl: string
 
     constructor(public readonly request: APIRequestContext, protected readonly baseURL: string | undefined) {
-        this.apiUrl = `${baseURL}/api/v1`
+        this.apiUrl = `${baseURL}/api/v1/${shared.tenant}`
     }
 }

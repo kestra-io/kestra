@@ -61,13 +61,6 @@ class AuthenticationFilterContextPathTest {
         assertThat(response.getStatus().getCode()).isEqualTo(HttpStatus.OK.getCode());
     }
 
-    @Test
-    void shouldAliasTenantlessApiRequestToMainTenantWhenContextPathIsSet() {
-        var response = client.toBlocking().exchange(authenticated(HttpRequest.GET("/kestra/api/v1/flows/search")));
-
-        assertThat(response.getStatus().getCode()).isEqualTo(HttpStatus.OK.getCode());
-    }
-
     private int statusCodeOf(MutableHttpRequest<?> request) {
         // TestAuthFilter adds valid credentials to any request without an Authorization header
         request.header("Authorization", "");

@@ -532,14 +532,14 @@ class MiscControllerTest {
 
                 httpClientResponseException = assertThrows(
                     HttpClientResponseException.class, () -> client.toBlocking()
-                        .exchange(HttpRequest.POST("/api/v1/basicAuth", new BasicAuthCredentials(IdUtils.create(), "anonymous", "hacker")))
+                        .exchange(HttpRequest.POST("/api/v1/main/basicAuth", new BasicAuthCredentials(IdUtils.create(), "anonymous", "hacker")))
                 );
                 assertThat(httpClientResponseException.getStatus().getCode()).isEqualTo(HttpStatus.UNAUTHORIZED.getCode());
 
                 HttpResponse<?> response = client.toBlocking()
                     .exchange(
                         HttpRequest.POST(
-                            "/api/v1/basicAuth", new BasicAuthCredentials(IdUtils.create(), "anonymous@hacker", "hackerPassword1", UI_PASSWORD)
+                            "/api/v1/main/basicAuth", new BasicAuthCredentials(IdUtils.create(), "anonymous@hacker", "hackerPassword1", UI_PASSWORD)
                         ).basicAuth(UI_USERNAME, UI_PASSWORD)
                     );
                 assertThat(response.getStatus().getCode()).isEqualTo(HttpStatus.NO_CONTENT.getCode());
@@ -564,7 +564,7 @@ class MiscControllerTest {
                 assertThat(response.getStatus().getCode()).isEqualTo(HttpStatus.OK.getCode());
 
                 response = client.toBlocking()
-                    .exchange(HttpRequest.POST("/api/v1/basicAuth", new BasicAuthCredentials(IdUtils.create(), UI_USERNAME, UI_PASSWORD)));
+                    .exchange(HttpRequest.POST("/api/v1/main/basicAuth", new BasicAuthCredentials(IdUtils.create(), UI_USERNAME, UI_PASSWORD)));
                 assertThat(response.getStatus().getCode()).isEqualTo(HttpStatus.NO_CONTENT.getCode());
 
                 assertThat(basicAuthService.isBasicAuthInitialized()).isTrue();

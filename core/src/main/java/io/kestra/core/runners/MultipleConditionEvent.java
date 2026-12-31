@@ -14,6 +14,6 @@ public record MultipleConditionEvent(Flow flow, Execution execution) implements 
 
     @Override
     public String key() {
-        return uid();
+        return IdUtils.routingKeyFromParts(flow.getTenantId(), flow.getNamespace(), flow.getId(), execution.getId());
     }
 }

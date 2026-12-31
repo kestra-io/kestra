@@ -36,7 +36,7 @@ public final class VNodes {
      */
     public static int computeVNodeFromTrigger(final TriggerId id, int vNodeCount) {
         Objects.requireNonNull(id, "id cannot be null");
-        return computeVNode(vNodeCount, FlowId.uidWithoutRevision(FlowId.of(id.getTenantId(), id.getNamespace(), id.getFlowId(), null)));
+        return computeVNode(vNodeCount, FlowId.routingKey(id.getTenantId(), id.getNamespace(), id.getFlowId()));
     }
 
     /**
@@ -48,7 +48,7 @@ public final class VNodes {
      */
     public static int computeVNodeFromFlow(final FlowId id, int vNodeCount) {
         Objects.requireNonNull(id, "id cannot be null");
-        return computeVNode(vNodeCount, FlowId.uidWithoutRevision(id));
+        return computeVNode(vNodeCount, FlowId.routingKey(id.getTenantId(), id.getNamespace(), id.getId()));
     }
 
     public static int computeVNode(int vNodeCount, String key) {

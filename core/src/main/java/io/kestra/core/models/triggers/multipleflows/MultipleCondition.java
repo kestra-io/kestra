@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.models.conditions.ConditionContext;
 import io.kestra.core.models.triggers.TimeWindow;
+import io.kestra.core.utils.MapUtils;
 
 // FIXME check if we keep it or not, maybe refactor the whole multiple flow handling and simplify it.
 //  At least, if we keep it, we should make it sealed so it's not implemented wildly.
@@ -82,8 +83,9 @@ public interface MultipleCondition {
      * Used to decide whether to purge the condition window after a successful evaluation.
      */
     default boolean isConditionSatisfied(MultipleConditionWindow window) {
-        // MultipleConditionWindow.with() only stores true entries, so size() == number of satisfied conditions
-        int satisfiedCount = Optional.ofNullable(window.getResults()).map(Map::size).orElse(0);
+        // the window can still hold results of conditions that changed since it was opened, test() ignores them too
+        Map<String, Boolean> results = MapUtils.emptyOnNull(window.getResults());
+        long satisfiedCount = getConditions().keySet().stream().filter(condition -> Boolean.TRUE.equals(results.get(condition))).count();
         return switch (getMode()) {
             case ALL -> getConditions().size() == satisfiedCount;
             case ANY -> satisfiedCount > 0;

@@ -27,13 +27,18 @@ class IdUtilsTest {
 
     @Test
     void fromParts() {
-        String id = IdUtils.fromParts("namespace", "flow");
-        assertThat(id).isNotNull();
-        assertThat(id).isEqualTo("namespace_flow");
+        assertThat(IdUtils.fromParts("namespace", "flow")).isEqualTo("namespace|flow");
+        assertThat(IdUtils.fromParts(null, "namespace", "flow")).isEqualTo("namespace|flow");
+    }
 
-        String idWithNull = IdUtils.fromParts(null, "namespace", "flow");
-        assertThat(idWithNull).isNotNull();
-        assertThat(idWithNull).isEqualTo("namespace_flow");
+    @Test
+    void shouldKeepPartsDistinctWhenTheyContainUnderscores() {
+        assertThat(IdUtils.fromParts("team", "x_y")).isNotEqualTo(IdUtils.fromParts("team_x", "y"));
+    }
+
+    @Test
+    void shouldKeepTheLegacyFormatForRoutingKeys() {
+        assertThat(IdUtils.routingKeyFromParts(null, "namespace", "flow")).isEqualTo("namespace_flow");
     }
 
     @Test

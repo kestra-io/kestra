@@ -29,4 +29,11 @@ public abstract class AbstractLogConsumer implements BiConsumer<String, Boolean>
     public int getStdErrCount() {
         return this.stdErrCount.get();
     }
+
+    /**
+     * Returns the last lines printed by the commands with secrets masked, or {@code null} if this consumer does not keep them.
+     */
+    public String getLogTail() {
+        return null;
+    }
 }

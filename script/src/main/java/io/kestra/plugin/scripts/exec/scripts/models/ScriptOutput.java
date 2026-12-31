@@ -42,6 +42,12 @@ public class ScriptOutput implements Output {
     @JsonIgnore
     private final int stdErrLineCount;
 
+    /**
+     * The last lines printed by the commands with secrets masked. Null if the log consumer does not keep them.
+     */
+    @JsonIgnore
+    private final String logTail;
+
     private TaskRunnerDetailResult taskRunner;
 
 }

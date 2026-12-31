@@ -312,7 +312,7 @@ public class CommandsWrapper implements TaskCommands {
                     .vars(taskRunnerResult.getLogConsumer().getOutputs());
             }
 
-            return scriptOutputBuilder.build();
+            return scriptOutputBuilder.logTail(this.logConsumer.getLogTail()).build();
         } catch (TaskException e) {
             var output = scriptOutputBuilder.exitCode(e.getExitCode())
                 .stdOutLineCount(e.getStdOutCount())
@@ -320,6 +320,7 @@ public class CommandsWrapper implements TaskCommands {
                 .vars(e.getLogConsumer() != null ? e.getLogConsumer().getOutputs() : null)
                 .taskRunner(e.getDetails())
                 .outputFiles(getOutputFiles(taskRunnerRunContext))
+                .logTail(this.logConsumer.getLogTail())
                 .build();
             throw new RunnableTaskException(e, output);
         } finally {

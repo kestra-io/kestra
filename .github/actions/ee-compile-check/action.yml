@@ -1,15 +1,15 @@
-name: "EE compile check via Kestra webhook"
+name: "EE compile check via the Kestra API"
 description: >-
   Run the kestra-ee compileJava check for an OSS ref on a Kestra instance via a
-  synchronous webhook, and surface the result inline (job summary + log group).
+  synchronous call to the Kestra API, and surface the result inline (job summary + log group).
   Because kestra-ee extends OSS via Micronaut @Replaces/@Override, an OSS change
   can compile in OSS yet break EE — this catches that at PR time. The step fails
   on a compile failure, a non-JSON response, or an inconclusive verdict, so it
   never reports a false green.
 
 inputs:
-  webhook-url:
-    description: "Full Kestra webhook URL, including its key. Pass from a secret — never hardcode."
+  api-token:
+    description: "API token of the service account allowed to run the flow. Pass from a secret, never hardcode."
     required: true
   ref:
     description: "Branch, tag, or SHA to compile. The flow resolves the matching kestra-ee ref (falls back to develop)."
@@ -33,7 +33,9 @@ runs:
     - name: "Trigger EE compile check and surface result"
       shell: bash
       env:
-        WEBHOOK_URL: ${{ inputs.webhook-url }}
+        API_TOKEN: ${{ inputs.api-token }}
+        FLOW_URL: https://prod.kestra-tech.kestra.cloud/api/v1/main/executions/kestra.engineering.ci.api/run_backend_ee_ci
+        UI_URL: https://prod.kestra-tech.kestra.cloud/ui/main/executions/kestra.engineering.ci.api/run_backend_ee_ci
         REF: ${{ inputs.ref }}
         COMMIT_SHA: ${{ inputs.commit-sha }}
         PR_NUMBER: ${{ inputs.pr-number }}
@@ -41,52 +43,53 @@ runs:
       run: |
         set -uo pipefail
 
-        if [ -z "${WEBHOOK_URL:-}" ]; then
-          echo "::error::Kestra webhook URL is not set (missing secret?)."
+        if [ -z "${API_TOKEN:-}" ]; then
+          echo "::error::Kestra API token is not set (missing secret?)."
           exit 1
         fi
 
         echo "Triggering EE compile check for ref: $REF"
         # integrateWithGithub turns on the commit-status callback; the flow gates
         # the actual post on commit_sha being present too. No test_filter is sent,
-        # so the flow runs compile-only (skip_test).
-        PAYLOAD=$(jq -n \
-          --arg ref         "$REF" \
-          --arg commit_sha  "${COMMIT_SHA:-}" \
-          --arg pr_number   "${PR_NUMBER:-}" \
-          --arg pr_repo     "${PR_REPO:-}" \
-          '{ref: $ref, commit_sha: $commit_sha, pr_number: $pr_number, pr_repo: $pr_repo, integrateWithGithub: true}')
+        # so the flow runs compile-only (skip_test). Empty inputs are left out so
+        # the flow's defaults apply.
+        FORM=(--form-string "ref=$REF" --form-string "integrateWithGithub=true")
+        [ -n "${COMMIT_SHA:-}" ] && FORM+=(--form-string "commit_sha=$COMMIT_SHA")
+        [ -n "${PR_NUMBER:-}" ] && FORM+=(--form-string "pr_number=$PR_NUMBER")
+        [ -n "${PR_REPO:-}" ] && FORM+=(--form-string "pr_repo=$PR_REPO")
 
-        # Print the params we're about to send (the webhook URL/key stays secret).
-        echo "::group::Webhook payload"
-        echo "$PAYLOAD" | jq .
+        echo "::group::Flow inputs"
+        printf '%s\n' "${FORM[@]}" | grep -v '^--form-string$'
         echo "::endgroup::"
 
         BODY=$(mktemp)
         STATUS=$(curl -sS -o "$BODY" -w '%{http_code}' \
-          -X POST "$WEBHOOK_URL" \
-          -H 'Content-Type: application/json' \
+          -X POST "$FLOW_URL?wait=true" \
+          -H "Authorization: Bearer $API_TOKEN" \
           --max-time 2700 \
-          -d "$PAYLOAD" || echo "000")
+          "${FORM[@]}" || echo "000")
 
-        echo "Webhook HTTP status: $STATUS"
+        echo "Kestra API HTTP status: $STATUS"
 
-        # The body must be JSON with our outputs even on HTTP 500 (a compile
-        # failure makes the flow terminate FAILED). A non-JSON body means an
-        # infra/auth error, not a compile result — surface it raw and fail.
-        if ! jq -e . "$BODY" >/dev/null 2>&1; then
-          echo "::error::Webhook did not return a JSON result (HTTP $STATUS). Raw response:"
+        # The answer is the finished execution, with the verdict in its outputs.
+        # Anything else (a refused input, an auth error) is not a compile result:
+        # surface it raw and fail.
+        if ! jq -e '.state.current' "$BODY" >/dev/null 2>&1; then
+          echo "::error::Kestra did not return an execution (HTTP $STATUS). Raw response:"
           cat "$BODY"
           exit 1
         fi
 
-        COMPILE_FAILED=$(jq -r '.compileFailed // ""' "$BODY")
-        COMPILE_ERROR=$(jq -r '.compileError // ""' "$BODY")
+        EXECUTION_URL="$UI_URL/$(jq -r '.id' "$BODY")"
+        echo "Execution: $EXECUTION_URL"
+
+        COMPILE_FAILED=$(jq -r '.outputs.compileFailed // ""' "$BODY")
+        COMPILE_ERROR=$(jq -r '.outputs.compileError // ""' "$BODY")
 
         # The flow skips the build when the PR was merged or closed before it
         # ran (e.g. a re-run racing the merge): the head branch is gone and
         # there is nothing left to verify.
-        if [ "$(jq -r '.skipped // ""' "$BODY")" = "pr_closed" ]; then
+        if [ "$(jq -r '.outputs.skipped // ""' "$BODY")" = "pr_closed" ]; then
           echo "## EE compile check skipped for \`$REF\`: the PR was merged or closed" >> "$GITHUB_STEP_SUMMARY"
           echo "EE compile check skipped: PR ${PR_NUMBER:-} was merged or closed before the build ran"
           exit 0
@@ -98,10 +101,10 @@ runs:
           {
             echo "## :warning: EE compile check inconclusive for \`$REF\`"
             echo ""
-            echo "The Kestra flow did not return a compile verdict (HTTP $STATUS)."
+            echo "The Kestra flow did not return a compile verdict (HTTP $STATUS, execution $(jq -r '.state.current' "$BODY"): $EXECUTION_URL)."
             echo "The EE CI flow ran and produced no verdict, after its own retry. Open the execution before re-running this job."
             echo ""
-            echo "<details><summary>Raw webhook response</summary>"
+            echo "<details><summary>Raw Kestra response</summary>"
             echo ""
             echo '```json'
             cat "$BODY"
@@ -109,7 +112,7 @@ runs:
             echo ""
             echo "</details>"
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "::group::Raw webhook response (HTTP $STATUS)"
+          echo "::group::Raw Kestra response (HTTP $STATUS)"
           cat "$BODY"
           echo "::endgroup::"
           echo "::error::EE compile check inconclusive for ref $REF (no compile verdict; HTTP $STATUS). The flow produced no verdict after its own retry, so open the execution before re-running this job."

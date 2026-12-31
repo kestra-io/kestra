@@ -118,7 +118,7 @@ export default function useFlowsBulkActions(options: {
 
     async function exportFlowsAsStream(query: LocationQuery) {
         const data = await FlowsAPI.exportFlows({filters: routeQueryToQueryFilters(query)})
-        Utils.downloadBlob(new Blob([data as unknown as string]), "flows.csv")
+        Utils.downloadBlob(new Blob([data]), "flows.csv")
     }
 
     return {

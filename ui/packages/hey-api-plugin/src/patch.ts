@@ -137,3 +137,44 @@ export function unwrapEventStreamArrayResponses(_method: string, _path: string, 
         }
     }
 }
+
+const CSV_MEDIA_TYPE = "text/csv"
+const MULTIPART_MEDIA_TYPE = "multipart/form-data"
+
+function isArrayOf(schema: unknown, item: (items: Record<string, unknown>) => boolean): boolean {
+    return isRecord(schema) && schema.type === "array" && isRecord(schema.items) && item(schema.items)
+}
+
+export function typeCsvResponsesAsText(_method: string, _path: string, operation: unknown): void {
+    if (!isRecord(operation) || !isRecord(operation.responses)) return
+
+    for (const response of Object.values(operation.responses)) {
+        if (!isRecord(response) || !isRecord(response.content)) continue
+        const media = response.content[CSV_MEDIA_TYPE]
+        if (isRecord(media) && isArrayOf(media.schema, (items) => items.type === "string")) {
+            media.schema = {type: "string"}
+        }
+    }
+}
+
+export function typeYamlRequestBodiesAsText(_method: string, _path: string, operation: unknown): void {
+    if (!isRecord(operation) || !isRecord(operation.requestBody) || !isRecord(operation.requestBody.content)) return
+    const content = operation.requestBody.content
+
+    for (const mediaType of YAML_MEDIA_TYPES) {
+        const media = content[mediaType]
+        if (isRecord(media) && isRecord(media.schema) && media.schema.type === "object") {
+            media.schema = {type: "string"}
+            const json = content[JSON_MEDIA_TYPE]
+            if (isRecord(json) && isRecord(json.schema) && json.schema.type === "object") json.schema = {type: "string"}
+        }
+    }
+}
+
+export function typeMultipartInputsAsRecord(_method: string, _path: string, operation: unknown): void {
+    if (!isRecord(operation) || !isRecord(operation.requestBody) || !isRecord(operation.requestBody.content)) return
+    const media = operation.requestBody.content[MULTIPART_MEDIA_TYPE]
+    if (isRecord(media) && isArrayOf(media.schema, (items) => items.type === "string" && items.format === "binary")) {
+        media.schema = {type: "object", additionalProperties: true}
+    }
+}

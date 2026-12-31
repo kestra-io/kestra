@@ -3210,6 +3210,7 @@
     "pricing": "料金",
     "license": "ライセンス",
     "block_editor": {
+      "definition_load_error": "このタイプのプロパティを読み込めませんでした。",
       "add_switch_case": "ケースを追加",
       "adding_to": "{section}に新規エントリ",
       "add_task": "タスクを追加",

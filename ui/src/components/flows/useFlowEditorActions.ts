@@ -135,6 +135,8 @@ export function useFlowEditorActions() {
                     jobId: job.id ?? "",
                     onSuccess: () => {
                         pluginsStore.list()
+                        // A failed reload keeps the current schemas, the next page load fetches them again.
+                        pluginsStore.refreshSchemas().catch(error => console.warn("Cannot refresh the plugin schemas", error))
                         setTimeout(() => notificationHandle?.close(), 3000)
                         settle("installed")
                     },

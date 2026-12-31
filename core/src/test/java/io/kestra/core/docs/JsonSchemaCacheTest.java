@@ -55,4 +55,41 @@ class JsonSchemaCacheTest {
         assertThat(afterChange).containsEntry("version", "2");
         verify(generator, times(2)).schemas(any(), anyBoolean());
     }
+
+    @Test
+    void shouldDropStubSchemasAndDefinitionsWhenPluginRegistryChanges() {
+        // Given
+        JsonSchemaGenerator generator = mock(JsonSchemaGenerator.class);
+        PluginRegistry registry = mock(PluginRegistry.class);
+        when(generator.schemasWithStubs(any(), anyBoolean(), any())).thenReturn(Map.of("version", "1"), Map.of("version", "2"));
+        when(generator.definitionsOf("a.Task")).thenReturn(Map.of("version", "1"), Map.of("version", "2"));
+        when(registry.hash()).thenReturn(1L);
+        JsonSchemaCache cache = new JsonSchemaCache(generator, registry);
+        cache.getStubSchemaForType(SchemaType.FLOW, false);
+        cache.getDefinitionsOf("a.Task");
+        assertThat(cache.getDefinitionsOf("a.Task")).containsEntry("version", "1");
+
+        // When
+        when(registry.hash()).thenReturn(2L);
+
+        // Then
+        assertThat(cache.getStubSchemaForType(SchemaType.FLOW, false)).containsEntry("version", "2");
+        assertThat(cache.getDefinitionsOf("a.Task")).containsEntry("version", "2");
+    }
+
+    @Test
+    void shouldKeepTheDefinitionsCacheWithinItsLimit() {
+        // Given
+        JsonSchemaGenerator generator = mock(JsonSchemaGenerator.class);
+        when(generator.definitionsOf(any())).thenReturn(Map.of("description", "x".repeat(1_000_000)));
+        JsonSchemaCache cache = new JsonSchemaCache(generator, mock(PluginRegistry.class));
+
+        // When
+        for (int i = 0; i < 20; i++) {
+            cache.getDefinitionsOf("a.Task" + i);
+        }
+
+        // Then
+        assertThat(cache.definitionsSize()).isPositive().isLessThanOrEqualTo(JsonSchemaCache.MAX_DEFINITIONS_SIZE);
+    }
 }

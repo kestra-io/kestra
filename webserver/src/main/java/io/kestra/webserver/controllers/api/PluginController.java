@@ -15,6 +15,7 @@ import io.kestra.core.models.flows.Input;
 import io.kestra.core.models.flows.Type;
 import io.kestra.core.models.flows.input.EeOnly;
 import io.kestra.core.models.tasks.FlowableTask;
+import io.kestra.core.models.tasks.Task;
 import io.kestra.core.models.tasks.TicketingTaskInterface;
 import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.models.ui.PluginDistribution;
@@ -24,6 +25,7 @@ import io.kestra.core.models.ui.TaskWithVersion;
 import io.kestra.core.plugins.PluginArtifact;
 import io.kestra.core.plugins.PluginAutoInstallService;
 import io.kestra.core.plugins.PluginCatalogService;
+import io.kestra.core.plugins.PluginClassAndMetadata;
 import io.kestra.core.plugins.PluginInstallJob;
 import io.kestra.core.plugins.PluginInstallJobRegistry;
 import io.kestra.core.plugins.PluginRegistry;
@@ -124,15 +126,62 @@ public class PluginController {
         @Parameter(description = "If schema should be an array of requested type") @Nullable @QueryValue(value = "arrayOf", defaultValue = "false") Boolean arrayOf,
         @Parameter(description = "Whether to merge the pre-baked plugin schema bundle for un-installed types") @Nullable
         @QueryValue(value = "includeCatalog", defaultValue = "false") Boolean includeCatalog,
+        @Parameter(description = "Whether to reduce each task and trigger of a flow, task or trigger schema to a stub marked `$stub`, " +
+            "to be completed with `schemas/definitions/{cls}`") @Nullable @QueryValue(value = "stubs", defaultValue = "false") Boolean stubs,
         @Parameter(hidden = true) @Nullable @Header(HttpHeaders.IF_NONE_MATCH) String ifNoneMatch) {
         // Revalidated via ETag on every use, so an added or removed plugin is never masked by a cached schema (#12102).
         final boolean mergeCatalog = Boolean.TRUE.equals(includeCatalog) && isCatalogMergeAllowed();
-        final String etag = schemaETag(mergeCatalog ? "schema-catalog-" + pluginSchemaBundleService.fingerprint() : "schema", type, arrayOf);
+        final boolean stubbed = Boolean.TRUE.equals(stubs);
+        final String kind = (stubbed ? "stubs-" : "") + (mergeCatalog ? "schema-catalog-" + pluginSchemaBundleService.fingerprint() : "schema");
+        final String etag = schemaETag(kind, type, arrayOf);
         if (etag.equals(ifNoneMatch)) {
             return notModified(etag);
         }
-        Map<String, Object> schema = jsonSchemaCache.getSchemaForType(type, arrayOf);
-        return HttpResponse.ok(mergeCatalog ? pluginSchemaBundleService.mergeWithBundle(type, schema) : schema)
+        Map<String, Object> schema = stubbed ? jsonSchemaCache.getStubSchemaForType(type, arrayOf) : jsonSchemaCache.getSchemaForType(type, arrayOf);
+        if (mergeCatalog) {
+            schema = stubbed ? pluginSchemaBundleService.mergeStubsWithBundle(schema) : pluginSchemaBundleService.mergeWithBundle(type, schema);
+        }
+        return HttpResponse.ok(schema)
+            .header(HttpHeaders.ETAG, etag)
+            .header(HttpHeaders.CACHE_CONTROL, REVALIDATE_CACHE_DIRECTIVE);
+    }
+
+    @Get(uri = "schemas/definitions/{cls}")
+    @ExecuteOn(TaskExecutors.IO)
+    @Operation(
+        tags = { "Plugins" },
+        summary = "Get the JSON schema definitions of one task or trigger",
+        description = "To be added to the `definitions` of a schema requested with `stubs=true`, where they replace the stubs of that type"
+    )
+    @ApiResponse(responseCode = "200", description = "The definitions, by name")
+    @ApiResponse(responseCode = "404", description = "Not a known task or trigger")
+    public HttpResponse<Map<String, Object>> getDefinitionsFromClass(
+        @Parameter(description = "The type of a task or trigger, aliases included") @PathVariable String cls,
+        @Parameter(description = "Whether to include the types of the pre-baked plugin schema bundle that are not installed") @Nullable
+        @QueryValue(value = "includeCatalog", defaultValue = "false") Boolean includeCatalog,
+        @Parameter(hidden = true) @Nullable @Header(HttpHeaders.IF_NONE_MATCH) String ifNoneMatch) {
+        Optional<String> installed = pluginRegistry.findMetadataByIdentifier(cls)
+            .<Class<?>> map(PluginClassAndMetadata::type)
+            .filter(type -> (Task.class.isAssignableFrom(type) || AbstractTrigger.class.isAssignableFrom(type)) && !isInternal(type))
+            .map(Class::getName);
+        final boolean mergeCatalog = Boolean.TRUE.equals(includeCatalog) && isCatalogMergeAllowed();
+        Optional<Map<String, Object>> catalog = installed.isEmpty() && mergeCatalog
+            ? pluginSchemaBundleService.definitionsOf(cls)
+            : Optional.empty();
+        if (installed.isEmpty() && catalog.isEmpty()) {
+            return HttpResponse.notFound();
+        }
+
+        final String kind = mergeCatalog ? "definitions-catalog-" + pluginSchemaBundleService.fingerprint() : "definitions";
+        final String etag = "\"" + kind + "-" + installed.orElse(cls) + "-" + versionProvider.getVersion() + "-" + pluginRegistry.hash() + "\"";
+        if (etag.equals(ifNoneMatch)) {
+            return notModified(etag);
+        }
+        Map<String, Object> definitions = catalog.orElseGet(() -> jsonSchemaCache.getDefinitionsOf(installed.orElseThrow()));
+        if (mergeCatalog && catalog.isEmpty()) {
+            definitions = pluginSchemaBundleService.withCatalogBranches(definitions);
+        }
+        return HttpResponse.ok(definitions)
             .header(HttpHeaders.ETAG, etag)
             .header(HttpHeaders.CACHE_CONTROL, REVALIDATE_CACHE_DIRECTIVE);
     }

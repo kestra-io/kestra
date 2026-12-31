@@ -5,7 +5,7 @@ import {vueRouter} from "storybook-vue3-router";
 import {useFlowStore} from "../../stores/flow";
 import {setMockClient, type AxiosLikeClient} from "@kestra-io/kestra-sdk"
 import {expect, waitFor, within} from "storybook/test"
-import {mockResponse, mockStoryApiRoutes} from "../../../.storybook/apiMock"
+import {mockResponse} from "../../../.storybook/apiMock"
 
 
 export default {
@@ -43,6 +43,8 @@ const PLUGINS_RESPONSE = [{
     ]
 }]
 
+let flowSchemaResponse: () => Promise<unknown> = async () => InitialSchema
+
 const Template: StoryFn<{flow: string; props?: Partial<InstanceType<typeof NoCode>["$props"]>}> = (args) => ({
     setup() {
         const flowStore = useFlowStore()
@@ -60,7 +62,7 @@ const Template: StoryFn<{flow: string; props?: Partial<InstanceType<typeof NoCod
                     return mockResponse<T>(PLUGINS_RESPONSE)
                 }
                 if (url.endsWith("/flow")) {
-                    return mockResponse<T>(InitialSchema)
+                    return mockResponse<T>(await flowSchemaResponse())
                 }
                 return mockResponse<T>([])
             }
@@ -155,11 +157,13 @@ const FULL_SCHEMA = {
 let releaseSchema: () => void = () => {}
 
 function holdSchemaResponse() {
-    mockStoryApiRoutes({
-        "GET /plugins/schemas/:type": () => new Promise((resolve) => {
-            releaseSchema = () => resolve(FULL_SCHEMA)
-        }),
+    const held = new Promise((resolve) => {
+        releaseSchema = () => resolve(FULL_SCHEMA)
     })
+    flowSchemaResponse = () => held
+    return () => {
+        flowSchemaResponse = async () => InitialSchema
+    }
 }
 
 const skeleton = (root: HTMLElement) => root.querySelector("[data-test=task-editor-schema-skeleton]")

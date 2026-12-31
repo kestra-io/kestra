@@ -11,6 +11,13 @@
         @back="fieldNav.pop"
     />
 
+    <KsAlert v-if="hasFailedDefinitions" type="error" :title="$t('block_editor.definition_load_error')" :closable="false" data-test="task-editor-definition-error">
+        <template #action>
+            <KsButton size="small" data-test="task-editor-definition-retry" @click="retryDefinitions">
+                {{ $t("retry") }}
+            </KsButton>
+        </template>
+    </KsAlert>
     <KsSkeleton v-if="isAwaitingSchema" :rows="5" animated data-test="task-editor-schema-skeleton" />
     <KsForm v-else-if="isTaskDefinitionBasedOnType && !navStack.length" labelPosition="top">
         <KsFormItem data-test="task-editor-type-field" stacked>
@@ -28,7 +35,8 @@
             <FieldValidationErrors :errors="typeErrors" />
         </KsFormItem>
     </KsForm>
-    <div data-test="task-editor-click" v-if="!isAwaitingSchema" @click="() => onTaskEditorClick(taskModel)">
+    <KsSkeleton v-if="!isAwaitingSchema && isAwaitingDefinition && !hasFailedDefinitions" :rows="5" animated data-test="task-editor-definition-skeleton" />
+    <div data-test="task-editor-click" v-if="!isAwaitingSchema && !isAwaitingDefinition" @click="() => onTaskEditorClick(taskModel)">
         <TaskObject
             v-ks-loading="isLoading || isPluginSchemaLoading"
             v-if="!navStack.length && (selectedTaskType || !isTaskDefinitionBasedOnType) && schema"
@@ -310,6 +318,50 @@
         schemaAtBlockPath.value === undefined
         || (isTaskDefinitionBasedOnType.value && Boolean(selectedTaskType.value) && resolvedTypes.value.length === 0)
     ))
+
+    // A stub only holds `type`: it is a definition still to be loaded, not a type without properties.
+    const isAwaitingDefinition = computed(() => parentStubType.value !== undefined || (isTaskDefinitionBasedOnType.value
+        && resolvedTypes.value.some((type) => definitions.value?.[type]?.$stub)))
+
+    // A nested block path goes through the definition of its parent, or through a helper named `<name>@<parent>`.
+    const parentStubType = computed(() => {
+        const name = blockSchemaPath.value.match(/^#\/definitions\/([^/]+)\/./)?.[1].split("@").pop()
+        const parent = name ? definitions.value?.[name] : undefined
+        const type = parent?.properties?.type
+        return parent?.$stub ? String(type?.const ?? type?.enum?.[0]) : undefined
+    })
+
+    // Nested types too, for the implementations and required fields read from their definitions.
+    const stubTypesInUse = computed(() => {
+        const used = new Set<string>(selectedTaskType.value ? [selectedTaskType.value] : [])
+        if (parentStubType.value) used.add(parentStubType.value)
+        collectTypes(taskModel.value, used)
+        return [...used].filter((type) => pluginsStore.flowStubTypes.has(type))
+    })
+
+    function collectTypes(value: unknown, types: Set<string>) {
+        if (typeof value !== "object" || value === null) return
+        for (const [key, child] of Object.entries(value)) {
+            if (key === "type" && typeof child === "string") types.add(child)
+            else collectTypes(child, types)
+        }
+    }
+
+    const failedTypes = ref(new Set<string>())
+    const hasFailedDefinitions = computed(() => stubTypesInUse.value.some((type) => failedTypes.value.has(type)))
+
+    function loadDefinitions(types: string[]) {
+        for (const type of types.filter((type) => !failedTypes.value.has(type))) {
+            pluginsStore.loadFlowDefinitions(type).catch(() => failedTypes.value.add(type))
+        }
+    }
+
+    function retryDefinitions() {
+        failedTypes.value.clear()
+        loadDefinitions(stubTypesInUse.value)
+    }
+
+    watch(stubTypesInUse, loadDefinitions, {immediate: true})
 
     const dataTypes = computed(() => {
         const types = new Set<string>()

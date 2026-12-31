@@ -37,6 +37,7 @@ export type Schema = {
     $requiredGroups?: string[];
     $index?: number;
     $dynamic?: boolean;
+    $stub?: boolean;
 }
 
 export const LIST_FIELDS = SECTIONS_IDS.filter(id => id !== "outputs")

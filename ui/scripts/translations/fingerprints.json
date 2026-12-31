@@ -237,6 +237,7 @@
   "block_editor|confirm_delete|message_group": "92701bacdfd7",
   "block_editor|confirm_delete|title": "a4b982a9e0bc",
   "block_editor|declared_outputs": "f8f99b2782cc",
+  "block_editor|definition_load_error": "07652281bd37",
   "block_editor|delete": "e2d0a54968ea",
   "block_editor|depends_on_label": "fcb4dd842c61",
   "block_editor|depends_on_placeholder": "96e36b16a847",

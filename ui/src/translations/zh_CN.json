@@ -3210,6 +3210,7 @@
     "pricing": "定价",
     "license": "许可证",
     "block_editor": {
+      "definition_load_error": "无法加载该类型的属性。",
       "add_switch_case": "添加用例",
       "adding_to": "{section} 中的新条目",
       "add_task": "添加 task",

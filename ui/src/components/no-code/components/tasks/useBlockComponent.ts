@@ -30,11 +30,10 @@ export function taskComponentsReady(): Promise<void> {
 
 export function useBlockComponent() {
     const definitionsRef = inject(SCHEMA_DEFINITIONS_INJECTION_KEY, undefined)
-    const definitions = definitionsRef?.value ?? {}
 
     const resolve = (module: TaskComponents) =>
         (property: Schema, key?: string, siblingKeys?: string[]): TaskBlockComponent =>
-            module.getTaskComponent(property, definitions, key, siblingKeys)
+            module.getTaskComponent(property, definitionsRef?.value ?? {}, key, siblingKeys)
 
     const getBlockComponent = ref<(property: Schema, key?: string, siblingKeys?: string[]) => TaskBlockComponent>(
         loaded ? resolve(loaded) : () => SkeletonComponent,

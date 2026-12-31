@@ -4,7 +4,10 @@ import {setActivePinia, createPinia} from "pinia"
 const schemasFromTypeMock = vi.fn()
 
 vi.mock("@kestra-io/kestra-sdk", () => ({
-    useClient: () => ({get: vi.fn(), post: vi.fn()}),
+    useClient: () => ({
+        get: (url: string) => Promise.resolve(schemasFromTypeMock(url)).then((data: unknown) => ({data})),
+        post: vi.fn(),
+    }),
 }))
 
 vi.mock("@kestra-io/kestra-sdk/plugins", () => ({

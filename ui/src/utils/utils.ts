@@ -269,7 +269,8 @@ export function humanFileSize(bytes: number, si = false, dp = 1) {
 }
 
 export function number(n: number) {
-    return n.toString().replace(/(\d)(?=(\d{3})+(?!\d))/g, "$1 ")
+    const [integer, ...decimals] = n.toString().split(".")
+    return [integer.replace(/(\d)(?=(\d{3})+(?!\d))/g, "$1 "), ...decimals].join(".")
 }
 
 export function hexToRgba(hex: string, opacity: number) {

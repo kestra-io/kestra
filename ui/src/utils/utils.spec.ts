@@ -213,6 +213,15 @@ describe("executionVars()", () => {
     it("returns an empty list when data is undefined", () => {
         expect(executionVars(undefined as unknown as Record<string, unknown>)).toEqual([])
     })
+
+    it.each([
+        [1234567, "1 234 567"],
+        [3.14159, "3.14159"],
+        [-0.12345678, "-0.12345678"],
+        [1234.5678, "1 234.5678"],
+    ])("groups the thousands of %d and leaves its decimals alone", (value, shown) => {
+        expect(executionVars({value})).toEqual([{key: "value", value: shown}])
+    })
 })
 
 describe("humanFileSize()", () => {

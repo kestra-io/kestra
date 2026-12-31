@@ -1997,6 +1997,7 @@
       },
       "default": "默认仪表板",
       "empty": "没有结果显示。",
+      "overdue": "逾期 — {date}",
       "edition": {
         "label": "编辑仪表板",
         "chart": "编辑此图表"

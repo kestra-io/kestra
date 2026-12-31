@@ -1997,6 +1997,7 @@
       },
       "default": "Default Dashboard",
       "empty": "There are no results to be shown.",
+      "overdue": "Overdue — {date}",
       "edition": {
         "label": "Edit Dashboard",
         "chart": "Edit this chart"

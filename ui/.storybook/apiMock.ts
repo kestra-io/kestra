@@ -88,6 +88,10 @@ const HANDLERS: ApiRouteHandlers = {
     "POST /namespaces/autocomplete": [],
     "GET /namespaces/search": {results: [], total: 0},
     "GET /namespaces/:namespace/files/directory": [],
+    "GET /namespaces/:namespace/files/search": [],
+    "GET /namespaces/:namespace/kv/inheritance": [],
+    "GET /namespaces/:namespace/inherited-secrets": {},
+    "GET /kv": {results: [], total: 0},
 
     // --- executions ---------------------------------------------------------------------------
     "GET /executions/search": {results: [], total: 0},

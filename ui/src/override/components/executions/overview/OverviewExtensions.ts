@@ -20,7 +20,8 @@ export function useApprovalLink(
     return computed(() => undefined)
 }
 
-// No-op in OSS; EE offers a way back to where a review link was opened from, read when the review opens.
-export function useReviewReturn(): () => ApprovalLink | undefined {
-    return () => undefined
-}
+// No-op in OSS; EE links the approval and shows its assignees, given the `execution`, the `taskRun` and its `outputs`.
+export const approvalReviewDetailsComponent: Component | undefined = undefined
+
+// No-op in OSS; EE shows who made the request and the values they entered, given the `execution`.
+export const approvalRequestComponent: Component | undefined = undefined

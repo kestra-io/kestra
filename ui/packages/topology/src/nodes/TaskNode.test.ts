@@ -527,8 +527,19 @@ describe("TaskNode runner badge", () => {
 
         const content = wrapper.find(".node-content")
         expect(content.element.children[0].classList.contains("node-runner")).toBe(true)
-        expect(content.find(".node-runner [data-test='node-runner-badge']").text()).toBe("SCRIPTS Docker")
-        expect(content.find(".node-subtitle").text()).not.toContain("SCRIPTS")
+        expect(content.find(".node-runner [data-test='node-runner-badge']").text()).toBe("Docker")
+        expect(content.find(".node-subtitle").text()).not.toContain("Docker")
+    })
+
+    it.each([
+        ["io.kestra.plugin.scripts.runner.docker.Docker", "Docker"],
+        ["io.kestra.plugin.core.runner.Process", "Process"],
+        ["io.kestra.plugin.ee.aws.runner.Batch", "AWS Batch"],
+        ["io.kestra.plugin.ee.kubernetes.runner.Kubernetes", "Kubernetes"],
+    ])("should label the runner %s as %s", (type, label) => {
+        const wrapper = mountTaskNode({task: {...TASK, taskRunner: {type}}})
+
+        expect(wrapper.find("[data-test='node-runner-badge']").text()).toBe(label)
     })
 })
 

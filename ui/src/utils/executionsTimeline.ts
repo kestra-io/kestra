@@ -130,6 +130,31 @@ export function shouldBucketRow(
     return false
 }
 
+export function shouldCollapseLanes(
+    executions: TimelineExecution[],
+    rangeStartMs: number,
+    rangeEndMs: number,
+    availableWidthPx: number,
+): boolean {
+    const span = rangeEndMs - rangeStartMs
+    if (executions.length <= 1 || availableWidthPx <= 0 || span <= 0) return false
+
+    const {slotCount, slotSpanMs} = slotResolution(span, availableWidthPx)
+    const occupiedSlots = new Set<number>()
+    let hasCollision = false
+
+    for (const execution of executions) {
+        const visibleSpan = Math.min(execution.endMs, rangeEndMs) - Math.max(execution.startMs, rangeStartMs)
+        if (visibleSpan >= slotSpanMs) return false
+
+        const slot = slotIndexFor(execution.startMs, rangeStartMs, rangeEndMs, slotCount, slotSpanMs)
+        if (occupiedSlots.has(slot)) hasCollision = true
+        else occupiedSlots.add(slot)
+    }
+
+    return hasCollision
+}
+
 export interface DensityPoint {
     startMs: number;
     state: string;

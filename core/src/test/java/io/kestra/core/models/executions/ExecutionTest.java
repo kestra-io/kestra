@@ -567,4 +567,15 @@ class ExecutionTest {
         assertThat(current.getLoopRun().valuesFromUri()).isTrue();
         assertThat(storedWithoutTheMode.getLoopRun().valuesFromUri()).isNull();
     }
+
+    @Test
+    void shouldNotJoinATaskRunThatIsNoLongerPartOfTheExecution() {
+        Execution execution = Execution.builder()
+            .id("execution")
+            .state(new State())
+            .taskRunList(List.of(TaskRun.builder().id("current").state(new State()).build()))
+            .build();
+
+        assertThat(execution.hasTaskRunJoinable(TaskRun.builder().id("dropped").state(new State()).build())).isFalse();
+    }
 }

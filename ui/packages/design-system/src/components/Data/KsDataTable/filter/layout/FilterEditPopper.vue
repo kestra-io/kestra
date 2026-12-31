@@ -168,6 +168,9 @@
             && comparator !== Comparators.NOT_IN) {
             state.keyValuePair = normalizeKeyValuePairs(state.keyValuePair)
         }
+        if (props.filterKey?.allowCustomValue) {
+            state.textValue = state.selectValue = isTextOp.value ? state.textValue : state.selectValue
+        }
         state.selectedComparator = comparator
     }
 
@@ -211,6 +214,7 @@
                         (state.startDateValue = value),
                     "update:endDateValue": (value: Date | null) => (state.endDateValue = value),
                     "update:dateFilterMode": (value: string) => (state.dateFilterMode = value),
+                    "update:search": (value: string) => loadValueOptions(value),
                 },
             },
             text: {
@@ -517,7 +521,7 @@
             case "time-range":
                 state.selectValue =
                     typeof filter.value === "string" &&
-                    state.valueOptions.find(option => option.value === filter.value)
+                    (props.filterKey?.allowCustomValue || state.valueOptions.find(option => option.value === filter.value))
                         ? filter.value
                         : ""
                 break
@@ -537,11 +541,16 @@
         }
     }
 
+    let optionsSequence = 0
+
     const loadValueOptions = async (search?: string) => {
         if (!props.filterKey?.valueProvider) return
 
+        const sequence = ++optionsSequence
         const meta = state.dateFilterMode ? {dateFilter: state.dateFilterMode} : undefined
-        state.valueOptions = await props.filterKey.valueProvider({search, meta})
+        const valueOptions = await props.filterKey.valueProvider({search, meta})
+        if (sequence !== optionsSequence) return
+        state.valueOptions = valueOptions
 
         if (
             isTimeRange.value &&

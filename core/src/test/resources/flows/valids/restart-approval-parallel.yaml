@@ -1,0 +1,14 @@
+id: restart-approval-parallel
+namespace: io.kestra.tests
+
+tasks:
+  - id: parallel
+    type: io.kestra.plugin.core.flow.Parallel
+    tasks:
+      - id: slow
+        type: io.kestra.plugin.core.flow.Sleep
+        duration: PT30S
+        timeout: PT3S
+      - id: approval
+        type: io.kestra.plugin.core.flow.Approval
+        denyBehavior: FAIL

@@ -254,6 +254,24 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/restart-loop-until-max-iterations.yaml" })
+    protected void restartLoopUntilThatReachedMaxIterations() throws Exception {
+        restartCaseTest.restartLoopUntilThatReachedMaxIterations();
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/restart-pause-expired.yaml" })
+    protected void restartExpiredPause() throws Exception {
+        restartCaseTest.restartExpiredPause();
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/restart-approval.yaml" })
+    protected void restartDeniedApproval() throws Exception {
+        restartCaseTest.restartDeniedApproval();
+    }
+
+    @Test
     @LoadFlows(
         value = { "flows/valids/trigger-flow-listener-no-inputs.yaml",
             "flows/valids/trigger-flow-listener.yaml",
@@ -293,6 +311,11 @@ public abstract class AbstractRunnerTest {
     )
     void flowTriggerDependsOnWithStableConditionId() throws Exception {
         flowTriggerCaseTest.triggerDependsOnWithStableConditionId();
+    }
+
+    @Test
+    void flowTriggerPublishedRevisionUnderDraft() throws Exception {
+        flowTriggerCaseTest.triggerPublishedRevisionUnderDraft();
     }
 
     @Test
@@ -661,6 +684,12 @@ public abstract class AbstractRunnerTest {
     @ExecuteFlow("flows/valids/loop-outputs-empty.yaml")
     protected void loopOutputsEmpty(Execution execution) throws Exception {
         loopCaseTest.loopOutputsEmpty(execution);
+    }
+
+    @Test
+    @ExecuteFlow("flows/valids/loop-outputs-failed-iterations.yaml")
+    protected void loopOutputsFailedIterations(Execution execution) throws Exception {
+        loopCaseTest.loopOutputsFailedIterations(execution);
     }
 
     @Test

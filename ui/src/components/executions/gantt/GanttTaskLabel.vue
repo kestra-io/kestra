@@ -41,7 +41,10 @@
 <style scoped>
     .task-name {
         min-width: 0;
+        overflow: hidden;
         overflow-wrap: anywhere;
+        text-overflow: ellipsis;
+        white-space: var(--gantt-task-name-white-space, normal);
 
         code {
             font-size: var(--ks-font-size-sm);

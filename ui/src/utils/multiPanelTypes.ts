@@ -11,6 +11,8 @@ export interface Tab {
         divided?: boolean
     },
     component: Component
+    /** Prompts before closing when dirty because unsaved edits live in the tab. */
+    confirmDiscardOnClose?: boolean
 }
 
 export interface TabLive extends Tab {

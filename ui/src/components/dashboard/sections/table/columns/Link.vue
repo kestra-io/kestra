@@ -1,29 +1,18 @@
 <template>
     <KsEntityLink
         data-test="link-flows-update-entity-link"
-        v-if="linkData && props.flow"
+        v-if="props.flow && linkData.FLOW_ID && flowNamespace"
         entity="flow"
         :value="label"
-        :to="{name: 'flows/update', params: {namespace: linkData.NAMESPACE, id: linkData.FLOW_ID}}"
+        :to="{name: 'flows/update', params: {namespace: flowNamespace, id: linkData.FLOW_ID}}"
         noIcon
     />
 
-    <RouterLink
-        data-test="link-executions-update-link"
-        v-else-if="linkData && props.execution"
-        :to="{
-            name: 'executions/update',
-            params: {
-                namespace: linkData.NAMESPACE,
-                flowId: linkData.FLOW_ID,
-                id: label,
-            },
-        }"
-    >
+    <RouterLink data-test="link-executions-update-link" v-else-if="executionLink && label" :to="{name: 'executions/update', params: {...executionLink, id: label}}">
         <KsId :value="label" />
     </RouterLink>
 
-    <code v-else class="link" :class="{colored: props.colored}">{{ label }}</code>
+    <code v-else class="link">{{ label }}</code>
 </template>
 
 <script setup lang="ts">
@@ -32,9 +21,7 @@
     import type {Column} from "../../../types.ts"
 
     const props = defineProps({
-        execution: {type: Boolean, default: false},
         flow: {type: Boolean, default: false},
-        colored: {type: Boolean, default: true},
         row: {type: Object as PropType<Record<string, unknown>>, required: true},
         field: {type: String, required: true},
         columns: {type: Object as PropType<Record<string, Column>>, required: true},
@@ -49,21 +36,27 @@
             const config = props.columns[key]
             const fieldValue = props.row[key]
 
-            if ((config?.field === "FLOW_ID" || config?.field === "NAMESPACE") && fieldValue != null) {
+            if ((config?.field === "FLOW_ID" || config?.field === "NAMESPACE") && !config.agg && fieldValue != null) {
                 result[config.field] = String(fieldValue)
             }
         }
 
-        return result.FLOW_ID && result.NAMESPACE ? result : undefined
+        return result
     })
+
+    const executionLink = computed(() => {
+        const link = props.row._execution
+        return link && typeof link === "object" && "namespace" in link && "flowId" in link
+            ? {namespace: String(link.namespace), flowId: String(link.flowId)}
+            : undefined
+    })
+
+    const flowNamespace = computed(() => linkData.value.NAMESPACE ?? executionLink.value?.namespace)
 </script>
 
 <style scoped>
 .link {
     color: var(--ks-text-primary);
     font-size: var(--ks-font-size-sm);
-}
-.link.colored {
-    color: var(--ks-text-link);
 }
 </style>

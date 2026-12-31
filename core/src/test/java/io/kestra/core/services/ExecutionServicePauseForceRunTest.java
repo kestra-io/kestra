@@ -1,5 +1,6 @@
 package io.kestra.core.services;
 
+import java.util.List;
 import java.util.Optional;
 
 import io.kestra.core.async.AsyncOperationsConfiguration;
@@ -71,7 +72,8 @@ class ExecutionServicePauseForceRunTest {
             mock(AsyncOperationsConfiguration.class),
             mock(TriggerEventQueue.class),
             mock(LogEntryEmitter.class),
-            Optional.empty()
+            Optional.empty(),
+            List.of()
         );
     }
 

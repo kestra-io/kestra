@@ -1,7 +1,8 @@
 import {describe, test, expect, vi} from "vitest"
-import {ref, effectScope} from "vue"
+import {ref, effectScope, nextTick} from "vue"
 import * as monaco from "monaco-editor/editor/editor.api"
 import {useEditorDecorations, type EditorDecorationsContext} from "./useEditorDecorations"
+import type {KsEditorRunLines} from "../utils/editorTypes"
 
 interface MockEditorHarness {
     editor: monaco.editor.IStandaloneCodeEditor
@@ -58,8 +59,9 @@ function createEditorHarness(initialText = ""): MockEditorHarness {
 
     const editor = {
         getModel: () => currentModel,
-        createDecorationsCollection: vi.fn(() => {
+        createDecorationsCollection: vi.fn((initial: monaco.editor.IModelDeltaDecoration[] = []) => {
             createCollectionCalls++
+            currentDecorations.push(...initial)
             return collection as unknown as monaco.editor.IEditorDecorationsCollection
         }),
         focus: vi.fn(),
@@ -85,6 +87,7 @@ function createHarnessContext(harness: MockEditorHarness, overrides: Partial<Edi
         pebbleEnabled: ref(true),
         highlightLine: ref(undefined),
         initialHighlight: ref(undefined),
+        runLines: ref(undefined),
         codeEditor: () => harness.editor,
         modifiedEditor: () => harness.editor,
         ...overrides,
@@ -146,6 +149,25 @@ describe("useEditorDecorations", () => {
         expect(harness.collection.decorations[0].options.className).toBe("highlight-lines")
         expect(harness.collection.decorations[0].options.isWholeLine).toBe(true)
         expect(harness.collection.decorations[0].range).toEqual(new monaco.Range(2, 1, 3, 1))
+    })
+
+    test("run lines are painted when the editor mounts, follow their list and keep the other decorations", async () => {
+        const harness = createEditorHarness("line 1\nline 2\nline 3\nline 4")
+        const runLines = ref<KsEditorRunLines[] | undefined>([{start: 2, end: 3, status: "running"}])
+        const dec = useEditorDecorations(createHarnessContext(harness, {runLines}))
+
+        dec.attach(harness.editor)
+        expect(harness.collection.decorations.map(({options, range}) => [options.className, options.isWholeLine, range.startLineNumber, range.endLineNumber]))
+            .toEqual([["ks-editor-run-lines-running", true, 2, 3]])
+
+        dec.highlightLinesRange({start: 1, end: 1})
+        runLines.value = [{start: 4, end: 4, status: "breakpoint"}]
+        await nextTick()
+        expect(harness.collection.decorations.map(({options}) => options.className)).toEqual(["ks-editor-run-lines-breakpoint", "highlight-lines"])
+
+        runLines.value = undefined
+        await nextTick()
+        expect(harness.collection.decorations.map(({options}) => options.className)).toEqual(["highlight-lines"])
     })
 
     test("applying again replaces the previous set rather than adding to it", () => {

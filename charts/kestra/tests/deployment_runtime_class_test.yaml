@@ -1,0 +1,39 @@
+suite: Deployment runtimeClassName
+
+templates:
+  - templates/deployment.yaml
+
+tests:
+  - it: is not rendered when unset
+    set:
+      deployments:
+        standalone:
+          enabled: true
+    asserts:
+      - notExists:
+          path: spec.template.spec.runtimeClassName
+
+  - it: uses common.runtimeClassName when set globally
+    set:
+      common:
+        runtimeClassName: gvisor
+      deployments:
+        standalone:
+          enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.runtimeClassName
+          value: gvisor
+
+  - it: uses the deployment-level value over common
+    set:
+      common:
+        runtimeClassName: runc
+      deployments:
+        standalone:
+          enabled: true
+          runtimeClassName: gvisor
+    asserts:
+      - equal:
+          path: spec.template.spec.runtimeClassName
+          value: gvisor

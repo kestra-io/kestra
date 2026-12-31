@@ -2,6 +2,9 @@
     <path
         v-if="path?.length"
         :id="id"
+        data-test="topology-edge"
+        :data-source="source"
+        :data-target="target"
         :class="classes"
         :d="path[0]"
         :marker-end="markerEnd"

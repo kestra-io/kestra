@@ -46,8 +46,8 @@ export function useSelectedTaskRun(source: SelectedTaskRunSource) {
     }
 
     const currentAttemptIndex = computed(() => {
-        const attemptCount = attempts(currentTaskRun.value).length
-        return Math.min(source.attemptIndex?.() ?? 0, Math.max(0, attemptCount - 1))
+        const lastIndex = Math.max(0, attempts(currentTaskRun.value).length - 1)
+        return Math.min(source.attemptIndex?.() ?? lastIndex, lastIndex)
     })
 
     const selectedAttempt = computed(() => attempts(currentTaskRun.value)[currentAttemptIndex.value])

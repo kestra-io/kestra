@@ -397,6 +397,7 @@ JDBC queue tables — this is irreversible. Back up your database before upgradi
 | common.replicas | int | `1` | Number of pod replicas to run. |
 | common.resources | object | `{}` | Resource requests and limits for containers. |
 | common.revisionHistoryLimit | int | `10` | Number of old ReplicaSets to retain for rollback. |
+| common.runtimeClassName | string | `""` | RuntimeClass for pods, e.g. `gvisor` to run them in a sandbox. Overridable per deployment. |
 | common.securityContext | object | `{}` | Security context settings for containers. |
 | common.startupProbe | object | `{"failureThreshold":120,"httpGet":{"path":"/health","port":"management"},"initialDelaySeconds":1,"periodSeconds":1,"successThreshold":1,"timeoutSeconds":1}` | Startup probe configuration to verify app starts correctly. |
 | common.strategy | object | `{}` | Deployment update strategy. |

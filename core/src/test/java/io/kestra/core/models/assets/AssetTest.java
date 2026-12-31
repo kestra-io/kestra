@@ -98,6 +98,18 @@ class AssetTest {
     }
 
     @Test
+    void shouldStampTheDeletionTimeWhenDeleting() {
+        Instant createdAt = Instant.now().minus(3, ChronoUnit.DAYS);
+        Custom asset = Custom.builder().namespace("io.kestra").id("my-asset").type("EC2").created(createdAt).updated(createdAt).build();
+
+        Asset deleted = asset.toDeleted();
+
+        assertThat(deleted.isDeleted()).isTrue();
+        assertThat(deleted.getCreated()).isEqualTo(createdAt);
+        assertThat(deleted.getUpdated()).isAfter(createdAt);
+    }
+
+    @Test
     void shouldKeepIncomingTypeWhenThereIsNoPreviousAsset() {
         // Given
         Custom incoming = Custom.builder().namespace("io.kestra").id("my-asset").type("EC2").build();
@@ -222,6 +234,31 @@ class AssetTest {
         assertThat(updated.getMetadata()).extracting("m").isEqualTo(Map.of("x", 1, "y", 2));
     }
 
+    @ParameterizedTest
+    @CsvSource({ Asset.ADDRESSES_METADATA_KEY, Asset.LEARNED_ADDRESSES_METADATA_KEY })
+    void shouldReplaceAListOneWriterOwnsWhenAWriteGivesIt(String key) {
+        Custom previous = Custom.builder().namespace("io.kestra").id("db").type("Database")
+            .metadata(Map.of(key, List.of("34.140.197.114"))).build();
+        Custom incoming = Custom.builder().namespace("io.kestra").id("db").type("Database")
+            .metadata(Map.of(key, List.of("35.189.255.73"))).build();
+
+        Asset updated = incoming.toUpdated(previous);
+
+        assertThat(updated.getMetadata()).containsEntry(key, List.of("35.189.255.73"));
+    }
+
+    @Test
+    void shouldKeepTheStoredAddressListWhenAWriteLeavesItOut() {
+        Custom previous = Custom.builder().namespace("io.kestra").id("db").type("Database")
+            .metadata(Map.of(Asset.ADDRESSES_METADATA_KEY, List.of("34.140.197.114"))).build();
+        Custom incoming = Custom.builder().namespace("io.kestra").id("db").type("Database")
+            .metadata(Map.of("database", "analytics")).build();
+
+        Asset updated = incoming.toUpdated(previous);
+
+        assertThat(updated.getMetadata()).containsEntry(Asset.ADDRESSES_METADATA_KEY, List.of("34.140.197.114"));
+    }
+
     @Test
     void shouldReadTheSystemPropertiesDeclaredAtRootLevel() throws JsonProcessingException {
         Asset asset = JacksonMapper.ofYaml().readValue(
@@ -303,6 +340,21 @@ class AssetTest {
     void shouldKeepPreviousPartOfWhenIncomingIsNull() {
         Asset previous = External.builder().id("web-1").build().withPartOf(new AssetRelationRef("dep-1", null, null));
         Asset incoming = External.builder().id("web-1").build();
+
+        incoming.toUpdated(previous, false);
+
+        assertThat(incoming.getPartOf()).isEqualTo(new AssetRelationRef("dep-1", null, null));
+    }
+
+    @Test
+    void shouldKeepPreviousPartOfWhenIncomingIsTheHiddenMarker() throws Exception {
+        Asset previous = External.builder().id("web-1").build().withPartOf(new AssetRelationRef("dep-1", null, null));
+        Asset incoming = JacksonMapper.ofYaml().readValue("""
+            id: web-1
+            type: io.kestra.core.models.assets.External
+            partOf:
+              hidden: true
+            """, Asset.class);
 
         incoming.toUpdated(previous, false);
 
@@ -419,5 +471,29 @@ class AssetTest {
         assertThat(withSlashes.fullId()).isEqualTo("//compute.googleapis.com/projects/p/zones/z/instances/vm-1");
         assertThat(unchanged.fullId()).isNull();
         assertThat(received).isEqualTo(sent);
+    }
+
+    @Test
+    void shouldKeepTheFullIdOfADeclaredAssetWhoseIdWasShortenedWhenRemovingUndeclarableMetadata() {
+        String fullId = "//compute.googleapis.com/projects/p/zones/z/instances/vm-1";
+        Map<String, Object> metadata = new HashMap<>();
+        metadata.put(Asset.SYSTEM_METADATA_PREFIX + "source", "terraform");
+        Custom declared = Custom.builder().namespace("io.kestra").id(fullId).type("VM").metadata(metadata).build();
+
+        declared.removeUndeclarableMetadata();
+
+        assertThat(declared.getMetadata()).containsEntry(Asset.FULL_ID_METADATA_KEY, fullId);
+        assertThat(declared.getMetadata()).doesNotContainKey(Asset.SYSTEM_METADATA_PREFIX + "source");
+    }
+
+    @Test
+    void shouldDropAFullIdThatIsNotTheAssetsOwnWhenRemovingUndeclarableMetadata() {
+        Map<String, Object> metadata = new HashMap<>();
+        metadata.put(Asset.FULL_ID_METADATA_KEY, "//compute.googleapis.com/projects/p/zones/z/instances/other");
+        Custom declared = Custom.builder().namespace("io.kestra").id("my-asset").type("VM").metadata(metadata).build();
+
+        declared.removeUndeclarableMetadata();
+
+        assertThat(declared.getMetadata()).doesNotContainKey(Asset.FULL_ID_METADATA_KEY);
     }
 }

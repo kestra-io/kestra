@@ -48,11 +48,16 @@ export function useContextButtons() {
     const apiStore = useApiStore()
     const lastNewsReadDate = useStorage<string | null>(storageKeys.LAST_NEWS_READ_DATE, null)
     const newsUnread = computed<boolean>(() => {
-        const feeds = apiStore.feeds
-        return Boolean(
-            lastNewsReadDate.value === null ||
-            (feeds?.[0] && (new Date(lastNewsReadDate.value) < new Date(feeds[0].publicationDate))),
-        )
+        const latestPublicationDate = apiStore.feeds?.[0]?.publicationDate
+        if (!latestPublicationDate) {
+            return false
+        }
+        if (!lastNewsReadDate.value) {
+            return true
+        }
+        const lastReadMs = Date.parse(lastNewsReadDate.value)
+        const latestMs = Date.parse(latestPublicationDate)
+        return Number.isNaN(lastReadMs) || (!Number.isNaN(latestMs) && lastReadMs < latestMs)
     })
 
     const notificationsStore = useNotificationsStore()

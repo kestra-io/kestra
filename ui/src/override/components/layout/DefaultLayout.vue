@@ -1,7 +1,7 @@
 <template>
     <LeftMenu v-if="miscStore.configs" :collapsed="layoutStore.sideMenuCollapsed" @menu-collapse="onMenuCollapse" />
     <RouteTabsSidebar v-if="miscStore.configs" />
-    <main>
+    <main ref="content">
         <Errors v-if="coreStore.error" :code="coreStore.error" />
         <slot v-else />
     </main>
@@ -19,12 +19,15 @@
     import Errors from "../../../components/errors/Errors.vue"
     import ContextDrawer from "../../../components/ContextDrawer.vue"
     import SurveyDialog from "../../../components/SurveyDialog.vue"
-    import {onMounted, ref, watch} from "vue"
+    import {onMounted, ref, useTemplateRef, watch} from "vue"
+    import {useNavigationMotion} from "../../../composables/useNavigationMotion"
     import {useSurveySkip} from "../../../composables/useSurveyData"
     import {useCoreStore} from "../../../stores/core"
     import {useMiscStore} from "override/stores/misc"
     import {useLayoutStore} from "../../../stores/layout"
     import {storageKeys} from "../../../utils/constants"
+
+    useNavigationMotion(useTemplateRef<HTMLElement>("content"))
 
     const coreStore = useCoreStore()
     const miscStore = useMiscStore()

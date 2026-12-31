@@ -1,10 +1,16 @@
 import {describe, it, expect, afterAll, beforeEach, vi} from "vitest"
-import {defineComponent, ref} from "vue"
+import {defineComponent, nextTick, ref} from "vue"
+import {useStorage} from "@vueuse/core"
+import {storageKeys} from "../../utils/constants"
 const mockAiEnabled = ref(true)
 vi.mock("../../../src/composables/useAiEnabled", () => ({useAiEnabled: () => mockAiEnabled}))
-const mockFeeds: {value: Array<{publicationDate: string}>} = {value: []}
+const mockFeeds = ref<Array<{publicationDate: string}>>([])
 vi.mock("../../stores/api", () => ({
-    useApiStore: () => ({feeds: mockFeeds.value}),
+    useApiStore: () => ({
+        get feeds() {
+            return mockFeeds.value
+        },
+    }),
 }))
 
 const mockUnreadCount = {value: 0}
@@ -95,6 +101,28 @@ describe("useContextButtons news unread", () => {
 
         const {buttons} = mountButtons()
 
+        expect(buttons.news.unread?.value).toBe(false)
+    })
+
+    it("is read when no read date has been stored yet and feeds are empty or loading", () => {
+        mockFeeds.value = []
+
+        const {buttons} = mountButtons()
+
+        expect(buttons.news.unread?.value).toBe(false)
+    })
+
+    it("becomes unread when feeds arrive with no stored read date, then clears once read", async () => {
+        const {buttons} = mountButtons()
+        expect(buttons.news.unread?.value).toBe(false)
+
+        mockFeeds.value = [{publicationDate: "2024-01-01T00:00:00Z"}]
+        await nextTick()
+        expect(buttons.news.unread?.value).toBe(true)
+
+        const readDate = useStorage<string | null>(storageKeys.LAST_NEWS_READ_DATE, null)
+        readDate.value = "2024-01-01T00:00:00Z"
+        await nextTick()
         expect(buttons.news.unread?.value).toBe(false)
     })
 })

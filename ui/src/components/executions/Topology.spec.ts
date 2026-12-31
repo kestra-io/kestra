@@ -176,7 +176,7 @@ describe("executions/Topology expanded subflow", () => {
 
         expect(store.findExecutions).toHaveBeenCalledWith(expect.objectContaining({
             "filters[triggerExecutionId][EQUALS]": "root",
-            "filters[startDate][GREATER_THAN_OR_EQUAL_TO]": "2026-10-28T10:00:00Z",
+            "filters[startDate][GREATER_THAN_OR_EQUAL_TO]": "2026-10-28T10:00:00.000Z",
             commit: false,
         }))
         expect(store.findExecutions).not.toHaveBeenCalledWith(expect.objectContaining({"filters[kind][IN]": expect.anything()}))
@@ -254,5 +254,60 @@ describe("executions/Topology expanded subflow", () => {
 
         expect(store.findExecutions).toHaveBeenCalledTimes(1)
         expect(store.subscribeToExecution).not.toHaveBeenCalled()
+    })
+})
+
+describe("executions/Topology subflow inside LoopUntil", () => {
+    const loopUntilGraph = {
+        nodes: [
+            {uid: "until", type: "io.kestra.core.models.hierarchies.GraphTask", task: {id: "until", type: "io.kestra.plugin.core.flow.LoopUntil"}},
+            {uid: "until.call", type: "io.kestra.core.models.hierarchies.GraphTask", task: {id: "call", type: "io.kestra.plugin.core.flow.Subflow"}},
+        ],
+        edges: [],
+        clusters: [],
+    }
+    const callRun = (id: string, startDate: string) => ({id, executionId: "root", taskId: "call", state: {current: "RUNNING", startDate}})
+
+    beforeEach(() => {
+        vi.useFakeTimers()
+        setActivePinia(createPinia())
+    })
+
+    afterEach(() => {
+        vi.useRealTimers()
+    })
+
+    it("shouldFollowTheChildOfTheNewRunWhenAnIterationReplacesTheTaskRun", async () => {
+        const {store, subscriptions, expand} = setup({
+            taskRunList: [callRun("call-run-1", "2026-10-28T10:01:00Z")],
+            graph: loopUntilGraph,
+            children: [child("child-1", "call-run-1"), child("child-2", "call-run-2")],
+        })
+        await flushPromises()
+        expand(["until.call"])
+        await flushPromises()
+        expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-1"])
+
+        store.execution = {...store.execution, taskRunList: [callRun("call-run-2", "2026-10-28T10:02:00Z")]} as never
+        await flushPromises()
+
+        expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-1", "child-2"])
+        expect(subscriptions[0].close).toHaveBeenCalled()
+    })
+
+    it("shouldRoundTheSearchStartDownToTheMillisecond", async () => {
+        const {store, expand} = setup({
+            taskRunList: [callRun("call-run-1", "2026-10-28T10:01:00.158255Z")],
+            graph: loopUntilGraph,
+            children: [child("child-1", "call-run-1")],
+        })
+        await flushPromises()
+
+        expand(["until.call"])
+        await flushPromises()
+
+        expect(store.findExecutions).toHaveBeenCalledWith(expect.objectContaining({
+            "filters[startDate][GREATER_THAN_OR_EQUAL_TO]": "2026-10-28T10:01:00.158Z",
+        }))
     })
 })

@@ -34,6 +34,10 @@ public class ExecutionDelay implements HasUID {
     @Override
     @JsonIgnore
     public String uid() {
+        if (delayType == DelayType.LOOP_UNTIL_MAX_DURATION) {
+            return String.join("_", executionId, taskRunId, "maxDuration");
+        }
+
         return String.join("_", executionId, taskRunId);
     }
 
@@ -52,5 +56,6 @@ public class ExecutionDelay implements HasUID {
         RESTART_FAILED_FLOW,
         RESTART_FLOWABLE,
         CONTINUE_FLOWABLE,
+        LOOP_UNTIL_MAX_DURATION,
     }
 }

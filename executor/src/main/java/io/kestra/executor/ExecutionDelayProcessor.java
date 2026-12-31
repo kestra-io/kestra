@@ -169,6 +169,16 @@ public class ExecutionDelayProcessor {
                         && execution.getState().getCurrent() != State.Type.KILLING
                         && !execution.getState().isTerminated()
                 ) {
+                    Optional<ExecutionWithTaskRun> retryingTaskRun = executionService.findExecutionWithTaskRun(execution, executionDelay.getTaskRunId());
+                    if (retryingTaskRun.isEmpty() || !retryingTaskRun.get().taskRun().getState().isRetrying()) {
+                        log.debug(
+                            "Skipping the expired retry delay of the task run '{}' of the execution '{}': it is no longer retrying.",
+                            executionDelay.getTaskRunId(),
+                            execution.getId()
+                        );
+                        return null;
+                    }
+
                     FlowWithSource flow = flowMetaStore.findByExecutionForRuntime(execution).orElseThrow(() -> new FlowNotFoundException(execution));
                     Execution newAttempt = executionService.retryTask(
                         execution,
@@ -202,6 +212,14 @@ public class ExecutionDelayProcessor {
                 ) {
                     Execution newExecution = executionService.retryWaitFor(executor.getExecution(), executionDelay.getTaskRunId());
                     executor = executor.withExecution(newExecution, "continueLoop");
+                }
+                else if (
+                    executionDelay.getDelayType().equals(ExecutionDelay.DelayType.LOOP_UNTIL_MAX_DURATION)
+                        && execution.getState().getCurrent() != State.Type.KILLING
+                        && !execution.getState().isTerminated()
+                ) {
+                    FlowWithSource flow = flowMetaStore.findByExecutionForRuntime(execution).orElseThrow(() -> new FlowNotFoundException(execution));
+                    executor = executorService.handleLoopUntilMaxDuration(executor.withFlow(flow), executionDelay.getTaskRunId());
                 }
                 // Handle flowable retries (RETRY_FLOWABLE): wipe the flowable's children and run it again
                 // Skip if the execution is being killed so the retry does not race the kill

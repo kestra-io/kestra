@@ -1,0 +1,22 @@
+id: loopuntil-max-duration-retrying-child
+namespace: io.kestra.tests
+
+tasks:
+  - id: loop
+    type: io.kestra.plugin.core.flow.LoopUntil
+    condition: "{{ false }}"
+    failOnMaxReached: false
+    checkFrequency:
+      interval: PT1S
+      maxDuration: PT3S
+    tasks:
+      - id: retrying_child
+        type: io.kestra.plugin.core.execution.Fail
+        retry:
+          type: constant
+          interval: PT1M
+          maxAttempts: 3
+
+  - id: after_loop
+    type: io.kestra.plugin.core.log.Log
+    message: loop ended

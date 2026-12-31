@@ -1,0 +1,19 @@
+id: loopuntil-max-duration-running-child-continue
+namespace: io.kestra.tests
+
+tasks:
+  - id: loop
+    type: io.kestra.plugin.core.flow.LoopUntil
+    condition: "{{ false }}"
+    failOnMaxReached: false
+    checkFrequency:
+      interval: PT1S
+      maxDuration: PT3S
+    tasks:
+      - id: slow_child
+        type: io.kestra.plugin.core.flow.Sleep
+        duration: PT1M
+
+  - id: after_loop
+    type: io.kestra.plugin.core.log.Log
+    message: loop ended

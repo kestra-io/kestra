@@ -117,6 +117,9 @@ spec:
       {{- with (default $common.priorityClassName $content.priorityClassName) }}
       priorityClassName: {{ . }}
       {{- end }}
+      {{- with (default $common.runtimeClassName $content.runtimeClassName) }}
+      runtimeClassName: {{ . }}
+      {{- end }}
       {{- if $global.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml $global.imagePullSecrets | nindent 8 }}

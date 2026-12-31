@@ -16,6 +16,7 @@ import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.sla.SLA;
 import io.kestra.core.models.flows.sla.types.ExecutionAssertionSLA;
+import io.kestra.core.runners.WorkerTaskResult;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.plugin.core.flow.Loop;
 import io.kestra.plugin.core.log.Log;
@@ -114,6 +115,48 @@ class ExecutorServiceTest {
         // belong to the parent execution's own completion, not to each loop iteration's sub-execution
         assertThat(result.getExecution().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
         assertThat(result.getExecution().getTaskRunList()).extracting(TaskRun::getTaskId).containsExactly("inner");
+    }
+
+    @Test
+    void shouldGiveDynamicTaskRunsTheTenantOfTheirExecution() throws Exception {
+        var task = Log.builder().id("task").type(Log.class.getName()).message("hello").build();
+        var flow = Flow.builder().tenantId("tenant").namespace("io.kestra.unit-test").id(IdUtils.create()).tasks(List.of(task)).build();
+        var taskRun = TaskRun.builder()
+            .tenantId("tenant")
+            .id(IdUtils.create())
+            .executionId(IdUtils.create())
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .taskId(task.getId())
+            .state(new State())
+            .build();
+        var execution = Execution.builder()
+            .tenantId("tenant")
+            .id(taskRun.getExecutionId())
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .flowRevision(1)
+            .taskRunList(List.of(taskRun))
+            .state(new State())
+            .build();
+        var dynamicTaskRun = TaskRun.builder()
+            .id(IdUtils.create())
+            .executionId(execution.getId())
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .taskId("dynamic")
+            .parentTaskRunId(taskRun.getId())
+            .state(new State())
+            .build();
+        var executor = new ExecutorContext(execution, FlowWithSource.of(flow, "flow-source"));
+
+        executorService.addWorkerTaskResult(
+            executor,
+            executor::getFlow,
+            new WorkerTaskResult(taskRun.withState(State.Type.RUNNING), List.of(dynamicTaskRun), null)
+        );
+
+        assertThat(executor.getExecution().findTaskRunByTaskRunId(dynamicTaskRun.getId()).getTenantId()).isEqualTo("tenant");
     }
 
     @Test

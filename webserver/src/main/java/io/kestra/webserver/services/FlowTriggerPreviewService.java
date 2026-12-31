@@ -239,7 +239,7 @@ public class FlowTriggerPreviewService {
             } catch (IllegalVariableEvaluationException e) {
                 if (isNotRunInPreview(e)) {
                     notPreviewable.add(id);
-                } else if (e.getCause() == null) {
+                } else if (e.getCause() == null || e.isMissingAttribute()) {
                     renderErrors.put(id, e.getMessage());
                 } else {
                     log.warn("The input '{}' of the Flow trigger '{}' on '{}.{}' could not be rendered.", id, trigger.getId(), flow.getNamespace(), flow.getId(), e);

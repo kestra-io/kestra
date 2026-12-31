@@ -52,6 +52,11 @@ public class LocalStorage implements StorageInterface {
         if (!Files.exists(this.basePath)) {
             Files.createDirectories(this.basePath);
         }
+
+        // Each top-level directory of the host would be served as the storage of the tenant with the same name.
+        if (this.basePath.toRealPath().getParent() == null) {
+            throw new KestraRuntimeException("The base path '%s' of the local storage must not be the root of the filesystem.".formatted(this.basePath));
+        }
     }
 
     protected Path getLocalPath(String tenantId, URI uri) {

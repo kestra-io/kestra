@@ -186,7 +186,7 @@ export async function saveFlow(page: Page) {
 export async function fetchFlowSource(request: APIRequestContext, baseURL: string, flowId: string): Promise<string> {
     const auth = `Basic ${Buffer.from(`${shared.username}:${shared.password}`).toString("base64")}`
     const response = await request.get(
-        `${baseURL}/api/v1/flows/${shared.namespace}/${flowId}?source=true`,
+        `${baseURL}/api/v1/${shared.tenant}/flows/${shared.namespace}/${flowId}?source=true`,
         {headers: {Authorization: auth, Accept: "application/json"}},
     )
     expect(response.status()).toBe(200)

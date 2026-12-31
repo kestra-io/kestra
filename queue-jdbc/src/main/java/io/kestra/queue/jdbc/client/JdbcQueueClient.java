@@ -51,12 +51,23 @@ public class JdbcQueueClient {
     @Getter
     private final JdbcQueueConfiguration configuration;
 
+    /**
+     * Notifies a realtime wake-up mechanism after a publish transaction ends, so a waiting
+     * subscriber's poll loop can be woken early instead of waiting out its full backoff. Only
+     * present on Postgres; on other dialects this is {@code null} and publish behaves exactly as
+     * before.
+     */
+    @Nullable
+    private final QueueChangeNotifier changeNotifier;
+
     @Inject
     public JdbcQueueClient(@Named("queues") JdbcTableConfig jdbcTableConfig,
-        final QueueJdbcDataSourceProvider queueJdbcDataSourceProvider, JdbcQueueConfiguration configuration) {
+        final QueueJdbcDataSourceProvider queueJdbcDataSourceProvider, JdbcQueueConfiguration configuration,
+        @Nullable QueueChangeNotifier changeNotifier) {
         this.queueTable = DSL.table(jdbcTableConfig.table());
         this.dslContextWrapper = queueJdbcDataSourceProvider.wrapper();
         this.configuration = configuration;
+        this.changeNotifier = changeNotifier;
     }
 
     private boolean isUnsupportedUnicode(DataException e) {
@@ -81,6 +92,16 @@ public class JdbcQueueClient {
         return false;
     }
 
+    /**
+     * Normalizes a routing key the same way it is stored in the {@code routing_key} column
+     * (empty treated as absent), so the realtime wake-up signal targets the same partitioning as
+     * the data itself.
+     */
+    @Nullable
+    private static String normalizeRoutingKey(@Nullable String routingKey) {
+        return (routingKey == null || routingKey.isEmpty()) ? null : routingKey;
+    }
+
     public void publish(String queue, @Nullable String routingKey, String key, String value) throws QueueException {
         try {
             dslContextWrapper.joinTransactionIfPresent(configuration ->
@@ -90,13 +111,17 @@ public class JdbcQueueClient {
                     .columns(COLUMNS)
                     .values(
                         queue,
-                        (routingKey == null || routingKey.isEmpty()) ? null : routingKey,
+                        normalizeRoutingKey(routingKey),
                         key,
                         JdbcJsonbUtils.valueOf(value),
                         Instant.now()
                     )
                     .execute();
             });
+
+            if (changeNotifier != null) {
+                dslContextWrapper.runAfterTransaction(() -> changeNotifier.notifyChange(queue, normalizeRoutingKey(routingKey)));
+            }
         } catch (DataException e) { // The exception is from the data itself, not the database/network/driver so instead of fail fast, we throw a recoverable QueueException
             // Postgres refuses JSONB payloads with unsupported Unicode escape sequences such as '\0000'
             // or lone UTF-16 surrogates. Convert those into a recoverable queue error.
@@ -130,6 +155,9 @@ public class JdbcQueueClient {
     public record PublishedMessage(String queue, String routingKey, String key, String value) {
     }
 
+    private record Target(String queue, @Nullable String routingKey) {
+    }
+
     public void publish(List<PublishedMessage> messages) throws QueueException {
         try {
             dslContextWrapper.joinTransactionIfPresent(configuration ->
@@ -142,7 +170,7 @@ public class JdbcQueueClient {
                 for (PublishedMessage entry : messages) {
                     insert = insert.values(
                         entry.queue,
-                        (entry.routingKey == null || entry.routingKey.isEmpty()) ? null : entry.routingKey,
+                        normalizeRoutingKey(entry.routingKey),
                         entry.key,
                         JdbcJsonbUtils.valueOf(entry.value),
                         now
@@ -151,6 +179,14 @@ public class JdbcQueueClient {
 
                 insert.execute();
             });
+
+            if (changeNotifier != null) {
+                List<Target> targets = messages.stream()
+                    .map(message -> new Target(message.queue(), normalizeRoutingKey(message.routingKey())))
+                    .distinct()
+                    .toList();
+                dslContextWrapper.runAfterTransaction(() -> targets.forEach(target -> changeNotifier.notifyChange(target.queue(), target.routingKey())));
+            }
         } catch (DataException e) { // The exception is from the data itself, not the database/network/driver so instead of fail fast, we throw a recoverable QueueException
             // Postgres refuses JSONB payloads with unsupported Unicode escape sequences such as '\0000'
             // or lone UTF-16 surrogates. Convert those into a recoverable queue error.

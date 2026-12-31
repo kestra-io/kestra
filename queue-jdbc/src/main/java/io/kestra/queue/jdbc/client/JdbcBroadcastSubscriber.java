@@ -10,7 +10,9 @@ import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.queues.QueueService;
 import io.kestra.core.queues.event.Event;
 import io.kestra.core.services.IgnoreExecutionService;
+import io.kestra.queue.poller.QueueWaker;
 
+import jakarta.annotation.Nullable;
 import lombok.extern.slf4j.Slf4j;
 
 /** Also re-reads the offsets of the last {@code lateCommitWindow} not yet delivered, as a message can commit after a higher offset was polled. */
@@ -21,6 +23,7 @@ public class JdbcBroadcastSubscriber<T extends Event> extends JdbcSubscriber<T> 
 
     private final long lateCommitWindowNanos;
     private final long recheckIntervalNanos;
+    private final long wakeRecheckIntervalNanos;
 
     private Long maxOffset = null;
     // every offset up to this one was either delivered or has been missing for longer than the late commit window
@@ -30,7 +33,16 @@ public class JdbcBroadcastSubscriber<T extends Event> extends JdbcSubscriber<T> 
     // the floor is advanced to the max offset of a mark once the mark is older than the window
     private final Deque<PolledMark> polledMarks = new ArrayDeque<>();
     private long lastRecheck = System.nanoTime();
+    // set when a notification woke the subscriber and no new message explained it yet, which is what a late commit looks like
+    private boolean unexplainedWake = false;
+    private long lastWakeRecheck;
 
+    /**
+     * @deprecated use the overload taking a {@link QueueWakeRegistry} — kept so existing callers
+     *             built against the pre-{@link QueueWakeRegistry} signature keep compiling; they
+     *             simply get no realtime wake-up.
+     */
+    @Deprecated
     public JdbcBroadcastSubscriber(
         Class<T> cls,
         QueueService queueService,
@@ -38,10 +50,34 @@ public class JdbcBroadcastSubscriber<T extends Event> extends JdbcSubscriber<T> 
         String queueName,
         MetricRegistry metricRegistry,
         IgnoreExecutionService ignoreExecutionService) {
-        super(cls, queueService, jdbcQueueClient, queueName, metricRegistry, ignoreExecutionService);
+        this(cls, queueService, jdbcQueueClient, queueName, metricRegistry, ignoreExecutionService, null);
+    }
+
+    public JdbcBroadcastSubscriber(
+        Class<T> cls,
+        QueueService queueService,
+        JdbcQueueClient jdbcQueueClient,
+        String queueName,
+        MetricRegistry metricRegistry,
+        IgnoreExecutionService ignoreExecutionService,
+        @Nullable QueueWakeRegistry wakeRegistry) {
+        super(cls, queueService, jdbcQueueClient, queueName, metricRegistry, ignoreExecutionService, wakeRegistry);
 
         this.lateCommitWindowNanos = jdbcQueueClient.getConfiguration().lateCommitWindow().toNanos();
         this.recheckIntervalNanos = jdbcQueueClient.getConfiguration().lateCommitRecheckInterval().toNanos();
+        this.wakeRecheckIntervalNanos = jdbcQueueClient.getConfiguration().maxPollInterval().toNanos();
+        this.lastWakeRecheck = System.nanoTime() - wakeRecheckIntervalNanos;
+    }
+
+    @Override
+    protected QueueWaker waker() {
+        QueueWaker waker = super.waker();
+        return max ->
+        {
+            boolean woken = waker.await(max);
+            unexplainedWake |= woken;
+            return woken;
+        };
     }
 
     @Override
@@ -55,6 +91,7 @@ public class JdbcBroadcastSubscriber<T extends Event> extends JdbcSubscriber<T> 
         if (!offsets.isEmpty()) {
             offsets.forEach(this::markDelivered);
             maxOffset = offsets.getLast();
+            unexplainedWake = false;
         }
 
         return offsets.size() + deliverLateCommits(messageConsumer);
@@ -83,10 +120,15 @@ public class JdbcBroadcastSubscriber<T extends Event> extends JdbcSubscriber<T> 
 
     private int deliverLateCommits(Consumer<List<byte[]>> messageConsumer) {
         long now = System.nanoTime();
-        if (now - lastRecheck < recheckIntervalNanos) {
+        boolean wakeRecheck = unexplainedWake && now - lastWakeRecheck >= wakeRecheckIntervalNanos;
+        if (!wakeRecheck && now - lastRecheck < recheckIntervalNanos) {
             return 0;
         }
         lastRecheck = now;
+        if (wakeRecheck) {
+            lastWakeRecheck = now;
+            unexplainedWake = false;
+        }
 
         if (polledMarks.isEmpty() || polledMarks.getLast().maxOffset() != maxOffset) {
             polledMarks.addLast(new PolledMark(now, maxOffset));

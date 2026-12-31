@@ -12,7 +12,9 @@ dependencies {
     implementation project(":queue-jdbc")
 
     implementation("io.micronaut.sql:micronaut-jooq")
-    runtimeOnly("org.postgresql:postgresql")
+    // implementation (not runtimeOnly): PgQueueListener needs org.postgresql.PGConnection/PGNotification
+    // at compile time to LISTEN/NOTIFY for the realtime queue wake-up.
+    implementation("org.postgresql:postgresql")
 
     testAnnotationProcessor project(":processor")
     testImplementation project(path: ':core', configuration: 'testArtifacts')

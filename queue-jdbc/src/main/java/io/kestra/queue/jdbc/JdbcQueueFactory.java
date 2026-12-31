@@ -34,28 +34,32 @@ public class JdbcQueueFactory implements QueueFactoryInterface, Closeable {
     @Override
     public <Q extends DispatchEvent> DispatchQueueInterface<Q> dispatchQueue(Class<Q> clazz) {
         return new JdbcDispatchQueue<>(
-            clazz, dependencies.queueService(), dependencies.jdbcQueueClient(), dependencies.executorsUtils(), dependencies.metricRegistry(), dependencies.ignoreExecutionService()
+            clazz, dependencies.queueService(), dependencies.jdbcQueueClient(), dependencies.executorsUtils(), dependencies.metricRegistry(), dependencies.ignoreExecutionService(),
+            dependencies.queueWakeRegistry()
         );
     }
 
     @Override
     public <Q extends KeyedDispatchEvent> KeyedDispatchQueueInterface<Q> keyedDispatchQueue(Class<Q> clazz) {
         return new JdbcKeyedDispatchQueue<>(
-            clazz, dependencies.queueService(), dependencies.jdbcQueueClient(), dependencies.executorsUtils(), dependencies.metricRegistry(), dependencies.ignoreExecutionService()
+            clazz, dependencies.queueService(), dependencies.jdbcQueueClient(), dependencies.executorsUtils(), dependencies.metricRegistry(), dependencies.ignoreExecutionService(),
+            dependencies.queueWakeRegistry()
         );
     }
 
     @Override
     public <Q extends BroadcastEvent> BroadcastQueueInterface<Q> broadcastQueue(Class<Q> clazz) {
         return new JdbcBroadcastQueue<>(
-            clazz, dependencies.queueService(), dependencies.jdbcQueueClient(), dependencies.executorsUtils(), dependencies.metricRegistry(), dependencies.ignoreExecutionService()
+            clazz, dependencies.queueService(), dependencies.jdbcQueueClient(), dependencies.executorsUtils(), dependencies.metricRegistry(), dependencies.ignoreExecutionService(),
+            dependencies.queueWakeRegistry()
         );
     }
 
     @Override
     public <Q extends VNodeDispatchEvent> VNodeDispatchQueueInterface<Q> vNodeDispatchQueue(Class<Q> clazz, int vNodeCount) {
         return new JdbcVNodeDispatchQueue<>(
-            clazz, dependencies.queueService(), vNodeCount, dependencies.jdbcQueueClient(), dependencies.executorsUtils(), dependencies.metricRegistry(), dependencies.ignoreExecutionService()
+            clazz, dependencies.queueService(), vNodeCount, dependencies.jdbcQueueClient(), dependencies.executorsUtils(), dependencies.metricRegistry(), dependencies.ignoreExecutionService(),
+            dependencies.queueWakeRegistry()
         );
     }
 

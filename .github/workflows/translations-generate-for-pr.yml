@@ -116,7 +116,7 @@ jobs:
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           # SEC-2311: Gemini on Vertex AI as translator through WIF (no key).
-          workload_identity_provider: projects/956000344026/locations/global/workloadIdentityPools/github/providers/github
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: translator@kestra-dev.iam.gserviceaccount.com
 
       - name: Generate missing and stale translations

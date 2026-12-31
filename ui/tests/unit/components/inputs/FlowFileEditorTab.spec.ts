@@ -53,6 +53,7 @@ vi.mock("override/stores/namespaces", () => ({
     useNamespacesStore: () => ({
         readFile: vi.fn().mockResolvedValue({content: ""}),
         fileMetadata: vi.fn().mockResolvedValue({size: 0}),
+        trackFileRevision: vi.fn().mockResolvedValue(undefined),
     }),
 }))
 vi.mock("override/stores/misc", () => ({useMiscStore: () => ({configs: {}, openCopilot: vi.fn()})}))

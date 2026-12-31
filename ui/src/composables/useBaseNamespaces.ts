@@ -16,6 +16,11 @@ function base(namespace: string) {
 }
 
 const slashPrefix = (path: string) => (path.startsWith("/") ? path : `/${path}`)
+
+// The latest revision of each file an editor has open, so a save can tell that the file was saved from elsewhere in between.
+const openedFileRevisions = new Map<string, number | undefined>()
+
+const fileKey = (payload: {namespace: string; path: string}) => `${payload.namespace}:${slashPrefix(payload.path)}`
 export const safePath = (path: string) => encodeURIComponent(path).replace(/%2F/g, "/")
 export const VALIDATE = {validateStatus: (status: number) => status === 200 || status === 404}
 
@@ -196,6 +201,11 @@ export const useBaseNamespacesStore = () => {
         const URL = `${base(payload.namespace)}/files?path=${slashPrefix(safePath(payload.path))}`
         // Don't set Content-Type - the browser must generate the multipart boundary itself.
         await axios.post(URL, Utils.toFormData(DATA))
+
+        // a save from this page makes its own revision the one the open editor is based on
+        if (openedFileRevisions.has(fileKey(payload))) {
+            await trackFileRevision(payload)
+        }
     }
 
     async function fileRevisions(payload: {namespace: string; path: string}): Promise<{revision: number}[]> {
@@ -207,6 +217,25 @@ export const useBaseNamespacesStore = () => {
             console.error(e.message ?? "File not found")
             return []
         }
+    }
+
+    async function latestFileRevision(payload: {namespace: string; path: string}): Promise<number | undefined> {
+        const revisions = (await fileRevisions(payload)).flatMap(({revision}) => revision === undefined ? [] : [revision])
+        return revisions.length ? Math.max(...revisions) : undefined
+    }
+
+    /** Remembers the latest revision of a file as the one its editor is based on. Call it before reading the content, so a save landing in between is still reported. */
+    async function trackFileRevision(payload: {namespace: string; path: string}): Promise<void> {
+        openedFileRevisions.set(fileKey(payload), await latestFileRevision(payload))
+    }
+
+    /** Whether the file has a newer revision than the one its editor is based on, which a save would overwrite. */
+    async function isFileOutdated(payload: {namespace: string; path: string}): Promise<boolean> {
+        const opened = openedFileRevisions.get(fileKey(payload))
+        if (opened === undefined) return false
+
+        const latest = await latestFileRevision(payload)
+        return latest !== undefined && latest > opened
     }
 
     async function fileMetadata(payload: {namespace: string; path: string}) {
@@ -302,6 +331,8 @@ export const useBaseNamespacesStore = () => {
         fileMetadata,
         readFile,
         fileRevisions,
+        trackFileRevision,
+        isFileOutdated,
         searchFiles,
         importFileDirectory,
         moveFileDirectory,

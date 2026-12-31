@@ -35,6 +35,9 @@ common:
   # -- Priority class for scheduling pods.
   # @section -- common settings
   priorityClassName: ""
+  # -- RuntimeClass for pods, e.g. `gvisor` to run them in a sandbox. Overridable per deployment.
+  # @section -- common settings
+  runtimeClassName: ""
   # -- Deployment update strategy.
   # @section -- common settings
   strategy: {}

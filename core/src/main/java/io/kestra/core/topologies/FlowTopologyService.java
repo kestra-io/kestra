@@ -27,7 +27,6 @@ import io.kestra.core.repositories.FlowTopologyRepositoryInterface;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.services.ConditionService;
-import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.PebbleUtil;
 
@@ -93,7 +92,7 @@ public class FlowTopologyService {
             graph
                 .getNodes()
                 .stream()
-                .collect(Collectors.toMap(node -> IdUtils.fromParts(node.getNamespace(), node.getId()), Function.identity(), (node1, node2) -> node1))
+                .collect(Collectors.toMap(node -> node.getId() + "_" + node.getNamespace(), Function.identity(), (node1, node2) -> node1))
                 .values()
         );
 
@@ -107,7 +106,7 @@ public class FlowTopologyService {
 
             FlowNode flowNode = FlowNode.builder()
                 .id(flow.getId())
-                .uid(IdUtils.fromParts(flow.getNamespace(), flow.getId()))
+                .uid(flow.getNamespace() + "_" + flow.getId())
                 .namespace(flow.getNamespace())
                 .build();
 

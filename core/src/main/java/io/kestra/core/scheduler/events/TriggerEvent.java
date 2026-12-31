@@ -90,7 +90,7 @@ public interface TriggerEvent extends VNodeDispatchEvent, HasUID {
      */
     @Override
     default String key() {
-        return FlowId.routingKey(id().getTenantId(), id().getNamespace(), id().getFlowId());
+        return FlowId.uidWithoutRevision(FlowId.of(id().getTenantId(), id().getNamespace(), id().getFlowId(), null));
     }
 
     record Invalid(TriggerId id,

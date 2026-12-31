@@ -29,6 +29,6 @@ public class ConcurrencyLimit implements HasUID {
 
     @Override
     public String uid() {
-        return IdUtils.fromParts(this.tenantId, this.namespace, this.flowId);
+        return IdUtils.fromPartsAndSeparator('|', this.tenantId, this.namespace, this.flowId);
     }
 }

@@ -8,10 +8,18 @@ import {FILES_REFRESH_CONTENT_INJECTION_KEY, FILES_UPDATE_CONTENT_INJECTION_KEY}
 import type {Panel, TabLive} from "../../utils/multiPanelTypes"
 
 const saveOrCreateFile = vi.fn()
+const isFileOutdated = vi.fn()
+const confirmOutdatedFileSave = vi.fn()
 const flowStore: {haveChange: boolean; filesSaveAll?: (() => Promise<void>) | null} = {haveChange: false}
 
 vi.mock("override/stores/namespaces", () => ({
-    useNamespacesStore: () => ({saveOrCreateFile}),
+    useNamespacesStore: () => ({saveOrCreateFile, isFileOutdated}),
+}))
+vi.mock("vue-i18n", () => ({
+    useI18n: () => ({t: (key: string) => key}),
+}))
+vi.mock("../../utils/confirmOutdatedSave", () => ({
+    confirmOutdatedFileSave: (...args: unknown[]) => confirmOutdatedFileSave(...args),
 }))
 vi.mock("../../stores/flow", () => ({
     useFlowStore: () => flowStore,
@@ -187,6 +195,35 @@ describe("useFilesPanels save all", () => {
         expect(saveOrCreateFile).toHaveBeenCalledWith({namespace: "io.kestra.test", path: "data.txt", content: "edited"})
         expect((panels.value[0].tabs[0] as TabLive).dirty).toBe(false)
         expect(refreshedContents.value["data.txt"]).toEqual({content: "edited"})
+    })
+
+    it("should leave out a file saved from elsewhere when the user declines to overwrite it, and still save the others", async () => {
+        saveOrCreateFile.mockResolvedValue(undefined)
+        const {panels, updateContent} = mountWithTabs(["outdated.txt", "current.txt"])
+        for (const tab of panels.value[0].tabs as TabLive[]) {
+            updateContent({path: tab.uid.replace("code-", ""), content: "edited"})
+            tab.dirty = true
+        }
+        isFileOutdated.mockImplementation(async ({path}: {path: string}) => path === "outdated.txt")
+        confirmOutdatedFileSave.mockResolvedValue(false)
+
+        await flowStore.filesSaveAll!()
+
+        expect(confirmOutdatedFileSave).toHaveBeenCalledExactlyOnceWith(expect.any(Function), "outdated.txt")
+        expect(saveOrCreateFile).toHaveBeenCalledExactlyOnceWith({namespace: "io.kestra.test", path: "current.txt", content: "edited"})
+        expect((panels.value[0].tabs as TabLive[]).map(tab => tab.dirty)).toEqual([true, false])
+    })
+
+    it("should overwrite a file saved from elsewhere once the user confirms", async () => {
+        saveOrCreateFile.mockResolvedValue(undefined)
+        isFileOutdated.mockResolvedValue(true)
+        confirmOutdatedFileSave.mockResolvedValue(true)
+        const {panels} = editFile("data.txt", "edited")
+
+        await flowStore.filesSaveAll!()
+
+        expect(saveOrCreateFile).toHaveBeenCalledWith({namespace: "io.kestra.test", path: "data.txt", content: "edited"})
+        expect((panels.value[0].tabs[0] as TabLive).dirty).toBe(false)
     })
 
     it("should keep a file dirty when it was edited while it was being saved", async () => {

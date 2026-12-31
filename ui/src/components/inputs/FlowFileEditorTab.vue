@@ -117,6 +117,7 @@
     import {useReadOnlyYamlKeys} from "../../composables/useReadOnlyYamlKeys"
     import {useViolationMarkers} from "../../composables/useViolationMarkers"
     import {safePath} from "../../composables/useBaseNamespaces"
+    import {confirmOutdatedFileSave} from "../../utils/confirmOutdatedSave"
 
     import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
     import {KsEditor} from "@kestra-io/design-system"
@@ -205,6 +206,12 @@
             fileSize.value = undefined
         }
         if (bigFile.value || binaryFile.value) return
+
+        // read before the content: a save landing in between is then reported instead of silently overwritten
+        await namespacesStore.trackFileRevision({
+            namespace: fileNamespace.value,
+            path: props.path ?? "",
+        })
 
         const result = await namespacesStore.readFile({
             namespace: fileNamespace.value,
@@ -471,9 +478,10 @@
         if(!namespace.value || !props.path || props.flow || content === sendingContent.value) return
         sendingContent.value = content
         try {
+            const file = {namespace: namespace.value, path: props.path}
+            if (await namespacesStore.isFileOutdated(file) && !(await confirmOutdatedFileSave(t, props.path))) return
             await namespacesStore.saveOrCreateFile({
-                namespace: namespace.value,
-                path: props.path,
+                ...file,
                 content: content || "",
             })
             savedSourceNS.value = content

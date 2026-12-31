@@ -1,0 +1,18 @@
+id: loop-exit-parallel
+namespace: io.kestra.tests
+
+tasks:
+  - id: loop
+    type: io.kestra.plugin.core.flow.Loop
+    concurrencyLimit: 1
+    values: ["a", "b", "c", "d"]
+    tasks:
+      - id: parallel
+        type: io.kestra.plugin.core.flow.Parallel
+        tasks:
+          - id: exit
+            type: io.kestra.plugin.core.execution.Exit
+            state: SUCCESS
+          - id: sleep
+            type: io.kestra.plugin.core.flow.Sleep
+            duration: PT0.2S

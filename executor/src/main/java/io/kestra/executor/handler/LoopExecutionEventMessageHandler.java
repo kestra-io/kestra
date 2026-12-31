@@ -292,9 +292,8 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
     private Optional<ExecutorContext> handleRestarted(LoopExecutionEvent message) {
         return executionStateStore.lock(message.loopRun().parent().getId(), execution ->
         {
-            // handleRestarted should only come from a paused loop iteration that has been restarted
             if (!execution.getState().isPaused()) {
-                return executorService.handleFailedExecutionFromExecutor(new ExecutorContext(execution), new IllegalArgumentException("The execution should be paused."));
+                return null;
             }
 
             try {

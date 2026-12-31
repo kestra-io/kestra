@@ -1,0 +1,15 @@
+id: loop-pause-duration-concurrent
+namespace: io.kestra.tests
+
+tasks:
+  - id: loop
+    type: io.kestra.plugin.core.flow.Loop
+    concurrencyLimit: 2
+    values: [1, 2, 3, 4]
+    tasks:
+      - id: pause
+        type: io.kestra.plugin.core.flow.Pause
+        pauseDuration: PT1S
+  - id: after
+    type: io.kestra.plugin.core.log.Log
+    message: done

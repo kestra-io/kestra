@@ -682,6 +682,15 @@ public class LoopCaseTest {
         assertThat((String) taskOutputService.getOutputs(switchNumber2).get("value")).isEqualTo("2 b");
     }
 
+    public void loopPauseDurationConcurrent(Execution execution) {
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(execution.getTaskRunList()).extracting(TaskRun::getTaskId).contains("after");
+
+        var subExecutions = executionRepository.findLoopSubExecutions(execution.getTenantId(), execution.getId(), null);
+        assertThat(subExecutions).hasSize(4);
+        assertThat(subExecutions).allSatisfy(subExecution -> assertThat(subExecution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS));
+    }
+
     public void loopWithSubflow(Execution execution) {
         assertThat(execution.getTaskRunList()).hasSize(1);
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);

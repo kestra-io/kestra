@@ -7,9 +7,13 @@ import java.time.ZonedDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.slf4j.event.Level;
 
 import io.kestra.core.junit.annotations.KestraTest;
@@ -421,7 +425,7 @@ class DashboardControllerTest {
                     QueryFilter.builder()
                         .field(QueryFilter.Field.LABELS)
                         .operation(QueryFilter.Op.EQUALS)
-                        .value("a:c")
+                        .value(Map.of("a", "c"))
                         .build()
                 )
             ).build()
@@ -434,6 +438,72 @@ class DashboardControllerTest {
         assertThat(chartData).isNotNull();
         assertThat(chartData.getTotal()).isEqualTo(1);
         assertThat(chartData.getResults().get(0).get("execution_id")).isEqualTo(idForLabelAC);
+    }
+
+    @ParameterizedTest
+    @MethodSource("labelKeyFilters")
+    void shouldPreviewChartFilteredByALabelKeyWithoutValue(QueryFilter labelFilter, List<String> expectedLabels) {
+        String namespace = TestsUtils.randomNamespace();
+        Map<String, String> labelById = Map.of(
+            saveLabelledExecution(namespace, Map.of("a", "b")), "a:b",
+            saveLabelledExecution(namespace, Map.of("a", "c")), "a:c",
+            saveLabelledExecution(namespace, Map.of("a", "d", "x", "y")), "a:d"
+        );
+
+        String chartYaml = """
+            id: table_executions_chart_id
+            type: io.kestra.plugin.core.dashboard.chart.Table
+            data:
+              type: io.kestra.plugin.core.dashboard.data.Executions
+              columns:
+                execution_id:
+                  field: ID
+              where:
+                - field: NAMESPACE
+                  type: EQUAL_TO
+                  value: "%s"
+            """.formatted(namespace);
+        var previewRequest = new DashboardController.PreviewRequest(
+            chartYaml,
+            ChartFiltersOverrides.builder()
+                .filters(List.of(labelFilter))
+                .build()
+        );
+
+        PagedResults<Map<String, Object>> chartData = client.toBlocking().retrieve(
+            POST(DASHBOARD_PATH + "/charts/preview", previewRequest),
+            PagedResults.class
+        );
+
+        assertThat(chartData.getResults())
+            .extracting(row -> labelById.get((String) row.get("execution_id")))
+            .containsExactlyInAnyOrderElementsOf(expectedLabels);
+    }
+
+    static Stream<Arguments> labelKeyFilters() {
+        return Stream.of(
+            Arguments.of(labelFilter(QueryFilter.Op.IS_NOT_NULL, "x"), List.of("a:d")),
+            Arguments.of(labelFilter(QueryFilter.Op.IS_NULL, "x"), List.of("a:b", "a:c"))
+        );
+    }
+
+    private static QueryFilter labelFilter(QueryFilter.Op operation, String key) {
+        return QueryFilter.builder().field(QueryFilter.Field.LABELS).operation(operation).value(key).build();
+    }
+
+    private String saveLabelledExecution(String namespace, Map<String, String> labels) {
+        String id = IdUtils.create();
+        executionRepository.save(
+            Execution.builder()
+                .tenantId(MAIN_TENANT)
+                .id(id)
+                .namespace(namespace)
+                .flowId("flow")
+                .state(new State())
+                .labels(Label.from(labels))
+                .build()
+        );
+        return id;
     }
 
     @Test

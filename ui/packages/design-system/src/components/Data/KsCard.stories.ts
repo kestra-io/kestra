@@ -1,5 +1,5 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
-import {expect, userEvent, within} from "storybook/test"
+import {expect, userEvent, waitFor, within} from "storybook/test"
 import KsCard from "./KsCard.vue"
 import KsButton from "../Basic/KsButton/KsButton.vue"
 
@@ -130,5 +130,49 @@ export const Collapsible: Story = {
         await expect(canvas.getByText("payout · company.finance")).not.toBeVisible()
         await userEvent.click(canvas.getByText("Linked executions · 3"))
         await expect(canvas.getByText("payout · company.finance")).toBeVisible()
+    },
+}
+
+/** Sticky footer: the actions stay in view while a tall card scrolls, then settle at its end. */
+export const StickyFooter: Story = {
+    render: () => ({
+        components: {KsCard, KsButton},
+        template: `
+            <div data-test="page" style="height:300px;overflow:auto;max-width:400px">
+                <ks-card stickyFooter shadow="never">
+                    <template #header>Plan</template>
+                    <div style="position:relative;z-index:1000">
+                        <button v-for="n in 40" :key="n" style="display:block">Change {{ n }}</button>
+                    </div>
+                    <template #footer><ks-button type="primary">Approve</ks-button></template>
+                </ks-card>
+                <p style="height:300px">Activity</p>
+            </div>
+        `,
+    }),
+    parameters: {controls: {disable: true}},
+    async play({canvasElement}) {
+        const canvas = within(canvasElement)
+        const page = canvasElement.querySelector<HTMLElement>("[data-test=page]")!
+        const button = canvas.getByRole("button", {name: "Approve"})
+        const footer = button.closest(".kel-card__footer")!
+        const gap = () => page.getBoundingClientRect().bottom - footer.getBoundingClientRect().bottom
+        const {left, top} = button.getBoundingClientRect()
+
+        await expect(Math.abs(gap())).toBeLessThan(2)
+        await expect(button).toContainElement(document.elementFromPoint(left + 8, top + 8) as HTMLElement)
+        page.scrollTop = 200
+        await expect(Math.abs(gap())).toBeLessThan(2)
+
+        const footerTop = footer.getBoundingClientRect().top
+        const behindFooter = canvas.getAllByRole("button", {name: /^Change/}).find(change => change.getBoundingClientRect().top >= footerTop)!
+        await waitFor(() => {
+            behindFooter.blur()
+            behindFooter.focus()
+            expect(behindFooter.getBoundingClientRect().bottom).toBeLessThanOrEqual(footerTop + 1)
+        })
+
+        page.scrollTop = page.scrollHeight
+        await expect(gap()).toBeGreaterThan(200)
     },
 }

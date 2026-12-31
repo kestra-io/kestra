@@ -1,5 +1,5 @@
 <template>
-    <ElCard v-bind="({...filteredProps(), ...$attrs} as CardProps)" :class="{'is-collapsible': collapsible, 'is-collapsed': collapsible && collapsed}">
+    <ElCard v-bind="({...filteredProps(), ...$attrs} as CardProps)" :class="{'is-collapsible': collapsible, 'is-collapsed': collapsible && collapsed, 'is-footer-sticky': stickyFooter}" :style="stickyFooter ? {'--ks-card-footer-height': `${footerHeight}px`} : undefined">
         <template v-if="$slots.default" #default>
             <slot />
         </template>
@@ -29,14 +29,18 @@
             <slot v-else name="header" />
         </template>
         <template v-if="$slots.footer" #footer>
-            <slot name="footer" />
+            <div v-if="stickyFooter" ref="stickyContent">
+                <slot name="footer" />
+            </div>
+            <slot v-else name="footer" />
         </template>
     </ElCard>
 </template>
 
 <script setup lang="ts">
     import type {NativeAttributes} from "../../utils/nativeAttributes"
-    import {useId, type HTMLAttributes} from "vue"
+    import {useId, useTemplateRef, type HTMLAttributes} from "vue"
+    import {useElementSize} from "@vueuse/core"
     import {ElCard, type CardProps} from "element-plus"
     import ChevronDown from "vue-material-design-icons/ChevronDown.vue"
     import ChevronUp from "vue-material-design-icons/ChevronUp.vue"
@@ -50,15 +54,20 @@
     interface KsCardProps extends CardProps {
         /** Folds the body under the header: the whole header row toggles it, and a chevron button does the same for the keyboard. */
         collapsible?: boolean
+        /** Keeps the footer at the bottom of the screen while a taller card scrolls, until the end of the card is reached. */
+        stickyFooter?: boolean
     }
 
     const props = defineProps<KsCardProps & /* @vue-ignore */ Omit<NativeAttributes<HTMLAttributes>, keyof KsCardProps>>()
 
     const collapsed = defineModel<boolean>("collapsed", {default: false})
 
-    const filteredProps = usePassedProps(props, ["collapsible", "collapsed" as keyof typeof props])
+    const filteredProps = usePassedProps(props, ["collapsible", "stickyFooter", "collapsed" as keyof typeof props])
 
     const id = useId()
+
+    const stickyContent = useTemplateRef("stickyContent")
+    const {height: footerHeight} = useElementSize(() => stickyContent.value?.parentElement, undefined, {box: "border-box"})
 
     const toggle = () => {
         if (props.collapsible) collapsed.value = !collapsed.value
@@ -103,6 +112,28 @@
 
         &.is-collapsed > .kel-card__body {
             display: none;
+        }
+
+        /* `clip` rounds the corners like `hidden`, without becoming the scroll container the footer would stick to. */
+        &.is-footer-sticky {
+            overflow: clip;
+        }
+
+        /* Whatever `z-index` the content uses, it stays below the footer. */
+        &.is-footer-sticky > .kel-card__body {
+            isolation: isolate;
+        }
+
+        /* Keyboard focus scrolls its target above the footer instead of behind it. */
+        &.is-footer-sticky > .kel-card__body :focus-visible {
+            scroll-margin-bottom: var(--ks-card-footer-height);
+        }
+
+        &.is-footer-sticky > .kel-card__footer {
+            position: sticky;
+            bottom: 0;
+            z-index: var(--ks-z-sticky);
+            background: var(--ks-bg-base);
         }
     }
 

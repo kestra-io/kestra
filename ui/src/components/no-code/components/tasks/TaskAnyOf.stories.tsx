@@ -152,6 +152,7 @@ export const PatternOnlyBranches: Story = {
 };
 
 const REFERENCE = "io.kestra.core.models.assets.AssetRelationRef";
+const OTHER_REFERENCE = "io.kestra.core.models.assets.OtherRef";
 
 // An asset reference: an object that carries no `type`, or its bare id.
 const renderReference: Story["render"] = (args) => ({
@@ -162,6 +163,7 @@ const renderReference: Story["render"] = (args) => ({
                 properties: {id: {type: "string"}, role: {type: "string"}},
                 required: ["id"],
             },
+            [OTHER_REFERENCE]: {type: "object", properties: {path: {type: "string"}}},
         } as Record<string, Schema>;
         provide(SCHEMA_DEFINITIONS_INJECTION_KEY, computed(() => definitions));
         provide(FULL_SCHEMA_INJECTION_KEY, computed(() => ({definitions, $ref: ""})));
@@ -196,6 +198,23 @@ export const BareId: Story = {
         const canvas = within(canvasElement);
 
         await waitFor(() => expect(canvas.getByRole("radio", {name: "String"})).toBeChecked());
+        expect(canvasElement.querySelector("[data-test='field-role']")).toBeNull();
+    },
+};
+
+// Nothing tells which object it is, and picking one would drop the fields of the other.
+export const ObjectWithoutTypeAmongSeveral: Story = {
+    render: renderReference,
+    args: {
+        modelValue: {id: "db-1", role: "primary"},
+        schema: {anyOf: [{$ref: `#/definitions/${REFERENCE}`}, {$ref: `#/definitions/${OTHER_REFERENCE}`}, {type: "string"}]} as Schema,
+    },
+    async play({canvasElement}) {
+        const canvas = within(canvasElement);
+
+        const radios = await canvas.findAllByRole("radio");
+        expect(radios).toHaveLength(3);
+        radios.forEach((radio) => expect(radio).not.toBeChecked());
         expect(canvasElement.querySelector("[data-test='field-role']")).toBeNull();
     },
 };

@@ -130,7 +130,6 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
 
     // A single parent stays an object, the only shape 2.1 readers and the assets they stored know.
     @Nullable
-    @Size(max = 50)
     @JsonFormat(with = { JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY, JsonFormat.Feature.WRITE_SINGLE_ELEM_ARRAYS_UNWRAPPED })
     @PluginProperty(dynamic = true)
     @Schema(
@@ -272,14 +271,18 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
         return merged;
     }
 
-    /** Of two references to the same parent, the last one wins unless it alone lacks a role; a parent removed last is left out. */
+    /** Of two references to the same parent, the last one wins, completed with what only the first one says; a parent removed last is left out. */
     private static List<AssetRelationRef> distinctParents(List<AssetRelationRef> parents) {
         Map<String, AssetRelationRef> byId = new LinkedHashMap<>();
         for (AssetRelationRef parent : parents) {
             if (Boolean.TRUE.equals(parent.removed())) {
                 byId.remove(parent.id());
             } else {
-                byId.merge(parent.id(), parent, (known, declared) -> declared.role() == null ? known : declared);
+                byId.merge(
+                    parent.id(), parent, (known, declared) -> new AssetRelationRef(
+                        declared.id(), ObjectUtils.getIfNull(declared.namespace(), known.namespace()), ObjectUtils.getIfNull(declared.role(), known.role()), declared.hidden(), null
+                    )
+                );
             }
         }
         return List.copyOf(byId.values());

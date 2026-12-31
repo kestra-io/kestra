@@ -112,6 +112,10 @@
           "maxLength": 150,
           "pattern": "^[a-z0-9][a-z0-9._-]*"
         },
+        "removed": {
+          "type": "boolean",
+          "title": "In the `partOf` a task writes, set to `true` to take the asset out of this parent and keep the others."
+        },
         "role": {
           "type": "string",
           "title": "The role this asset plays in the relation, for example primary or backup.",
@@ -241,6 +245,7 @@
         },
         "partOf": {
           "title": "The assets this one is part of.",
+          "markdownDescription": "One reference or a list of them, each an id or an object. A task adds the parents it declares to the stored ones, or leaves one with `removed: true`, and a bulk import keeps the stored ones, while an update from the UI or the API replaces them. An empty list removes them, and omitting the property keeps them.",
           "anyOf": [
             {
               "$ref": "#/definitions/io.kestra.core.models.assets.AssetRelationRef"

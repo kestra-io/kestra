@@ -465,6 +465,17 @@ class AssetTest {
     }
 
     @Test
+    void shouldCompleteTheDeclaredParentWithWhatOnlyTheStoredOneSays() {
+        Asset stored = External.builder().id("web-1").build().withPartOf(List.of(new AssetRelationRef("dep-1", "old", null), new AssetRelationRef("dep-2", "old", "primary")));
+
+        Asset declared = External.builder().id("web-1").build()
+            .withPartOf(List.of(new AssetRelationRef("dep-1", "new", null), new AssetRelationRef("dep-2", null, null)))
+            .keepPartOf(stored);
+
+        assertThat(declared.getPartOf()).containsExactly(new AssetRelationRef("dep-1", "new", null), new AssetRelationRef("dep-2", "old", "primary"));
+    }
+
+    @Test
     void shouldReadAReferenceGivenAsItsId() throws Exception {
         Asset one = JacksonMapper.ofYaml().readValue("""
             id: web-1
@@ -490,7 +501,7 @@ class AssetTest {
     void shouldNotReadAnEmptyIdAsTheRemovalOfEveryParent() throws Exception {
         Asset asset = JacksonMapper.ofJson().readValue("{\"id\":\"web-1\",\"type\":\"io.kestra.core.models.assets.External\",\"partOf\":\"\"}", Asset.class);
 
-        assertThat(asset.getPartOf()).isNotEqualTo(List.of());
+        assertThat(asset.getPartOf()).containsExactly(new AssetRelationRef("", null, null));
     }
 
     @Test

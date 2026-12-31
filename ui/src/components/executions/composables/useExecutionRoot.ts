@@ -68,6 +68,8 @@ export function useExecutionRoot() {
         return executionsStore.execution !== undefined
     })
 
+    const loadedExecutionKey = computed(() => route.params.id?.toString())
+
     // By the time either cleanup below runs, router navigation has already updated `route` to the
     // destination: if the store holds the flow being navigated to (e.g. breadcrumb -> flow edit,
     // #10722), clearing it here would erase data the destination page already loaded and rendered.
@@ -120,7 +122,7 @@ export function useExecutionRoot() {
         })
 
         watch(route, () => {
-            if (previousExecutionId.value !== route.params.id) {
+            if (route.params.id && previousExecutionId.value !== route.params.id) {
                 executionsStore.resetLogs()
                 if (!flowMatchesTarget()) {
                     flowStore.flow = undefined
@@ -148,6 +150,7 @@ export function useExecutionRoot() {
         executionArtifacts,
         tabs,
         ready,
+        loadedExecutionKey,
         routeInfo,
         routeName,
         dependenciesCount,

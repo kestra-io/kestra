@@ -228,14 +228,37 @@ export const useExecutionsStore = defineStore("executions", () => {
     const namespaces = ref<string[]>([])
     const flowsExecutable: Ref<FlowForExecution[]> = ref([])
 
-    watch(execution, (newExecution) => {
-        if(!newExecution){
-            flowGraph.value = undefined
+    const clearExecutionCaches = () => {
+        flowGraph.value = undefined
+        subflowsExecutions.value = {}
+        scopedIterations.value = {}
+        taskRunSelections.value.clear()
+    }
+
+    const resetExecutionState = () => {
+        resetLogs()
+        clearExecutionCaches()
+    }
+
+    watch(execution, (newExecution, oldExecution) => {
+        if (!newExecution) {
+            clearExecutionCaches()
             flow.value = undefined
-            scopedIterations.value = {}
-            taskRunSelections.value.clear()
+            return
         }
-    })
+
+        if (oldExecution && newExecution.id !== oldExecution.id) {
+            clearExecutionCaches()
+
+            if (
+                newExecution.namespace !== oldExecution.namespace
+                || newExecution.flowId !== oldExecution.flowId
+                || newExecution.flowRevision !== oldExecution.flowRevision
+            ) {
+                flow.value = undefined
+            }
+        }
+    }, {flush: "sync"})
 
     const coreStore = useCoreStore()
     const axios = useClient()
@@ -1148,6 +1171,7 @@ export const useExecutionsStore = defineStore("executions", () => {
         setScopedIterations,
         addProgressEvent,
         resetLogs,
+        resetExecutionState,
         reusedLogsOf,
         isReusedTaskRun,
         reusedTaskRunIdsOf,

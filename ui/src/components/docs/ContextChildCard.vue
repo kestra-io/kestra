@@ -137,6 +137,7 @@
     .card-grid-item {
         display: block;
         flex: 1 1 100%;
+        min-width: 0;
     }
 
     /* two cards per row once the panel is wide enough */

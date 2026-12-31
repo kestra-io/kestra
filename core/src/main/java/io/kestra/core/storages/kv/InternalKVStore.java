@@ -37,7 +37,7 @@ public class InternalKVStore implements KVStore {
      * @param namespace The namespace.
      * @param backend Where the entries live.
      */
-    public InternalKVStore(@Nullable final String tenant, @Nullable final String namespace, final KVBackend backend) {
+    public InternalKVStore(final String tenant, @Nullable final String namespace, final KVBackend backend) {
         this.namespace = namespace;
         this.tenant = tenant;
         this.backend = Objects.requireNonNull(backend, "backend cannot be null");
@@ -51,7 +51,7 @@ public class InternalKVStore implements KVStore {
      * @param storage The storage.
      * @param kvMetadataStateStore The KV metadata state store (used for worker-safe operations).
      */
-    public InternalKVStore(@Nullable final String tenant,
+    public InternalKVStore(final String tenant,
         @Nullable final String namespace,
         final StorageInterface storage,
         final KVMetadataStateStore kvMetadataStateStore) {

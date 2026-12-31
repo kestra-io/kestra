@@ -12,6 +12,7 @@ import io.kestra.core.models.flows.State;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.plugin.core.log.Log;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -28,7 +29,7 @@ public abstract class ExecutionStateStoreContract {
 
     protected static Flow flow() {
         return Flow.builder()
-            .tenantId(null)
+            .tenantId(MAIN_TENANT)
             .namespace("io.kestra.unittest")
             .id(IdUtils.create())
             .revision(1)

@@ -534,7 +534,7 @@ public class MetricRegistry {
             TAG_ATTEMPT_COUNT, String.valueOf(workerTask.getTaskRun().attemptNumber() + 1)
         );
         baseTags = ArrayUtils.addAll(baseTags, TAG_WORKER_GROUP, WorkerGroups.normalize(workerGroupId));
-        return workerTask.getTaskRun().getTenantId() == null ? baseTags : ArrayUtils.addAll(baseTags, TAG_TENANT_ID, workerTask.getTaskRun().getTenantId());
+        return ArrayUtils.addAll(baseTags, TAG_TENANT_ID, workerTask.getTaskRun().getTenantId());
     }
 
     /**
@@ -555,7 +555,7 @@ public class MetricRegistry {
             TAG_FLOW_ID, workerTrigger.triggerId().getFlowId()
         );
         baseTags = ArrayUtils.addAll(baseTags, TAG_WORKER_GROUP, WorkerGroups.normalize(workerGroupId));
-        return workerTrigger.triggerId().getTenantId() == null ? baseTags : ArrayUtils.addAll(baseTags, TAG_TENANT_ID, workerTrigger.triggerId().getTenantId());
+        return ArrayUtils.addAll(baseTags, TAG_TENANT_ID, workerTrigger.triggerId().getTenantId());
     }
 
     public String[] workerGroupTags(String workerGroupId, String... tags) {
@@ -589,7 +589,7 @@ public class MetricRegistry {
             TAG_FLOW_ID, workerTaskResult.getTaskRun().getFlowId(),
             TAG_STATE, workerTaskResult.getTaskRun().getState().getCurrent().name()
         );
-        return workerTaskResult.getTaskRun().getTenantId() == null ? baseTags : ArrayUtils.addAll(baseTags, TAG_TENANT_ID, workerTaskResult.getTaskRun().getTenantId());
+        return ArrayUtils.addAll(baseTags, TAG_TENANT_ID, workerTaskResult.getTaskRun().getTenantId());
     }
 
     /**
@@ -605,7 +605,7 @@ public class MetricRegistry {
             TAG_FLOW_ID, subflowExecutionResult.getParentTaskRun().getFlowId(),
             TAG_STATE, subflowExecutionResult.getParentTaskRun().getState().getCurrent().name()
         );
-        return subflowExecutionResult.getParentTaskRun().getTenantId() == null ? baseTags : ArrayUtils.addAll(baseTags, TAG_TENANT_ID, subflowExecutionResult.getParentTaskRun().getTenantId());
+        return ArrayUtils.addAll(baseTags, TAG_TENANT_ID, subflowExecutionResult.getParentTaskRun().getTenantId());
     }
 
     /**
@@ -683,7 +683,7 @@ public class MetricRegistry {
             TAG_FLOW_ID, triggerId.getFlowId(),
             TAG_NAMESPACE_ID, triggerId.getNamespace()
         };
-        return triggerId.getTenantId() == null ? baseTags : ArrayUtils.addAll(baseTags, TAG_TENANT_ID, triggerId.getTenantId());
+        return ArrayUtils.addAll(baseTags, TAG_TENANT_ID, triggerId.getTenantId());
     }
 
     /**
@@ -696,7 +696,7 @@ public class MetricRegistry {
         var baseTags = new String[] {
             TAG_EXECUTION_KILLED_TYPE, executionKilled.getType(),
         };
-        return executionKilled.getTenantId() == null ? baseTags : ArrayUtils.addAll(baseTags, TAG_TENANT_ID, executionKilled.getTenantId());
+        return ArrayUtils.addAll(baseTags, TAG_TENANT_ID, executionKilled.getTenantId());
     }
 
     public String[] tags(ExecutionCommand command) {
@@ -728,8 +728,8 @@ public class MetricRegistry {
         }
     }
 
-    private String[] getTenantTag(@Nullable String tenantId) {
-        return tenantId == null ? null : new String[] { TAG_TENANT_ID, tenantId };
+    private String[] getTenantTag(String tenantId) {
+        return new String[] { TAG_TENANT_ID, tenantId };
     }
 
     /**

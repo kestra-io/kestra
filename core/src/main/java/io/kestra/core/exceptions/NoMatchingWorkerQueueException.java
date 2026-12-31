@@ -8,18 +8,13 @@ import java.util.Collection;
  */
 public class NoMatchingWorkerQueueException extends KestraException {
 
-    public NoMatchingWorkerQueueException(Collection<String> requiredTags) {
-        this(requiredTags, null, null);
-    }
-
     public NoMatchingWorkerQueueException(Collection<String> requiredTags, String tenant, String source) {
         super(buildMessage(requiredTags, tenant, source));
     }
 
     private static String buildMessage(Collection<String> requiredTags, String tenant, String source) {
-        StringBuilder sb = new StringBuilder("No worker queue matches required tags ").append(requiredTags);
-        if (tenant != null)
-            sb.append(" [tenant=").append(tenant).append(']');
+        StringBuilder sb = new StringBuilder("No worker queue matches required tags ").append(requiredTags)
+            .append(" [tenant=").append(tenant).append(']');
         if (source != null)
             sb.append(" [source=").append(source).append(']');
         return sb.toString();

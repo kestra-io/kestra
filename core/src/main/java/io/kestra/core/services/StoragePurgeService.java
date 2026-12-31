@@ -57,7 +57,7 @@ public class StoragePurgeService {
      * @param dryRun when {@code true}, match but delete nothing
      */
     public StoragePurgeResult purgeByLastModified(
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable String namespace,
         @Nullable String flowId,
         @Nullable ZonedDateTime startDate,
@@ -94,7 +94,7 @@ public class StoragePurgeService {
      * much work was looked at vs deleted; backends that override {@link StorageInterface#purgeByLastModified}
      * with a native primitive still benefit because the file-level walk happens inside the override.
      */
-    private void purgeFlow(@Nullable String tenantId, String namespace, String flowId,
+    private void purgeFlow(String tenantId, String namespace, String flowId,
         @Nullable Instant startDate, @Nullable Instant endDate, boolean dryRun, Aggregator agg) throws IOException {
         URI executionsPrefix = StorageContext.executionsRootUri(namespace, flowId);
 
@@ -127,7 +127,7 @@ public class StoragePurgeService {
      * a flow named "executions" or a sub-namespace named "executions" — so we recurse rather than purge
      * to avoid orphaning legitimate sub-namespace flows; explicit {@code flowId} is needed to purge that.
      */
-    private void walkNamespaceTree(@Nullable String tenantId, String currentNamespace, URI dirUri,
+    private void walkNamespaceTree(String tenantId, String currentNamespace, URI dirUri,
         @Nullable Instant startDate, @Nullable Instant endDate, boolean dryRun, Aggregator agg) throws IOException {
         String namespaceForList = currentNamespace.isEmpty() ? null : currentNamespace;
         for (FileAttributes child : safeList(tenantId, namespaceForList, dirUri)) {
@@ -175,7 +175,7 @@ public class StoragePurgeService {
      * {@code namespace} is threaded through so backends enforcing per-namespace isolation (e.g. dedicated
      * storage) receive the correct scope; only the very top of a tenant-wide walk passes {@code null}.
      */
-    private List<FileAttributes> safeList(@Nullable String tenantId, @Nullable String namespace, URI uri) {
+    private List<FileAttributes> safeList(String tenantId, @Nullable String namespace, URI uri) {
         try {
             return storageInterface.list(tenantId, namespace, uri);
         } catch (FileNotFoundException | NoSuchFileException e) {

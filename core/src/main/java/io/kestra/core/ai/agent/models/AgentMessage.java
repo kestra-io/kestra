@@ -21,7 +21,7 @@ import lombok.Builder;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record AgentMessage(
     String uid,
-    @Nullable String tenant,
+    String tenant,
     String threadId,
     AgentMessageRole role,
     AgentMessageType type,

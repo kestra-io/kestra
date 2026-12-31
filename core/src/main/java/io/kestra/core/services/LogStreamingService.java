@@ -19,7 +19,6 @@ import io.kestra.core.utils.Either;
 import io.kestra.core.utils.Hashing;
 import io.kestra.core.utils.MapUtils;
 
-import io.micronaut.core.annotation.Nullable;
 import io.micronaut.http.sse.Event;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -131,7 +130,7 @@ public class LogStreamingService {
      * Stream the given past logs of an execution, then its live logs matching {@code filters}.
      * The caller must call {@link #unregisterSubscriber(String, String, String)} with the same ids once the stream ends.
      */
-    public Flux<Event<FollowLogEvent>> follow(@Nullable String tenantId, String executionId, String subscriberId, Flux<LogEntry> history, List<QueryFilter> filters) {
+    public Flux<Event<FollowLogEvent>> follow(String tenantId, String executionId, String subscriberId, Flux<LogEntry> history, List<QueryFilter> filters) {
         Set<Long> pastKeys = ConcurrentHashMap.newKeySet();
 
         Flux<Event<FollowLogEvent>> past = history
@@ -152,7 +151,7 @@ public class LogStreamingService {
      * every event before it is forwarded; an empty or {@code null} list forwards everything.
      * All subscribers must ensure to call {@link #unregisterSubscriber(String, String, String)} to avoid any memory leak.
      */
-    public void registerSubscriber(@Nullable String tenantId, String executionId, String subscriberId, FluxSink<Event<FollowLogEvent>> sink, List<QueryFilter> filters) {
+    public void registerSubscriber(String tenantId, String executionId, String subscriberId, FluxSink<Event<FollowLogEvent>> sink, List<QueryFilter> filters) {
         // it needs to be synchronized as we get and remove if empty, so we must be sure that nobody else is adding a new one in-between
         synchronized (subscriberLock) {
             // Register the subscriber BEFORE resuming the queue to avoid a race where the polling
@@ -170,7 +169,7 @@ public class LogStreamingService {
      * Unregister a subscribers.
      * This is advised to do it in a finally block to be sure to free resources.
      */
-    public void unregisterSubscriber(@Nullable String tenantId, String executionId, String subscriberId) {
+    public void unregisterSubscriber(String tenantId, String executionId, String subscriberId) {
         FollowedExecution followed = new FollowedExecution(tenantId, executionId);
         // it needs to be synchronized as we get and remove if empty, so we must be sure that nobody else is adding a new one in-between
         synchronized (subscriberLock) {

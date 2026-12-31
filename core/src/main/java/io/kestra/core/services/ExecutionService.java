@@ -1170,7 +1170,7 @@ public class ExecutionService {
         Boolean purgeLog,
         Boolean purgeMetric,
         Boolean purgeStorage,
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable String namespace,
         @Nullable String flowId,
         @Nullable ZonedDateTime startDate,

@@ -17,7 +17,6 @@ import io.kestra.core.utils.Either;
 import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.MapUtils;
 
-import io.micronaut.core.annotation.Nullable;
 import io.micronaut.http.sse.Event;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -107,7 +106,7 @@ public class ExecutionStreamingService {
      * Deliver an execution update to a single subscriber.
      * This method never throws so a stale or broken SSE stream cannot prevent delivery to the other subscribers.
      */
-    private void deliver(@Nullable String tenantId, String executionId, String subscriberId, FluxSink<Event<Execution>> sink, Flow flow, Execution execution) {
+    private void deliver(String tenantId, String executionId, String subscriberId, FluxSink<Event<Execution>> sink, Flow flow, Execution execution) {
         if (sink.isCancelled()) {
             // the SSE stream is already closed: drop the stale subscriber instead of writing to it
             unregisterSubscriber(tenantId, executionId, subscriberId);
@@ -143,7 +142,7 @@ public class ExecutionStreamingService {
      * Register a subscriber to an execution.
      * All subscribers must ensure to call {@link #unregisterSubscriber(String, String, String)} to avoid any memory leak.
      */
-    public void registerSubscriber(@Nullable String tenantId, String executionId, String subscriberId, FluxSink<Event<Execution>> sink, Flow flow) {
+    public void registerSubscriber(String tenantId, String executionId, String subscriberId, FluxSink<Event<Execution>> sink, Flow flow) {
         // it needs to be synchronized as we get and remove if empty, so we must be sure that nobody else is adding a new one in-between
         synchronized (subscriberLock) {
             // Register the subscriber BEFORE resuming the queue. If the queue is resumed first,
@@ -179,7 +178,7 @@ public class ExecutionStreamingService {
      * Unregister a subscribers.
      * This is advised to do it in a finally block to be sure to free resources.
      */
-    public void unregisterSubscriber(@Nullable String tenantId, String executionId, String subscriberId) {
+    public void unregisterSubscriber(String tenantId, String executionId, String subscriberId) {
         FollowedExecution followed = new FollowedExecution(tenantId, executionId);
         // it needs to be synchronized as we get and remove if empty, so we must be sure that nobody else is adding a new one in-between
         synchronized (subscriberLock) {

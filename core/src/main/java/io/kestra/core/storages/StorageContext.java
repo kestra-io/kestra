@@ -207,7 +207,7 @@ public class StorageContext {
     /**
      * Factory method for constructing a new {@link StorageContext} scoped to a given Execution.
      */
-    public static StorageContext forExecution(@Nullable String tenantId,
+    public static StorageContext forExecution(String tenantId,
         String namespace,
         String flowId,
         String executionId) {
@@ -226,7 +226,7 @@ public class StorageContext {
     /**
      * Factory method for constructing a new {@link StorageContext} scoped to a given Task.
      */
-    public static StorageContext.Task forTask(@Nullable String tenantId,
+    public static StorageContext.Task forTask(String tenantId,
         String namespace,
         String flowId,
         String executionId,
@@ -239,7 +239,7 @@ public class StorageContext {
     /**
      * Factory method for constructing a new {@link StorageContext} scoped to a given Trigger.
      */
-    public static StorageContext.Trigger forTrigger(@Nullable String tenantId,
+    public static StorageContext.Trigger forTrigger(String tenantId,
         String namespace,
         String flowId,
         String executionId,
@@ -260,7 +260,7 @@ public class StorageContext {
         this.executionId = null;
     }
 
-    private StorageContext(final @Nullable String tenantId,
+    private StorageContext(final String tenantId,
         final String namespace,
         final String flowId) {
         this.tenantId = tenantId;
@@ -269,7 +269,7 @@ public class StorageContext {
         this.executionId = null;
     }
 
-    private StorageContext(final @Nullable String tenantId,
+    private StorageContext(final String tenantId,
         final String namespace,
         final String flowId,
         final String executionId) {

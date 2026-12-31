@@ -107,7 +107,7 @@ public class FlowParsingService {
      *
      * @throws FlowProcessingException when parsing flow.
      */
-    public FlowWithSource parse(@Nullable final String tenantId, final String source, final boolean strictParsing) throws FlowProcessingException {
+    public FlowWithSource parse(final String tenantId, final String source, final boolean strictParsing) throws FlowProcessingException {
         try {
             return parseFlow(tenantId, null, null, false, source, strictParsing);
         } catch (ConstraintViolationException e) {
@@ -182,7 +182,7 @@ public class FlowParsingService {
      * @param mapFlow the flow as a map.
      * @return the flow map, with plugin versions injected.
      */
-    public Map<String, Object> injectPluginVersions(@Nullable final String tenantId,
+    public Map<String, Object> injectPluginVersions(final String tenantId,
         final String namespace,
         final Map<String, Object> mapFlow) throws FlowProcessingException {
         return mapFlow;
@@ -199,7 +199,7 @@ public class FlowParsingService {
      *
      * @throws ConstraintViolationException when parsing flow.
      */
-    private FlowWithSource parseFlow(@Nullable final String tenantId,
+    private FlowWithSource parseFlow(final String tenantId,
         @Nullable String namespace,
         @Nullable Integer revision,
         final boolean isDeleted,
@@ -217,7 +217,7 @@ public class FlowParsingService {
      * @throws JsonProcessingException when the source is not valid YAML.
      * @throws FlowProcessingException when injecting plugin versions fails.
      */
-    protected Map<String, Object> readFlowAsMap(@Nullable final String tenantId,
+    protected Map<String, Object> readFlowAsMap(final String tenantId,
         @Nullable final String namespace,
         final String source) throws JsonProcessingException, FlowProcessingException {
         Map<String, Object> mapFlow = YAML_MAPPER.readValue(source, JacksonMapper.MAP_TYPE_REFERENCE);
@@ -230,7 +230,7 @@ public class FlowParsingService {
      * @throws ConstraintViolationException when the map does not describe a valid flow.
      */
     protected FlowWithSource parseFlowFromMap(final Map<String, Object> mapFlow,
-        @Nullable final String tenantId,
+        final String tenantId,
         @Nullable final Integer revision,
         final boolean isDeleted,
         final String source,

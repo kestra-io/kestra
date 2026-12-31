@@ -31,11 +31,8 @@ public final class TraceUtils {
         var builder = Attributes.builder()
             .put(ATTR_NAMESPACE, execution.getNamespace())
             .put(ATTR_FLOW_ID, execution.getFlowId())
-            .put(ATTR_EXECUTION_ID, execution.getId());
-
-        if (execution.getTenantId() != null) {
-            builder.put(ATTR_TENANT_ID, execution.getTenantId());
-        }
+            .put(ATTR_EXECUTION_ID, execution.getId())
+            .put(ATTR_TENANT_ID, execution.getTenantId());
 
         return builder.build();
     }

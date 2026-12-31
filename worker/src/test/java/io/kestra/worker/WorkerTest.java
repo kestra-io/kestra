@@ -37,6 +37,7 @@ import io.kestra.worker.services.ExecutionKilledManager;
 import io.micronaut.context.ApplicationContext;
 import jakarta.inject.Inject;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.awaitility.Awaitility.await;
@@ -133,6 +134,7 @@ class WorkerTest {
 
             // When
             ExecutionKilledExecution killedExecution = ExecutionKilledExecution.builder()
+                .tenantId(MAIN_TENANT)
                 .executionId(executionId)
                 .build();
             executionKilledManager.onKillReceived(killedExecution);
@@ -180,6 +182,7 @@ class WorkerTest {
 
         Flow flow = Flow.builder()
             .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
             .namespace("io.kestra.unit-test")
             .tasks(List.of(bash))
             .build();

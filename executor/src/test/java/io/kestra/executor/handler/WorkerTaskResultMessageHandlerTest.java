@@ -95,6 +95,7 @@ class WorkerTaskResultMessageHandlerTest {
         flowRepository.create(GenericFlow.of(flow));
         var execution = Execution.newExecution(flow, Collections.emptyList());
         var taskRun = TaskRun.builder()
+            .tenantId(execution.getTenantId())
             .executionId(execution.getId())
             .namespace(execution.getNamespace())
             .flowId(execution.getFlowId())
@@ -132,6 +133,7 @@ class WorkerTaskResultMessageHandlerTest {
         flowRepository.create(GenericFlow.of(flow));
         var execution = Execution.newExecution(flow, Collections.emptyList());
         var taskRun = TaskRun.builder()
+            .tenantId(execution.getTenantId())
             .executionId(execution.getId())
             .namespace(execution.getNamespace())
             .flowId(execution.getFlowId())
@@ -159,6 +161,7 @@ class WorkerTaskResultMessageHandlerTest {
         flowRepository.create(GenericFlow.of(flow));
         var execution = Execution.newExecution(flow, Collections.emptyList());
         var taskRun = TaskRun.builder()
+            .tenantId(execution.getTenantId())
             .executionId(execution.getId())
             .namespace(execution.getNamespace())
             .flowId(execution.getFlowId())

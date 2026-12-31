@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.flows.Flow;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -183,7 +184,7 @@ class StorageContextTest {
             StorageContext.forFlow(
                 Flow
                     .builder()
-                    .tenantId(null)
+                    .tenantId(MAIN_TENANT)
                     .namespace("namespace")
                     .id("flowid")
                     .build()
@@ -194,7 +195,7 @@ class StorageContextTest {
             StorageContext.forFlow(
                 Flow
                     .builder()
-                    .tenantId(null)
+                    .tenantId(MAIN_TENANT)
                     .namespace("namespace")
                     .id("flowid")
                     .build()

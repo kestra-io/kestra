@@ -47,7 +47,7 @@ public class AiUsageMetrics {
      */
     public void modelCall(
         final String providerId,
-        @Nullable final String tenant,
+        final String tenant,
         @Nullable final String model,
         final AiUsageTotals counts) {
         String[] tags = tags(providerId, tenant, model);
@@ -65,7 +65,7 @@ public class AiUsageMetrics {
     }
 
     /** A call whose usage could not be stored, and which therefore undercounts every stored total. */
-    public void recordFailed(final String providerId, @Nullable final String tenant, @Nullable final String model) {
+    public void recordFailed(final String providerId, final String tenant, @Nullable final String model) {
         metricRegistry.counter(
             MetricRegistry.METRIC_AI_USAGE_RECORD_FAILED_TOTAL,
             MetricRegistry.METRIC_AI_USAGE_RECORD_FAILED_TOTAL_DESCRIPTION,
@@ -104,11 +104,11 @@ public class AiUsageMetrics {
         metricRegistry.counter(name, description, tags).increment(amount);
     }
 
-    private static String[] tags(final String providerId, @Nullable final String tenant, @Nullable final String model) {
+    private static String[] tags(final String providerId, final String tenant, @Nullable final String model) {
         return new String[] {
             MetricRegistry.TAG_AI_PROVIDER_ID, providerId == null ? UNKNOWN : providerId,
             MetricRegistry.TAG_AI_MODEL, model == null ? UNKNOWN : model,
-            MetricRegistry.TAG_TENANT_ID, tenant == null ? UNKNOWN : tenant
+            MetricRegistry.TAG_TENANT_ID, tenant
         };
     }
 

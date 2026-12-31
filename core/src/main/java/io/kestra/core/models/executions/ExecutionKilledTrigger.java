@@ -39,7 +39,7 @@ public class ExecutionKilledTrigger extends ExecutionKilled implements TenantInt
     Long dispatchEpoch;
 
     public boolean isEqual(TriggerId triggerId) {
-        return (triggerId.getTenantId() == null || Objects.equals(triggerId.getTenantId(), this.tenantId)) &&
+        return Objects.equals(triggerId.getTenantId(), this.tenantId) &&
             triggerId.getNamespace().equals(this.namespace) &&
             triggerId.getFlowId().equals(this.flowId) &&
             triggerId.getTriggerId().equals(this.triggerId);

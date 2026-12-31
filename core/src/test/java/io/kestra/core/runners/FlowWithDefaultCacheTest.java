@@ -55,19 +55,6 @@ class FlowWithDefaultCacheTest {
     }
 
     @Test
-    void shouldFlushNullTenantEntries() {
-        FlowWithSource flowNull = flush(null, "ns", "flow-a", 1);
-        FlowWithSource flowOther = flush("tenant-1", "ns", "flow-b", 1);
-        cache.put(flowNull.uid(), ProcessedFlow.of(flowNull));
-        cache.put(flowOther.uid(), ProcessedFlow.of(flowOther));
-
-        cache.flush(null);
-
-        assertThat(cache.getIfPresent(flowNull.uid())).isEmpty();
-        assertThat(cache.getIfPresent(flowOther.uid())).contains(ProcessedFlow.of(flowOther));
-    }
-
-    @Test
     void shouldExpireAllFlowsInNamespace() {
         FlowWithSource flowA = flush("tenant-1", "ns-a", "flow-a", 1);
         FlowWithSource flowB = flush("tenant-1", "ns-a", "flow-b", 1);

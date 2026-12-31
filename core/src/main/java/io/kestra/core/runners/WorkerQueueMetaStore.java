@@ -46,7 +46,7 @@ public interface WorkerQueueMetaStore {
      * {@code match} strategy, ordered best-first.
      *
      * @param requiredTags the selector tags (case-insensitive)
-     * @param tenant the tenant id, may be {@code null}
+     * @param tenant the tenant id
      * @param match the match strategy; {@code null} is treated as {@link WorkerSelectorMatch#ALL}
      * @return the matching Worker Queue ids ordered best-first; empty when none match
      */

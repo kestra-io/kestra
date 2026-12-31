@@ -27,6 +27,7 @@ import io.kestra.core.runners.WorkingDirFactory;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
@@ -58,7 +59,7 @@ class ExecutionKilledManagerTest {
         Path other = otherWorkingDir.path(true);
 
         // When
-        manager.onKillReceived(ExecutionKilledExecution.builder().executionId("killed-exec").build());
+        manager.onKillReceived(ExecutionKilledExecution.builder().tenantId(MAIN_TENANT).executionId("killed-exec").build());
 
         // Then
         assertThat(first).doesNotExist();
@@ -76,6 +77,7 @@ class ExecutionKilledManagerTest {
     void shouldReturnTrueAfterKillReceived() {
         // Given
         ExecutionKilledExecution killed = ExecutionKilledExecution.builder()
+            .tenantId(MAIN_TENANT)
             .executionId("exec-1")
             .build();
 
@@ -90,6 +92,7 @@ class ExecutionKilledManagerTest {
     void shouldReturnFalseForDifferentExecution() {
         // Given
         ExecutionKilledExecution killed = ExecutionKilledExecution.builder()
+            .tenantId(MAIN_TENANT)
             .executionId("exec-1")
             .build();
 
@@ -104,6 +107,7 @@ class ExecutionKilledManagerTest {
     void shouldNotCacheTriggerKills() {
         // Given
         ExecutionKilledTrigger killed = ExecutionKilledTrigger.builder()
+            .tenantId(MAIN_TENANT)
             .namespace("ns")
             .flowId("flow")
             .triggerId("trigger")
@@ -143,10 +147,11 @@ class ExecutionKilledManagerTest {
     void shouldKillMatchingRunningTask() {
         // Given
         AtomicBoolean killed = new AtomicBoolean(false);
-        WorkerTask mockTask = createMockWorkerTask("exec-1", null);
+        WorkerTask mockTask = createMockWorkerTask("exec-1", MAIN_TENANT);
         manager.register("job-1", mockTask, state -> killed.set(true));
 
         ExecutionKilledExecution killEvent = ExecutionKilledExecution.builder()
+            .tenantId(MAIN_TENANT)
             .executionId("exec-1")
             .build();
 
@@ -161,10 +166,11 @@ class ExecutionKilledManagerTest {
     void shouldNotKillNonMatchingTask() {
         // Given
         AtomicBoolean killed = new AtomicBoolean(false);
-        WorkerTask mockTask = createMockWorkerTask("exec-2", null);
+        WorkerTask mockTask = createMockWorkerTask("exec-2", MAIN_TENANT);
         manager.register("job-1", mockTask, state -> killed.set(true));
 
         ExecutionKilledExecution killEvent = ExecutionKilledExecution.builder()
+            .tenantId(MAIN_TENANT)
             .executionId("exec-1")
             .build();
 
@@ -182,15 +188,16 @@ class ExecutionKilledManagerTest {
         AtomicBoolean killed2 = new AtomicBoolean(false);
         AtomicBoolean killed3 = new AtomicBoolean(false);
 
-        WorkerTask task1 = createMockWorkerTask("exec-1", null);
-        WorkerTask task2 = createMockWorkerTask("exec-1", null);
-        WorkerTask task3 = createMockWorkerTask("exec-other", null);
+        WorkerTask task1 = createMockWorkerTask("exec-1", MAIN_TENANT);
+        WorkerTask task2 = createMockWorkerTask("exec-1", MAIN_TENANT);
+        WorkerTask task3 = createMockWorkerTask("exec-other", MAIN_TENANT);
 
         manager.register("job-1", task1, state -> killed1.set(true));
         manager.register("job-2", task2, state -> killed2.set(true));
         manager.register("job-3", task3, state -> killed3.set(true));
 
         ExecutionKilledExecution killEvent = ExecutionKilledExecution.builder()
+            .tenantId(MAIN_TENANT)
             .executionId("exec-1")
             .build();
 
@@ -207,11 +214,12 @@ class ExecutionKilledManagerTest {
     void shouldNotKillAlreadyUnregisteredTask() {
         // Given
         AtomicBoolean killed = new AtomicBoolean(false);
-        WorkerTask mockTask = createMockWorkerTask("exec-1", null);
+        WorkerTask mockTask = createMockWorkerTask("exec-1", MAIN_TENANT);
         manager.register("job-1", mockTask, state -> killed.set(true));
         manager.unregister("job-1");
 
         ExecutionKilledExecution killEvent = ExecutionKilledExecution.builder()
+            .tenantId(MAIN_TENANT)
             .executionId("exec-1")
             .build();
 
@@ -268,6 +276,7 @@ class ExecutionKilledManagerTest {
 
         // Given
         ExecutionKilledExecution killEvent = ExecutionKilledExecution.builder()
+            .tenantId(MAIN_TENANT)
             .executionId("exec-1")
             .build();
 
@@ -287,10 +296,11 @@ class ExecutionKilledManagerTest {
     void shouldKillMatchingRunningTrigger() {
         // Given
         AtomicBoolean killed = new AtomicBoolean(false);
-        WorkerTrigger mockTrigger = createMockWorkerTrigger("ns", "flow-1", "trigger-1", null);
+        WorkerTrigger mockTrigger = createMockWorkerTrigger("ns", "flow-1", "trigger-1", MAIN_TENANT);
         manager.register("job-1", mockTrigger, state -> killed.set(true));
 
         ExecutionKilledTrigger killEvent = ExecutionKilledTrigger.builder()
+            .tenantId(MAIN_TENANT)
             .namespace("ns")
             .flowId("flow-1")
             .triggerId("trigger-1")
@@ -307,10 +317,11 @@ class ExecutionKilledManagerTest {
     void shouldNotKillNonMatchingTrigger() {
         // Given
         AtomicBoolean killed = new AtomicBoolean(false);
-        WorkerTrigger mockTrigger = createMockWorkerTrigger("ns", "flow-1", "trigger-1", null);
+        WorkerTrigger mockTrigger = createMockWorkerTrigger("ns", "flow-1", "trigger-1", MAIN_TENANT);
         manager.register("job-1", mockTrigger, state -> killed.set(true));
 
         ExecutionKilledTrigger killEvent = ExecutionKilledTrigger.builder()
+            .tenantId(MAIN_TENANT)
             .namespace("ns")
             .flowId("flow-1")
             .triggerId("different-trigger")
@@ -327,10 +338,11 @@ class ExecutionKilledManagerTest {
     void shouldNotKillTaskJobsOnTriggerKill() {
         // Given
         AtomicBoolean killed = new AtomicBoolean(false);
-        WorkerTask mockTask = createMockWorkerTask("exec-1", null);
+        WorkerTask mockTask = createMockWorkerTask("exec-1", MAIN_TENANT);
         manager.register("job-1", mockTask, state -> killed.set(true));
 
         ExecutionKilledTrigger killEvent = ExecutionKilledTrigger.builder()
+            .tenantId(MAIN_TENANT)
             .namespace("ns")
             .flowId("flow-1")
             .triggerId("trigger-1")
@@ -347,10 +359,11 @@ class ExecutionKilledManagerTest {
     void shouldNotKillTriggerJobsOnExecutionKill() {
         // Given
         AtomicBoolean killed = new AtomicBoolean(false);
-        WorkerTrigger mockTrigger = createMockWorkerTrigger("ns", "flow-1", "trigger-1", null);
+        WorkerTrigger mockTrigger = createMockWorkerTrigger("ns", "flow-1", "trigger-1", MAIN_TENANT);
         manager.register("job-1", mockTrigger, state -> killed.set(true));
 
         ExecutionKilledExecution killEvent = ExecutionKilledExecution.builder()
+            .tenantId(MAIN_TENANT)
             .executionId("exec-1")
             .build();
 
@@ -368,7 +381,7 @@ class ExecutionKilledManagerTest {
 
         // When
         AtomicReference<State.Type> reportedState = new AtomicReference<>();
-        manager.register("job-1", createMockWorkerTrigger("ns", "flow-1", "trigger-1", null, 3L), reportedState::set);
+        manager.register("job-1", createMockWorkerTrigger("ns", "flow-1", "trigger-1", MAIN_TENANT, 3L), reportedState::set);
 
         // Then
         assertThat(reportedState.get()).isEqualTo(State.Type.KILLED);
@@ -381,7 +394,7 @@ class ExecutionKilledManagerTest {
 
         // When
         AtomicBoolean killed = new AtomicBoolean(false);
-        manager.register("job-1", createMockWorkerTrigger("ns", "flow-1", "trigger-1", null, 4L), state -> killed.set(true));
+        manager.register("job-1", createMockWorkerTrigger("ns", "flow-1", "trigger-1", MAIN_TENANT, 4L), state -> killed.set(true));
 
         // Then
         assertThat(killed.get()).isFalse();
@@ -394,7 +407,7 @@ class ExecutionKilledManagerTest {
 
         // When
         AtomicBoolean killed = new AtomicBoolean(false);
-        manager.register("job-1", createMockWorkerTrigger("ns", "flow-1", "trigger-1", null, 0L), state -> killed.set(true));
+        manager.register("job-1", createMockWorkerTrigger("ns", "flow-1", "trigger-1", MAIN_TENANT, 0L), state -> killed.set(true));
 
         // Then
         assertThat(killed.get()).isFalse();
@@ -406,6 +419,7 @@ class ExecutionKilledManagerTest {
     void shouldHandleKillWithNoRunningJobs() {
         // Given
         ExecutionKilledExecution killEvent = ExecutionKilledExecution.builder()
+            .tenantId(MAIN_TENANT)
             .executionId("exec-1")
             .build();
 
@@ -420,10 +434,11 @@ class ExecutionKilledManagerTest {
     void shouldHandleMultipleKillsForSameExecution() {
         // Given
         AtomicBoolean killed = new AtomicBoolean(false);
-        WorkerTask mockTask = createMockWorkerTask("exec-1", null);
+        WorkerTask mockTask = createMockWorkerTask("exec-1", MAIN_TENANT);
         manager.register("job-1", mockTask, state -> killed.set(true));
 
         ExecutionKilledExecution killEvent = ExecutionKilledExecution.builder()
+            .tenantId(MAIN_TENANT)
             .executionId("exec-1")
             .build();
 
@@ -442,12 +457,13 @@ class ExecutionKilledManagerTest {
     @Test
     void shouldPreserveKilledStateAfterJobUnregisters() {
         // Given
-        WorkerTask mockTask = createMockWorkerTask("exec-1", null);
+        WorkerTask mockTask = createMockWorkerTask("exec-1", MAIN_TENANT);
         manager.register("job-1", mockTask, state ->
         {
         });
 
         ExecutionKilledExecution killEvent = ExecutionKilledExecution.builder()
+            .tenantId(MAIN_TENANT)
             .executionId("exec-1")
             .build();
         manager.onKillReceived(killEvent);
@@ -466,12 +482,13 @@ class ExecutionKilledManagerTest {
         // Given
         AtomicBoolean interrupted1 = new AtomicBoolean(false);
         AtomicBoolean interrupted2 = new AtomicBoolean(false);
-        WorkerTask task1 = createMockWorkerTask("exec-1", null, "taskrun-1");
-        WorkerTask task2 = createMockWorkerTask("exec-1", null, "taskrun-2");
+        WorkerTask task1 = createMockWorkerTask("exec-1", MAIN_TENANT, "taskrun-1");
+        WorkerTask task2 = createMockWorkerTask("exec-1", MAIN_TENANT, "taskrun-2");
         manager.register("job-1", task1, state -> interrupted1.set(true));
         manager.register("job-2", task2, state -> interrupted2.set(true));
 
         ExecutionKilledTaskRuns event = ExecutionKilledTaskRuns.builder()
+            .tenantId(MAIN_TENANT)
             .executionId("exec-1")
             .taskRunIds(List.of("taskrun-1"))
             .taskRunState(State.Type.CANCELLED)
@@ -489,10 +506,11 @@ class ExecutionKilledManagerTest {
     void shouldPassTheConfiguredStateToTheInterruptAction() {
         // Given
         AtomicReference<State.Type> reportedState = new AtomicReference<>();
-        WorkerTask task = createMockWorkerTask("exec-1", null, "taskrun-1");
+        WorkerTask task = createMockWorkerTask("exec-1", MAIN_TENANT, "taskrun-1");
         manager.register("job-1", task, reportedState::set);
 
         ExecutionKilledTaskRuns event = ExecutionKilledTaskRuns.builder()
+            .tenantId(MAIN_TENANT)
             .executionId("exec-1")
             .taskRunIds(List.of("taskrun-1"))
             .taskRunState(State.Type.FAILED)
@@ -509,6 +527,7 @@ class ExecutionKilledManagerTest {
     void shouldNotAffectKilledExecutionsCacheOnTaskRunsEvent() {
         // Given
         ExecutionKilledTaskRuns event = ExecutionKilledTaskRuns.builder()
+            .tenantId(MAIN_TENANT)
             .executionId("exec-1")
             .taskRunIds(List.of("taskrun-1"))
             .taskRunState(State.Type.CANCELLED)
@@ -526,6 +545,7 @@ class ExecutionKilledManagerTest {
     void shouldRememberPendingInterruptAndApplyOnLateRegister() {
         // Given: the interrupt arrives before the matching job is registered on this worker
         ExecutionKilledTaskRuns event = ExecutionKilledTaskRuns.builder()
+            .tenantId(MAIN_TENANT)
             .executionId("exec-1")
             .taskRunIds(List.of("taskrun-1"))
             .taskRunState(State.Type.CANCELLED)
@@ -534,7 +554,7 @@ class ExecutionKilledManagerTest {
 
         // When
         AtomicReference<State.Type> reportedState = new AtomicReference<>();
-        WorkerTask task = createMockWorkerTask("exec-1", null, "taskrun-1");
+        WorkerTask task = createMockWorkerTask("exec-1", MAIN_TENANT, "taskrun-1");
         manager.register("job-1", task, reportedState::set);
 
         // Then
@@ -545,6 +565,7 @@ class ExecutionKilledManagerTest {
     void shouldNotReapplyPendingInterruptOnASecondRegister() {
         // Given
         ExecutionKilledTaskRuns event = ExecutionKilledTaskRuns.builder()
+            .tenantId(MAIN_TENANT)
             .executionId("exec-1")
             .taskRunIds(List.of("taskrun-1"))
             .taskRunState(State.Type.CANCELLED)
@@ -552,7 +573,7 @@ class ExecutionKilledManagerTest {
         manager.onKillReceived(event);
 
         AtomicInteger callCount = new AtomicInteger(0);
-        WorkerTask task = createMockWorkerTask("exec-1", null, "taskrun-1");
+        WorkerTask task = createMockWorkerTask("exec-1", MAIN_TENANT, "taskrun-1");
         manager.register("job-1", task, state -> callCount.incrementAndGet());
         assertThat(callCount.get()).isEqualTo(1);
 
@@ -585,6 +606,7 @@ class ExecutionKilledManagerTest {
 
     private static ExecutionKilledTrigger killTrigger(String namespace, String flowId, String triggerId, Long dispatchEpoch) {
         return ExecutionKilledTrigger.builder()
+            .tenantId(MAIN_TENANT)
             .namespace(namespace)
             .flowId(flowId)
             .triggerId(triggerId)

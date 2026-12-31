@@ -205,7 +205,7 @@ public class ExecutionCreationService {
     public URI executionUrl(final ExecutionId executionId) {
         String baseUrl = Optional.ofNullable(kestraConfiguration.url()).map(url -> url.endsWith("/") ? url.substring(0, url.length() - 1) : url).orElse("");
         return URI.create(
-            baseUrl + "/ui" + (executionId.tenantId() != null ? "/" + executionId.tenantId() : "")
+            baseUrl + "/ui/" + executionId.tenantId()
                 + "/executions/"
                 + executionId.namespace() + "/"
                 + executionId.flowId() + "/"

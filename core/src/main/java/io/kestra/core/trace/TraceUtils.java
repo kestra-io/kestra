@@ -45,14 +45,11 @@ public final class TraceUtils {
 
         var builder = Attributes.builder()
             .put(ATTR_NAMESPACE, flowInfo.namespace())
-            .put(ATTR_FLOW_ID, flowInfo.id());
+            .put(ATTR_FLOW_ID, flowInfo.id())
+            .put(ATTR_TENANT_ID, flowInfo.tenantId());
 
         if (executionId != null) {
             builder.put(ATTR_EXECUTION_ID, executionId);
-        }
-
-        if (flowInfo.tenantId() != null) {
-            builder.put(ATTR_TENANT_ID, flowInfo.tenantId());
         }
 
         var taskRunInfo = runContext.taskRunInfo();

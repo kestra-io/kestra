@@ -29,6 +29,7 @@ import io.micronaut.http.sse.Event;
 import jakarta.inject.Inject;
 import reactor.core.publisher.Flux;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
@@ -65,7 +66,7 @@ class ExecutionStreamingServiceTest {
         var flow = flowRepositoryInterface.create(
             GenericFlow.of(
                 Flow.builder()
-                    .tenantId(null)
+                    .tenantId(MAIN_TENANT)
                     .namespace("io.kestra.tests")
                     .id(IdUtils.create())
                     .tasks(
@@ -127,7 +128,7 @@ class ExecutionStreamingServiceTest {
         // Given — a flow and an execution, exposed only through findByIdWithoutAcl (findById always
         // denies, simulating EE's ACL falseCondition() fallback on a non-request thread)
         var flow = Flow.builder()
-            .tenantId(null)
+            .tenantId(MAIN_TENANT)
             .namespace("io.kestra.tests")
             .id(IdUtils.create())
             .tasks(Collections.singletonList(Log.builder().id("log").type(Log.class.getName()).message("test").build()))

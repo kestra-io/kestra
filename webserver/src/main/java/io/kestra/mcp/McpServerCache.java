@@ -18,6 +18,7 @@ import io.kestra.core.queues.QueueSubscriber;
 import io.kestra.core.server.ClusterEvent;
 
 import io.micronaut.context.annotation.Requires;
+import io.micronaut.core.annotation.Nullable;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import jakarta.inject.Inject;
@@ -90,7 +91,7 @@ public class McpServerCache {
      * Returns the {@link McpServer} for the given tenant + server id, whether defined by a
      * {@link McpServerProvider} or stored.
      */
-    public Optional<McpServer> get(String tenantId, String serverId) {
+    public Optional<McpServer> get(@Nullable String tenantId, String serverId) {
         return resolve(tenantId, serverId).map(ResolvedServer::server);
     }
 
@@ -99,12 +100,16 @@ public class McpServerCache {
      * serving it. Provided servers come first; stored servers are always backed by flows, and are read from
      * the repository on a cache miss and cached if present.
      */
-    public Optional<ResolvedServer> resolve(String tenantId, String serverId) {
+    public Optional<ResolvedServer> resolve(@Nullable String tenantId, String serverId) {
         for (McpServerProvider provider : serverProviders) {
             Optional<McpServer> provided = provider.get(tenantId, serverId);
             if (provided.isPresent()) {
                 return Optional.of(new ResolvedServer(provided.get(), provider.toolSource(), provider.authTypes(provided.get())));
             }
+        }
+        // Stored servers always belong to a tenant, so a request without one can only reach a provided server.
+        if (tenantId == null) {
+            return Optional.empty();
         }
         return stored(tenantId, serverId).map(server -> new ResolvedServer(server, McpToolSource.Kind.FLOWS, Set.of(server.authType())));
     }

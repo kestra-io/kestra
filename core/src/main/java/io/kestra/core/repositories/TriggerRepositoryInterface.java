@@ -10,7 +10,6 @@ import io.kestra.core.scheduler.model.TriggerState;
 import io.kestra.plugin.core.dashboard.data.Triggers;
 
 import io.micronaut.data.model.Pageable;
-import jakarta.annotation.Nullable;
 import reactor.core.publisher.Flux;
 
 /**
@@ -65,7 +64,7 @@ public interface TriggerRepositoryInterface extends QueryBuilderInterface<Trigge
      * @param tenantId the tenant of the triggers
      * @return The count.
      */
-    long countAll(@Nullable String tenantId);
+    long countAll(String tenantId);
 
     /**
      * Find all triggers that match the query, return a flux of triggers

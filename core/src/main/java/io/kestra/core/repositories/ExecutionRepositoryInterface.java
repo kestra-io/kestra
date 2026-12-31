@@ -64,12 +64,12 @@ public interface ExecutionRepositoryInterface extends QueryBuilderInterface<Exec
 
     ArrayListTotal<Execution> find(
         Pageable pageable,
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable List<QueryFilter> filters);
 
     default ArrayListTotal<Execution> find(
         Pageable pageable,
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable List<QueryFilter> filters,
         @Nullable DateFilter dateFilter) {
         return find(pageable, tenantId, filters);
@@ -77,7 +77,7 @@ public interface ExecutionRepositoryInterface extends QueryBuilderInterface<Exec
 
     default Flux<Execution> find(
         @Nullable String query,
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable List<FlowScope> scope,
         @Nullable String namespace,
         @Nullable String flowId,
@@ -91,7 +91,7 @@ public interface ExecutionRepositoryInterface extends QueryBuilderInterface<Exec
 
     Flux<Execution> find(
         @Nullable String query,
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable List<FlowScope> scope,
         @Nullable String namespace,
         @Nullable String flowId,
@@ -102,7 +102,7 @@ public interface ExecutionRepositoryInterface extends QueryBuilderInterface<Exec
         @Nullable String triggerExecutionId,
         boolean allowDeleted);
 
-    Flux<Execution> findAllAsync(@Nullable String tenantId);
+    Flux<Execution> findAllAsync(String tenantId);
 
     /**
      * Streams the executions matching the filters, applying the same conditions as {@link #find(Pageable, String, List)}

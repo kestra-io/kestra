@@ -176,7 +176,7 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
     @Override
     public ArrayListTotal<Execution> find(
         Pageable pageable,
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable List<QueryFilter> filters
 
     ) {
@@ -186,7 +186,7 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
     @Override
     public ArrayListTotal<Execution> find(
         Pageable pageable,
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable List<QueryFilter> filters,
         @Nullable DateFilter dateFilter) {
         return findPage(pageable, tenantId, this.computeFindCondition(filters, dateFilter, tenantId));
@@ -195,7 +195,7 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
     @Override
     public Flux<Execution> find(
         @Nullable String query,
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable List<FlowScope> scope,
         @Nullable String namespace,
         @Nullable String flowId,
@@ -240,12 +240,12 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
         );
     }
 
-    private Condition computeFindCondition(@Nullable List<QueryFilter> filters, @Nullable DateFilter dateFilter, @Nullable String tenantId) {
+    private Condition computeFindCondition(@Nullable List<QueryFilter> filters, @Nullable DateFilter dateFilter, String tenantId) {
         Condition condition = searchCondition(filters, dateFilter, tenantId);
         return QueryFilter.hasField(filters, QueryFilter.Field.KIND) ? condition : condition.and(NORMAL_KIND_CONDITION);
     }
 
-    private Condition searchCondition(@Nullable List<QueryFilter> filters, @Nullable DateFilter dateFilter, @Nullable String tenantId) {
+    private Condition searchCondition(@Nullable List<QueryFilter> filters, @Nullable DateFilter dateFilter, String tenantId) {
         // Validated here, on the full list, because OPERATION_ID/OPERATION_OUTCOME leaves are
         // pulled out below before `remainingFilters` ever reaches the nested `this.filter(...)`
         // call (in buildDateFilterCondition) that would otherwise run this same validation.
@@ -269,7 +269,7 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
      * operation), so both predicates — plus the tenant scope — are combined into a single
      * {@code IN} subquery rather than built as two independent conditions.
      */
-    private Condition combinedNotificationItemCondition(@Nullable String tenantId, List<QueryFilter> operationFilters) {
+    private Condition combinedNotificationItemCondition(String tenantId, List<QueryFilter> operationFilters) {
         if (operationFilters.isEmpty()) {
             return DSL.noCondition();
         }
@@ -334,7 +334,7 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
     private SelectConditionStep<Record1<Object>> findSelect(
         DSLContext context,
         @Nullable String query,
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable List<FlowScope> scope,
         @Nullable String namespace,
         @Nullable String flowId,

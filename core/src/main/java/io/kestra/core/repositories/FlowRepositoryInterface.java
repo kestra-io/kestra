@@ -182,7 +182,7 @@ public interface FlowRepositoryInterface extends QueryBuilderInterface<Flows.Fie
      * @param tenantId the tenant ID.
      * @return The count.
      */
-    int count(@Nullable String tenantId);
+    int count(String tenantId);
 
     List<Flow> findByNamespace(String tenantId, String namespace);
 
@@ -199,18 +199,18 @@ public interface FlowRepositoryInterface extends QueryBuilderInterface<Flows.Fie
 
     ArrayListTotal<Flow> find(
         Pageable pageable,
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable List<QueryFilter> filters);
 
     ArrayListTotal<Flow> find(
         Pageable pageable,
-        @Nullable String tenantId,
+        String tenantId,
         String namespace,
         @Nullable Class<? extends io.kestra.core.models.triggers.AbstractTrigger> triggerClass);
 
     ArrayListTotal<Flow> find(
         Pageable pageable,
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable Class<? extends io.kestra.core.models.triggers.AbstractTrigger> triggerClass);
 
     /**
@@ -226,12 +226,12 @@ public interface FlowRepositoryInterface extends QueryBuilderInterface<Flows.Fie
      */
     ArrayListTotal<Flow> findWithNoAcl(
         Pageable pageable,
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable Class<? extends io.kestra.core.models.triggers.AbstractTrigger> triggerClass);
 
     ArrayListTotal<FlowWithSource> findWithSource(
         Pageable pageable,
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable List<QueryFilter> filters);
 
     /**
@@ -248,12 +248,12 @@ public interface FlowRepositoryInterface extends QueryBuilderInterface<Flows.Fie
      */
     default ArrayListTotal<FlowWithSource> findWithSourceExcludingDrafts(
         Pageable pageable,
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable List<QueryFilter> filters) {
         return this.findWithSource(pageable, tenantId, filters);
     }
 
-    ArrayListTotal<SearchResult<Flow>> findSourceCode(Pageable pageable, @Nullable String query, boolean caseSensitive, boolean wholeWord, boolean regex, SourceSearchScope scope, @Nullable String tenantId, @Nullable String namespace);
+    ArrayListTotal<SearchResult<Flow>> findSourceCode(Pageable pageable, @Nullable String query, boolean caseSensitive, boolean wholeWord, boolean regex, SourceSearchScope scope, String tenantId, @Nullable String namespace);
 
     List<String> findDistinctNamespace(String tenantId);
 

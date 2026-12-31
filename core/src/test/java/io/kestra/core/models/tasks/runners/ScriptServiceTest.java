@@ -26,6 +26,7 @@ import io.kestra.core.utils.IdUtils;
 
 import jakarta.inject.Inject;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -358,10 +359,10 @@ class ScriptServiceTest {
         TaskRun taskRun = TaskRun.builder().id("taskrun").taskId("task").flowId("flowId").namespace(namespace).executionId("executionId")
             .state(new State().withState(State.Type.RUNNING))
             .build();
-        Flow flow = Flow.builder().id("flowId").namespace(namespace).revision(1)
+        Flow flow = Flow.builder().id("flowId").tenantId(MAIN_TENANT).namespace(namespace).revision(1)
             .tasks(List.of(task))
             .build();
-        Execution execution = Execution.builder().flowId("flowId").namespace(namespace).id("executionId")
+        Execution execution = Execution.builder().flowId("flowId").tenantId(MAIN_TENANT).namespace(namespace).id("executionId")
             .taskRunList(List.of(taskRun))
             .state(new State().withState(State.Type.RUNNING))
             .build();

@@ -220,7 +220,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
      * outside the aggregation. In particular {@code deleted} looks like an easy win but silently
      * brings deleted flows back, because the tombstone row is itself the latest revision.
      */
-    private Condition latestRevisionFilter(@Nullable String tenantId, @Nullable String namespace, @Nullable String id) {
+    private Condition latestRevisionFilter(String tenantId, @Nullable String namespace, @Nullable String id) {
         Condition condition = this.buildTenantCondition(tenantId);
         if (namespace != null) {
             condition = condition.and(NAMESPACE_FIELD.eq(namespace));
@@ -235,7 +235,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
      * Same as {@link #latestRevisionFilter(String, String, String)} for a namespace prefix lookup: the
      * namespace itself or any of its children.
      */
-    private Condition latestRevisionPrefixFilter(@Nullable String tenantId, String namespacePrefix) {
+    private Condition latestRevisionPrefixFilter(String tenantId, String namespacePrefix) {
         return namespacePrefixCondition(namespacePrefix).and(this.buildTenantCondition(tenantId));
     }
 
@@ -249,7 +249,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
      * so restating them as a plain comparison would be narrower than the outer filter and would drop
      * rows the caller expects. Nested groups are skipped for the same reason.
      */
-    private Condition latestRevisionFilter(@Nullable String tenantId, @Nullable List<QueryFilter> filters) {
+    private Condition latestRevisionFilter(String tenantId, @Nullable List<QueryFilter> filters) {
         Condition condition = this.buildTenantCondition(tenantId);
         if (filters == null) {
             return condition;
@@ -742,7 +742,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
             }).stream().map(it -> (Flow) it).map(FlowForExecution::of).toList();
     }
 
-    private SelectConditionStep<Record3<Object, Object, String>> findByNamespaceSelect(@Nullable String tenantId, String namespace) {
+    private SelectConditionStep<Record3<Object, Object, String>> findByNamespaceSelect(String tenantId, String namespace) {
         return this.jdbcRepository
             .getDslContextWrapper()
             .transactionResult(
@@ -754,7 +754,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
             );
     }
 
-    private SelectConditionStep<Record3<Object, Object, Object>> findByNamespacePrefixSelect(@Nullable String tenantId, String namespacePrefix) {
+    private SelectConditionStep<Record3<Object, Object, Object>> findByNamespacePrefixSelect(String tenantId, String namespacePrefix) {
         return this.jdbcRepository
             .getDslContextWrapper()
             .transactionResult(
@@ -877,7 +877,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
 
     @Override
     @SuppressWarnings({ "unchecked", "rawtypes" })
-    public ArrayListTotal<Flow> find(Pageable pageable, @Nullable String tenantId, @Nullable List<QueryFilter> filters) {
+    public ArrayListTotal<Flow> find(Pageable pageable, String tenantId, @Nullable List<QueryFilter> filters) {
         return this.jdbcRepository
             .getDslContextWrapper()
             .transactionResult(configuration ->
@@ -893,7 +893,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
     @Override
     public ArrayListTotal<Flow> find(
         Pageable pageable,
-        @Nullable String tenantId,
+        String tenantId,
         String namespace,
         @Nullable Class<? extends io.kestra.core.models.triggers.AbstractTrigger> triggerClass) {
         return this.jdbcRepository
@@ -915,7 +915,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public ArrayListTotal<Flow> find(
         Pageable pageable,
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable Class<? extends io.kestra.core.models.triggers.AbstractTrigger> triggerClass) {
         return this.jdbcRepository
             .getDslContextWrapper()
@@ -935,7 +935,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public ArrayListTotal<Flow> findWithNoAcl(
         Pageable pageable,
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable Class<? extends io.kestra.core.models.triggers.AbstractTrigger> triggerClass) {
         return this.jdbcRepository
             .getDslContextWrapper()
@@ -961,17 +961,17 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
     }
 
     @Override
-    public ArrayListTotal<FlowWithSource> findWithSource(Pageable pageable, @Nullable String tenantId, @Nullable List<QueryFilter> filters) {
+    public ArrayListTotal<FlowWithSource> findWithSource(Pageable pageable, String tenantId, @Nullable List<QueryFilter> filters) {
         return this.findWithSource(pageable, tenantId, filters, false);
     }
 
     @Override
-    public ArrayListTotal<FlowWithSource> findWithSourceExcludingDrafts(Pageable pageable, @Nullable String tenantId, @Nullable List<QueryFilter> filters) {
+    public ArrayListTotal<FlowWithSource> findWithSourceExcludingDrafts(Pageable pageable, String tenantId, @Nullable List<QueryFilter> filters) {
         return this.findWithSource(pageable, tenantId, filters, true);
     }
 
     @SuppressWarnings({ "unchecked", "rawtypes" })
-    private ArrayListTotal<FlowWithSource> findWithSource(Pageable pageable, @Nullable String tenantId, @Nullable List<QueryFilter> filters, boolean excludeDraft) {
+    private ArrayListTotal<FlowWithSource> findWithSource(Pageable pageable, String tenantId, @Nullable List<QueryFilter> filters, boolean excludeDraft) {
         return this.jdbcRepository
             .getDslContextWrapper()
             .transactionResult(configuration ->
@@ -1016,7 +1016,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
 
     @Override
     @SuppressWarnings({ "unchecked", "rawtypes" })
-    public ArrayListTotal<SearchResult<Flow>> findSourceCode(Pageable pageable, @Nullable String query, boolean caseSensitive, boolean wholeWord, boolean regex, SourceSearchScope scope, @Nullable String tenantId, @Nullable String namespace) {
+    public ArrayListTotal<SearchResult<Flow>> findSourceCode(Pageable pageable, @Nullable String query, boolean caseSensitive, boolean wholeWord, boolean regex, SourceSearchScope scope, String tenantId, @Nullable String namespace) {
         return this.jdbcRepository
             .getDslContextWrapper()
             .transactionResult(configuration ->

@@ -90,7 +90,7 @@ public abstract class AbstractJdbcNamespaceFileMetadataRepository extends Abstra
 
     private SelectConditionStep<Record1<Object>> findSelect(
         DSLContext context,
-        @Nullable String tenantId,
+        String tenantId,
         @Nullable List<QueryFilter> filters,
         boolean allowDeleted,
         FetchVersion fetchBehavior) {

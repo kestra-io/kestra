@@ -16,6 +16,7 @@ import io.kestra.core.utils.IdUtils;
 import io.micronaut.context.annotation.Property;
 import jakarta.inject.Inject;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -27,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Property(name = "kestra.server-type", value = "WEBSERVER")
 class McpServerCacheTest {
 
-    private static final String TENANT = null;
+    private static final String TENANT = MAIN_TENANT;
 
     @Inject
     private McpServerCache cache;

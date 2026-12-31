@@ -303,6 +303,39 @@ class TaskOutputServiceTest {
     }
 
     @Test
+    void getOutputs_shouldReturnNoOutputsForATaskRunStoredWithoutTenant() throws InternalException {
+        TaskRun taskRun = TaskRun.builder()
+            .id(IdUtils.create())
+            .executionId(IdUtils.create())
+            .namespace("io.kestra.test")
+            .flowId("test-flow")
+            .taskId("dynamic-task")
+            .dynamic(true)
+            .state(new State())
+            .build();
+
+        assertThat(taskOutputService.getOutputs(taskRun)).isEmpty();
+    }
+
+    @Test
+    void copyOutputs_shouldCopyNothingForATaskRunStoredWithoutTenant() throws InternalException {
+        TaskRun originalTaskRun = TaskRun.builder()
+            .id(IdUtils.create())
+            .executionId(IdUtils.create())
+            .namespace("io.kestra.test")
+            .flowId("test-flow")
+            .taskId("dynamic-task")
+            .dynamic(true)
+            .state(new State())
+            .build();
+        TaskRun newTaskRun = originalTaskRun.toBuilder().id(IdUtils.create()).executionId(IdUtils.create()).build();
+
+        taskOutputService.copyOutputs(originalTaskRun, newTaskRun);
+
+        assertThat(taskOutputService.getOutputs(newTaskRun)).isEmpty();
+    }
+
+    @Test
     void getOutputs_shouldReturnEmptyMapWhenNotFound() throws InternalException {
         // Given
         String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());

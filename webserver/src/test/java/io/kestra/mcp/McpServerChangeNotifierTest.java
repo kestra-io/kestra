@@ -28,6 +28,7 @@ import io.kestra.plugin.core.trigger.McpToolTrigger;
 import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.inject.Inject;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @KestraTest(environments = "h2")
@@ -199,7 +200,7 @@ class McpServerChangeNotifierTest {
         Awaitility.await()
             .atMost(Duration.ofSeconds(5))
             .untilAsserted(
-                () -> assertThat(mcpServerHandlerTransport.listToolsForServer(null, serverId).collectList().block()).isEmpty()
+                () -> assertThat(mcpServerHandlerTransport.listToolsForServer(MAIN_TENANT, serverId).collectList().block()).isEmpty()
             );
     }
 
@@ -225,7 +226,7 @@ class McpServerChangeNotifierTest {
         Awaitility.await()
             .atMost(Duration.ofSeconds(5))
             .untilAsserted(
-                () -> assertThat(mcpServerHandlerTransport.listToolsForServer(null, serverId).collectList().block()).isEmpty()
+                () -> assertThat(mcpServerHandlerTransport.listToolsForServer(MAIN_TENANT, serverId).collectList().block()).isEmpty()
             );
     }
 
@@ -245,14 +246,14 @@ class McpServerChangeNotifierTest {
         awaitToolCount(serverId, 1);
 
         // When — an update event arrives for a server that is still enabled and not deleted
-        clusterEventQueue.emit(new ClusterEvent(ClusterEvent.EventType.MCP_SERVER_CHANGED, LocalDateTime.now(), new McpServerClusterEventPayload(null, serverId, false, false).toJson()));
+        clusterEventQueue.emit(new ClusterEvent(ClusterEvent.EventType.MCP_SERVER_CHANGED, LocalDateTime.now(), new McpServerClusterEventPayload(MAIN_TENANT, serverId, false, false).toJson()));
 
         // Then — server is not evicted; tool count is unchanged after the subscriber has had time to process
         Awaitility.await()
             .pollDelay(Duration.ofMillis(500))
             .atMost(Duration.ofSeconds(5))
             .untilAsserted(
-                () -> assertThat(mcpServerHandlerTransport.listToolsForServer(null, serverId).collectList().block()).hasSize(1)
+                () -> assertThat(mcpServerHandlerTransport.listToolsForServer(MAIN_TENANT, serverId).collectList().block()).hasSize(1)
             );
     }
 
@@ -277,7 +278,7 @@ class McpServerChangeNotifierTest {
             .untilAsserted(() ->
             {
                 List<McpSchema.Tool> tools = mcpServerHandlerTransport
-                    .listToolsForServer(null, serverIdToCheck)
+                    .listToolsForServer(MAIN_TENANT, serverIdToCheck)
                     .collectList()
                     .block();
                 assertThat(tools).hasSize(expectedCount);
@@ -286,7 +287,7 @@ class McpServerChangeNotifierTest {
 
     private KestraMcpTransportContext contextFor(String server) {
         return KestraMcpTransportContext.builder()
-            .tenantId(null)
+            .tenantId(MAIN_TENANT)
             .serverId(server)
             .build();
     }
@@ -315,6 +316,7 @@ class McpServerChangeNotifierTest {
     private Flow buildFlow(List<AbstractTrigger> triggers) {
         return Flow.builder()
             .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
             .namespace("io.kestra.mcp.test")
             .tasks(
                 List.of(
@@ -332,6 +334,7 @@ class McpServerChangeNotifierTest {
     private static Flow buildFlowWithSameId(FlowWithSource previous, List<AbstractTrigger> triggers) {
         return Flow.builder()
             .id(previous.getId())
+            .tenantId(previous.getTenantId())
             .namespace(previous.getNamespace())
             .tasks(
                 List.of(
@@ -351,6 +354,6 @@ class McpServerChangeNotifierTest {
     }
 
     private static ClusterEvent buildMcpServerChangedEvent(String serverId, boolean disabled, boolean deleted) {
-        return new ClusterEvent(ClusterEvent.EventType.MCP_SERVER_CHANGED, LocalDateTime.now(), new McpServerClusterEventPayload(null, serverId, deleted, disabled).toJson());
+        return new ClusterEvent(ClusterEvent.EventType.MCP_SERVER_CHANGED, LocalDateTime.now(), new McpServerClusterEventPayload(MAIN_TENANT, serverId, deleted, disabled).toJson());
     }
 }

@@ -300,10 +300,10 @@ public abstract class AbstractTaskRunnerTest {
                 return "Task";
             }
         };
-        Flow flow = Flow.builder().id("flow").namespace("namespace").revision(1)
+        Flow flow = Flow.builder().id("flow").tenantId(MAIN_TENANT).namespace("namespace").revision(1)
             .tasks(List.of(task))
             .build();
-        Execution execution = Execution.builder().flowId("flow").namespace("namespace").id("execution")
+        Execution execution = Execution.builder().flowId("flow").tenantId(MAIN_TENANT).namespace("namespace").id("execution")
             .taskRunList(List.of(taskRun))
             .state(new State().withState(State.Type.RUNNING))
             .build();

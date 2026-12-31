@@ -167,7 +167,7 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
     }
 
     @Override
-    public Page<LogEntry> find(Pageable pageable, @Nullable String tenantId, @Nullable List<QueryFilter> filters) {
+    public Page<LogEntry> find(Pageable pageable, String tenantId, @Nullable List<QueryFilter> filters) {
         // Default to NORMAL kind only; an explicit KIND filter overrides that and selects the requested kind(s).
         // The only exception is when a filter specifies an executionId; in this case we should not restrict to any kind so the logs of that execution are always returned.
         var condition = this.filter(filters, DATE_COLUMN, Resource.LOG);
@@ -207,7 +207,7 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
     }
 
     @Override
-    public Flux<LogEntry> findAsync(@Nullable String tenantId, List<QueryFilter> filters) {
+    public Flux<LogEntry> findAsync(String tenantId, List<QueryFilter> filters) {
         // Default to NORMAL kind only; an explicit KIND filter overrides that and selects the requested kind(s).
         // The only exception is when a filter specifies an executionId; in this case we should not restrict to any kind so the logs of that execution are always returned.
         var condition = this.filter(filters, DATE_COLUMN, Resource.LOG);
@@ -229,7 +229,7 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
 
     @Override
     public List<KeyedLog> findAfterWithoutAcl(
-        @Nullable String tenantId,
+        String tenantId,
         List<QueryFilter> filters,
         Instant afterTimestamp,
         @Nullable String afterKey,

@@ -33,6 +33,8 @@ import io.kestra.core.runners.FlowMetaStores;
 import io.kestra.core.runners.ProcessedFlow;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.RunContextFactory;
+import io.kestra.core.storages.StorageContext;
+import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.trace.propagation.TracePropagation;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.ListUtils;
@@ -99,6 +101,9 @@ public class WebhookService {
 
     @Inject
     private FlowService flowService;
+
+    @Inject
+    private StorageInterface storageInterface;
 
     /**
      * Parse query parameters from the webhook request URI.
@@ -176,7 +181,7 @@ public class WebhookService {
 
         // Check conditions
         if (!conditionService.isValid(trigger, flow, runContext)) {
-            deleteStoredFiles(runContext, execution);
+            deleteStoredFiles(execution);
             return Optional.empty(); // Conditions not met
         }
 
@@ -203,14 +208,14 @@ public class WebhookService {
                     // Distinct from "conditions not met": a rendering failure is a real error and must
                     // not be silently turned into a 204, so we surface it to the caller.
                     log.warn("Unable to render the webhook inputs", e);
-                    deleteStoredFiles(runContext, execution);
+                    deleteStoredFiles(execution);
                     throw new WebhookInputRenderException("Unable to render the webhook inputs", e);
                 }
             } else if (!ListUtils.isEmpty(checkedFlow.getChecks())) {
                 evaluateChecks.accept(flowInputOutput.resolveTypedInputs(flow.getInputs(), flow, execution, Map.of()).values());
             }
         } catch (FlowChecksFailedException e) {
-            deleteStoredFiles(runContext, execution);
+            deleteStoredFiles(execution);
             throw e;
         }
 
@@ -222,14 +227,25 @@ public class WebhookService {
     }
 
     /**
-     * Delete the files the request was stored under, for a call that ends without creating an execution.
+     * Delete the files stored for a call that the trigger rejects before preparing an execution.
      * Nothing would ever purge them otherwise, as the execution they are scoped to will not exist.
      */
-    private void deleteStoredFiles(RunContext runContext, Execution execution) {
+    public void deleteStoredFiles(WebhookContext context) {
+        if (context.executionId() != null) {
+            deleteStoredFiles(context.flow().getTenantId(), context.flow().getNamespace(), context.flow().getId(), context.executionId());
+        }
+    }
+
+    private void deleteStoredFiles(Execution execution) {
+        deleteStoredFiles(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), execution.getId());
+    }
+
+    private void deleteStoredFiles(String tenantId, String namespace, String flowId, String executionId) {
         try {
-            runContext.storage().deleteExecutionFiles();
+            URI prefix = StorageContext.forExecution(tenantId, namespace, flowId, executionId).getExecutionStorageURI(StorageContext.KESTRA_SCHEME);
+            storageInterface.deleteByPrefix(tenantId, namespace, prefix);
         } catch (IOException e) {
-            log.warn("Unable to delete the files stored for the webhook execution {}", execution.getId(), e);
+            log.warn("Unable to delete the files stored for the webhook execution {}", executionId, e);
         }
     }
 
@@ -260,12 +276,14 @@ public class WebhookService {
             {
                 try {
                     executionCommandQueue.emit(command.withOperationId(operationId));
-                    eventPublisher.publishEvent(CrudEvent.create(execution));
                 } catch (Exception e) {
+                    // No execution will carry what the call stored for it.
+                    deleteStoredFiles(execution);
                     // Exceptions.propagate rethrows a runtime as-is and wraps a checked one, so a MessageTooBigException
                     // stays its real type and the ErrorController handler can map it to 413.
                     throw Exceptions.propagate(e);
                 }
+                eventPublisher.publishEvent(CrudEvent.create(execution));
             },
             asyncOperationsConfiguration.waitTimeout()
         );

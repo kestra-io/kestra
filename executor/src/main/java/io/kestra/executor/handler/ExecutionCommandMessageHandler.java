@@ -1,5 +1,6 @@
 package io.kestra.executor.handler;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -250,6 +251,7 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                 command.executionId(), command.eventId(), e
             );
             releaseTriggerLockIfNeverCreated(command);
+            deleteFilesIfNeverCreated(command);
             outcome = AsyncOperationProcessedEvent.Outcome.FAILED;
             error = e.getMessage();
             return Optional.empty();
@@ -272,6 +274,19 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                 Logs.logTrigger(event.id(), Level.ERROR, "Unable to release the lock held by execution '{}', which was never created", command.executionId(), e);
             }
         });
+    }
+
+    /**
+     * Files stored for the execution before the command was emitted, such as a webhook request, would never be purged.
+     */
+    private void deleteFilesIfNeverCreated(Create command) {
+        try {
+            if (executionStateStore.findByIdWithoutAcl(command.executionId()) == null) {
+                executionService.deleteExecutionFiles(command.tenantId(), command.namespace(), command.flowId(), command.executionId());
+            }
+        } catch (IOException | RuntimeException e) {
+            log.error("Unable to delete the files stored for execution '{}', which was never created", command.executionId(), e);
+        }
     }
 
     private Optional<ExecutorContext> handleReplay(Replay command) {

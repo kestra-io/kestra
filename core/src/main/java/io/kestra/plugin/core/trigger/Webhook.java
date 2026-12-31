@@ -290,6 +290,7 @@ public class Webhook extends AbstractWebhookTrigger implements TriggerOutput<Web
     public Mono<HttpResponse<?>> evaluate(WebhookContext context) throws Exception {
         // Reject path since not expected
         if (context.path() != null || context.request().getUri().getPath().endsWith("/")) {
+            context.webhookService().deleteStoredFiles(context);
             return Mono.just(HttpResponse.of(HttpResponse.Status.NOT_FOUND));
         }
 

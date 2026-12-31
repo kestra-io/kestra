@@ -2,6 +2,7 @@ package io.kestra.queue;
 
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 
 import io.kestra.core.exceptions.DeserializationException;
 import io.kestra.core.metrics.MetricRegistry;
@@ -45,6 +46,12 @@ final class MonitoredQueueSubscriber<T extends Event> implements QueueSubscriber
     @Override
     public QueueSubscriber<T> subscribeBatch(Consumer<List<Either<T, DeserializationException>>> consumer) {
         delegate.subscribeBatch(consumer);
+        return this;
+    }
+
+    @Override
+    public QueueSubscriber<T> subscribeBatch(Consumer<List<Either<T, DeserializationException>>> consumer, IntSupplier maxMessages) {
+        delegate.subscribeBatch(consumer, maxMessages);
         return this;
     }
 

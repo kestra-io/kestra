@@ -125,6 +125,33 @@ public abstract class JdbcWorkerJobRunningStateStoreTest {
     }
 
     @Test
+    void shouldCommitSaveAllBeforeReturningWhenCallerTransactionIsOpen() {
+        // Given
+        WorkerTaskRunning first = workerTaskRunning();
+        WorkerTaskRunning second = workerTaskRunning();
+        AtomicBoolean visibleFromOtherConnection = new AtomicBoolean(false);
+
+        // When
+        dslContextWrapper.transaction(configuration ->
+        {
+            workerJobRunningStateStore.saveAll(NoTransactionContext.INSTANCE, List.of(first, second));
+
+            visibleFromOtherConnection.set(
+                CompletableFuture
+                    .supplyAsync(
+                        () -> existsByKey(first.uid()) && existsByKey(second.uid()),
+                        runnable -> new Thread(runnable, "other-connection").start()
+                    )
+                    .get(10, TimeUnit.SECONDS)
+            );
+        }
+        );
+
+        // Then
+        assertThat(visibleFromOtherConnection.get()).isTrue();
+    }
+
+    @Test
     void shouldDiscardEntryWrittenByPreviousVersionWhenProcessingDeadWorker() {
         // Given a worker holding one entry written by a previous version alongside a current one.
         // The legacy entry carries none of the fields a consumer reads, and letting it through aborts

@@ -14,6 +14,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -101,6 +103,7 @@ class WorkerJobDispatcherTest {
 
         mockQueue = mock(KeyedDispatchQueueInterface.class);
         mockStateStore = mock(WorkerJobRunningStateStore.class);
+        doCallRealMethod().when(mockStateStore).saveAll(any(), any());
         mockKillQueue = mock(BroadcastQueueInterface.class);
         mockClusterEventQueue = mock(BroadcastQueueInterface.class);
         mockResultQueue = mock(DispatchQueueInterface.class);
@@ -217,6 +220,7 @@ class WorkerJobDispatcherTest {
 
     private WorkerJobEvent createJobEvent(String jobId, String workerGroup) {
         TaskRun taskRun = mock(TaskRun.class);
+        when(taskRun.getId()).thenReturn(jobId);
         when(taskRun.getExecutionId()).thenReturn("exec-" + jobId);
 
         WorkerTask mockTask = mock(WorkerTask.class);
@@ -690,6 +694,90 @@ class WorkerJobDispatcherTest {
             assertThat(context1.getInFlightCount()).isEqualTo(2);
             // Worker-2 should now have 1 in-flight job
             assertThat(context2.getInFlightCount()).isEqualTo(1);
+        }
+
+        @Test
+        void shouldSpreadBatchAcrossWorkersAndRequeueJobsOverCapacity() throws QueueException {
+            // Given
+            WorkerStreamContext<WorkerJobResponse> context1 = createWorkerContext("worker-1", WORKER_GROUP_A, 10);
+            WorkerStreamContext<WorkerJobResponse> context2 = createWorkerContext("worker-2", WORKER_GROUP_A, 10);
+            context1.addPermits(3);
+            context2.addPermits(3);
+            dispatcher.registerWorker(context1);
+            dispatcher.registerWorker(context2);
+            MockQueueSubscriber subscriber = getSubscriberForGroup(WORKER_GROUP_A);
+
+            // When
+            subscriber.deliverJobs(IntStream.range(0, 4).mapToObj(i -> createJobEvent("job-" + i, WORKER_GROUP_A)).toList());
+
+            // Then
+            assertThat(context1.getInFlightCount()).isEqualTo(2);
+            assertThat(context2.getInFlightCount()).isEqualTo(2);
+            verify(mockStateStore).saveAll(any(), argThat(jobs -> jobs.size() == 4));
+            assertThat(subscriber.isPaused.get()).isFalse();
+
+            // When
+            List<WorkerJobEvent> overCapacity = IntStream.range(4, 7).mapToObj(i -> createJobEvent("job-" + i, WORKER_GROUP_A)).toList();
+            subscriber.deliverJobs(overCapacity);
+
+            // Then
+            verify(context1.getResponseObserver(), times(3)).onNext(any(WorkerJobResponse.class));
+            verify(context2.getResponseObserver(), times(3)).onNext(any(WorkerJobResponse.class));
+            verify(mockQueue).emit(WORKER_GROUP_A, overCapacity.getLast());
+            verify(mockQueue, times(1)).emit(anyString(), any(WorkerJobEvent.class));
+            assertThat(subscriber.isPaused.get()).isTrue();
+        }
+
+        @Test
+        void shouldSendNothingAndReleaseCapacityWhenRequeueingExcessFails() throws QueueException {
+            // Given
+            WorkerStreamContext<WorkerJobResponse> context = createWorkerContext("worker-1", WORKER_GROUP_A, 10);
+            context.addPermits(1);
+            dispatcher.registerWorker(context);
+            doThrow(new QueueException("queue unavailable", new RuntimeException())).when(mockQueue).emit(anyString(), any(WorkerJobEvent.class));
+            List<WorkerJobEvent> events = List.of(createJobEvent("job-1", WORKER_GROUP_A), createJobEvent("job-2", WORKER_GROUP_A));
+
+            // When / Then
+            assertThatThrownBy(() -> getSubscriberForGroup(WORKER_GROUP_A).deliverJobs(events)).isInstanceOf(RuntimeException.class);
+            verify(context.getResponseObserver(), never()).onNext(any(WorkerJobResponse.class));
+            assertThat(context.getAvailablePermits()).isEqualTo(1);
+            assertThat(context.getInFlightCount()).isZero();
+            assertThat(context.sharedUsed()).isZero();
+        }
+
+        @Test
+        void shouldDeleteRowsAlreadySavedWhenPersistFailsPartway() {
+            // Given
+            WorkerStreamContext<WorkerJobResponse> context = createWorkerContext("worker-1", WORKER_GROUP_A, 10);
+            context.addPermits(5);
+            dispatcher.registerWorker(context);
+            doReturn(null).doThrow(new RuntimeException("store unavailable")).when(mockStateStore).save(any(), any());
+
+            // When
+            getSubscriberForGroup(WORKER_GROUP_A).deliverJobs(List.of(createJobEvent("job-1", WORKER_GROUP_A), createJobEvent("job-2", WORKER_GROUP_A)));
+
+            // Then
+            verify(mockStateStore).deleteByKey(any(), eq("job-1"));
+            verify(context.getResponseObserver(), never()).onNext(any(WorkerJobResponse.class));
+        }
+
+        @Test
+        void shouldRequeueWholeBatchAndReleaseCapacityWhenPersistFails() throws QueueException {
+            // Given
+            WorkerStreamContext<WorkerJobResponse> context = createWorkerContext("worker-1", WORKER_GROUP_A, 10);
+            context.addPermits(5);
+            dispatcher.registerWorker(context);
+            doThrow(new RuntimeException("connection pool exhausted")).when(mockStateStore).saveAll(any(), any());
+
+            // When
+            getSubscriberForGroup(WORKER_GROUP_A).deliverJobs(IntStream.range(0, 3).mapToObj(i -> createJobEvent("job-" + i, WORKER_GROUP_A)).toList());
+
+            // Then
+            verify(mockQueue, times(3)).emit(eq(WORKER_GROUP_A), any(WorkerJobEvent.class));
+            verify(context.getResponseObserver(), never()).onNext(any(WorkerJobResponse.class));
+            assertThat(context.getAvailablePermits()).isEqualTo(5);
+            assertThat(context.getInFlightCount()).isZero();
+            assertThat(context.sharedUsed()).isZero();
         }
 
         @Test
@@ -1772,6 +1860,7 @@ class WorkerJobDispatcherTest {
         final AtomicInteger pauseCount = new AtomicInteger(0);
         final AtomicInteger resumeCount = new AtomicInteger(0);
         final AtomicReference<Consumer<Either<WorkerJobEvent, DeserializationException>>> consumer = new AtomicReference<>();
+        final AtomicReference<Consumer<List<Either<WorkerJobEvent, DeserializationException>>>> batchConsumer = new AtomicReference<>();
 
         MockQueueSubscriber(String group) {
             this.group = group;
@@ -1781,6 +1870,12 @@ class WorkerJobDispatcherTest {
         public QueueSubscriber<WorkerJobEvent> subscribe(Consumer<Either<WorkerJobEvent, DeserializationException>> consumer) {
             this.consumer.set(consumer);
             return this;
+        }
+
+        @Override
+        public QueueSubscriber<WorkerJobEvent> subscribeBatch(Consumer<List<Either<WorkerJobEvent, DeserializationException>>> consumer, IntSupplier maxMessages) {
+            this.batchConsumer.set(consumer);
+            return subscribe(either -> consumer.accept(List.of(either)));
         }
 
         @Override
@@ -1813,6 +1908,10 @@ class WorkerJobDispatcherTest {
             if (c != null) {
                 c.accept(Either.left(event));
             }
+        }
+
+        void deliverJobs(List<WorkerJobEvent> events) {
+            batchConsumer.get().accept(events.stream().map(Either::<WorkerJobEvent, DeserializationException> left).toList());
         }
     }
 

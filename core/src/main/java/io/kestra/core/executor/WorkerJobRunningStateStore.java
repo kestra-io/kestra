@@ -1,5 +1,7 @@
 package io.kestra.core.executor;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
 
@@ -60,6 +62,22 @@ public interface WorkerJobRunningStateStore {
      * @implNote Implementors that support transaction must use the provided {@link TransactionContext} to attach to the current transaction.
      */
     WorkerJobRunning save(TransactionContext txContext, WorkerJobRunning workerJobRunning);
+
+    /**
+     * Save several running worker jobs, all of them or none.
+     */
+    default void saveAll(TransactionContext txContext, List<WorkerJobRunning> workerJobRunnings) {
+        List<WorkerJobRunning> saved = new ArrayList<>(workerJobRunnings.size());
+        try {
+            for (WorkerJobRunning workerJobRunning : workerJobRunnings) {
+                save(txContext, workerJobRunning);
+                saved.add(workerJobRunning);
+            }
+        } catch (RuntimeException e) {
+            saved.forEach(workerJobRunning -> deleteByKey(txContext, workerJobRunning.uid()));
+            throw e;
+        }
+    }
 
     /**
      * Process all running worker jobs for a dead worker.

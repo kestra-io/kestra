@@ -2,11 +2,15 @@ package io.kestra.queue.jdbc.client;
 
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 
+import io.kestra.core.exceptions.DeserializationException;
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.queues.QueueService;
+import io.kestra.core.queues.QueueSubscriber;
 import io.kestra.core.queues.event.Event;
 import io.kestra.core.services.IgnoreExecutionService;
+import io.kestra.core.utils.Either;
 import io.kestra.jdbc.JooqDSLContextWrapper;
 
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class JdbcDispatchSubscriber<T extends Event> extends JdbcSubscriber<T> {
     private final List<String> routingKeys;
+    private volatile IntSupplier maxMessages;
 
     public JdbcDispatchSubscriber(
         Class<T> cls,
@@ -29,18 +34,28 @@ public class JdbcDispatchSubscriber<T extends Event> extends JdbcSubscriber<T> {
     }
 
     @Override
+    public QueueSubscriber<T> subscribeBatch(Consumer<List<Either<T, DeserializationException>>> consumer, IntSupplier maxMessages) {
+        this.maxMessages = maxMessages;
+
+        return subscribeBatch(consumer);
+    }
+
+    @Override
     protected Integer poll(Consumer<byte[]> messageConsumer) {
         return this.jdbcQueueClient.subscribeDispatch(this.queueName, this.routingKeys, messageConsumer);
     }
 
     @Override
     protected Integer pollBatch(Consumer<List<byte[]>> messageConsumer) {
-        return this.jdbcQueueClient.subscribeDispatchBatch(this.queueName, this.routingKeys, messageConsumer);
+        int pollSize = this.jdbcQueueClient.getConfiguration().pollSize();
+        int limit = this.maxMessages == null ? pollSize : Math.clamp(this.maxMessages.getAsInt(), 1, pollSize);
+
+        return this.jdbcQueueClient.subscribeDispatchBatch(this.queueName, this.routingKeys, limit, messageConsumer);
     }
 
     @Override
     protected boolean shouldReplayBatchOneByOne(RuntimeException failure) {
-        return !JooqDSLContextWrapper.isDeadlock(failure);
+        return this.maxMessages == null && !JooqDSLContextWrapper.isDeadlock(failure);
     }
 
     @Override

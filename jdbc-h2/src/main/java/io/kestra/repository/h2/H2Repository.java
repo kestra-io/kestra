@@ -82,15 +82,10 @@ public class H2Repository<T> extends io.kestra.jdbc.AbstractJdbcRepository<T> {
     }
 
     @Override
-    public int persistBatch(List<T> items) {
-        return dslContextWrapper.transactionResult(configuration ->
-        {
-            DSLContext dslContext = DSL.using(configuration);
-            return items.stream()
-                .map(item -> this.persistInternal(item, dslContext, this.persistFields(item)))
-                .mapToInt(i -> i)
-                .sum();
-        });
+    public int persistBatch(List<T> items, DSLContext dslContext) {
+        return items.stream()
+            .mapToInt(item -> this.persistInternal(item, dslContext, this.persistFields(item)))
+            .sum();
     }
 
     @Override

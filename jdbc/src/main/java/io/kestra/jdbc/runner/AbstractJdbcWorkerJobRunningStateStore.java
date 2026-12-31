@@ -45,6 +45,18 @@ public abstract class AbstractJdbcWorkerJobRunningStateStore extends AbstractJdb
     }
 
     @Override
+    public void saveAll(TransactionContext txContext, List<WorkerJobRunning> workerJobRunnings) {
+        if (txContext.supports(JdbcTransactionContext.class)) {
+            this.jdbcRepository.persistBatch(workerJobRunnings, txContext.unwrap(JdbcTransactionContext.class).getDslContext());
+        } else {
+            // on a dedicated connection for the same reason as save()
+            this.jdbcRepository.getDslContextWrapper().requireNewTransaction(
+                configuration -> this.jdbcRepository.persistBatch(workerJobRunnings, DSL.using(configuration))
+            );
+        }
+    }
+
+    @Override
     public void deleteByKey(TransactionContext txContext, String key) {
         // if both queue and repository support the same transaction type, we participate in the transaction, otherwise, not
         if (txContext.supports(JdbcTransactionContext.class)) {

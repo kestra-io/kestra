@@ -888,13 +888,14 @@ public abstract class AbstractFlowRepositoryTest {
     }
 
     @Test
-    void shouldFindFlowWhenIdHasTheMaximumLength() {
-        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+    void shouldFindFlowWhenEveryKeyPartHasTheMaximumLength() {
+        String tenant = TestsUtils.randomTenantOfMaximumLength();
+        String namespace = TestsUtils.randomNamespaceOfMaximumLength();
         String flowId = "a".repeat(150);
-        FlowWithSource save = flowRepository.create(GenericFlow.of(builder(tenant, flowId, TEST_FLOW_ID).build()));
+        FlowWithSource save = flowRepository.create(GenericFlow.of(builder(tenant, flowId, TEST_FLOW_ID).namespace(namespace).build()));
 
         try {
-            assertThat(flowRepository.findById(tenant, TEST_NAMESPACE, flowId)).get().extracting(Flow::getId).isEqualTo(flowId);
+            assertThat(flowRepository.findById(tenant, namespace, flowId)).get().extracting(Flow::getId).isEqualTo(flowId);
         } finally {
             deleteFlow(save);
         }

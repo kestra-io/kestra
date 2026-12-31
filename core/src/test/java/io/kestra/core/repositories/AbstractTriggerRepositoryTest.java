@@ -269,6 +269,18 @@ public abstract class AbstractTriggerRepositoryTest {
     }
 
     @Test
+    void shouldFindStateWhenEveryKeyPartHasTheMaximumLength() {
+        TriggerState state = trigger(TestsUtils.randomTenantOfMaximumLength())
+            .namespace(TestsUtils.randomNamespaceOfMaximumLength())
+            .flowId("a".repeat(150))
+            .triggerId("t".repeat(256))
+            .build();
+        triggerStateStore.save(state);
+
+        assertThat(triggerStateStore.findByIdWithoutAcl(state)).map(TriggerId::of).contains(TriggerId.of(state));
+    }
+
+    @Test
     void shouldKeepStatesDistinctWhenFlowIdsDifferOnlyByCase() {
         // GIVEN
         String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());

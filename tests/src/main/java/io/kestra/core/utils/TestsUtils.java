@@ -17,6 +17,7 @@ import java.util.stream.Stream;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.base.Strings;
 import com.google.common.io.Files;
 
 import io.kestra.core.exceptions.DeserializationException;
@@ -41,6 +42,7 @@ import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.scheduler.model.TriggerState;
 import io.kestra.core.serializers.JacksonMapper;
+import io.kestra.core.validations.validator.TenantIdValidator;
 
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
@@ -71,6 +73,16 @@ abstract public class TestsUtils {
 
     public static String randomTenant(String... prefix) {
         return TestsUtils.randomString(prefix);
+    }
+
+    /** A random tenant id padded to the 100-character limit, so the keys built from it are as long as they can get. */
+    public static String randomTenantOfMaximumLength() {
+        return Strings.padEnd(randomTenant("max-length"), TenantIdValidator.MAX_LENGTH, 'a');
+    }
+
+    /** A random namespace padded to the 150-character limit, so the keys built from it are as long as they can get. */
+    public static String randomNamespaceOfMaximumLength() {
+        return Strings.padEnd(randomNamespace("max-length"), 150, 'a');
     }
 
     private static String[] stackTraceToParts() {

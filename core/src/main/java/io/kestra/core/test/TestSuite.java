@@ -36,6 +36,7 @@ public class TestSuite implements HasUID, TenantInterface, SoftDeletable<TestSui
     @NotNull
     @NotBlank
     @Pattern(regexp = "^[a-zA-Z0-9][a-zA-Z0-9_-]*")
+    @Size(max = 150)
     private String id;
 
     @Hidden
@@ -51,7 +52,7 @@ public class TestSuite implements HasUID, TenantInterface, SoftDeletable<TestSui
 
     @NotNull
     @Pattern(regexp = "^[a-zA-Z0-9][a-zA-Z0-9._-]*")
-    @Size(min = 1, max = 100)
+    @Size(min = 1, max = 150)
     private String flowId;
 
     @ServerOwned

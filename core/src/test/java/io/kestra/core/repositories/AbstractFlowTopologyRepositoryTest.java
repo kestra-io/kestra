@@ -55,6 +55,23 @@ public abstract class AbstractFlowTopologyRepositoryTest {
     }
 
     @Test
+    void shouldFindTopologyWhenEveryKeyPartHasTheMaximumLength() {
+        String tenant = TestsUtils.randomTenantOfMaximumLength();
+        String namespace = TestsUtils.randomNamespaceOfMaximumLength();
+        Flow source = Flow.builder().tenantId(tenant).namespace(namespace).id("s".repeat(150)).build();
+        Flow destination = Flow.builder().tenantId(tenant).namespace(namespace).id("d".repeat(150)).build();
+        flowTopologyRepository.save(
+            FlowTopology.builder()
+                .relation(FlowRelation.FLOW_TASK)
+                .source(FlowNode.of(source))
+                .destination(FlowNode.of(destination))
+                .build()
+        );
+
+        assertThat(flowTopologyRepository.findByFlow(tenant, namespace, source.getId(), false)).hasSize(1);
+    }
+
+    @Test
     void findByNamespacePrefix() {
         String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
 

@@ -53,6 +53,28 @@ public abstract class MultipleConditionStateStoreContract {
     }
 
     @Test
+    void shouldGetWindowWhenEveryKeyPartHasTheMaximumLength() {
+        io.kestra.plugin.core.trigger.Flow trigger = io.kestra.plugin.core.trigger.Flow.builder()
+            .id("t".repeat(256))
+            .dependsOn(List.of(io.kestra.plugin.core.trigger.Flow.Dependency.builder().flowId("flow-a").namespace(NAMESPACE).build()))
+            .window(Window.builder().build())
+            .build();
+        Flow flow = Flow.builder()
+            .tenantId(TestsUtils.randomTenantOfMaximumLength())
+            .namespace(TestsUtils.randomNamespaceOfMaximumLength())
+            .id("a".repeat(150))
+            .revision(1)
+            .triggers(Collections.singletonList(trigger))
+            .build();
+        MultipleCondition condition = trigger.dependsOnAsMultipleCondition();
+
+        MultipleConditionWindow window = store().create(flow, condition, Collections.emptyMap());
+        store().save(window.with(ImmutableMap.of("a", true)));
+
+        assertThat(store().get(flow, condition.getId())).get().extracting(MultipleConditionWindow::getResults).isEqualTo(ImmutableMap.of("a", true));
+    }
+
+    @Test
     void daily() {
         String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
 

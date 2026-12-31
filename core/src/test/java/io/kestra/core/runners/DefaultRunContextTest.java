@@ -83,6 +83,17 @@ class DefaultRunContextTest {
     }
 
     @Test
+    void shouldExposeServicesWhenNotInitialized() {
+        RunContext runContext = runContextFactory.of();
+
+        assertThat(runContext.traces().getOpenTelemetry()).isNotNull();
+        assertThat(runContext.traces().getTracer()).isNotNull();
+        assertThat(runContext.sdk()).isNotNull();
+        assertThat(runContext.localPath()).isNotNull();
+        assertThat(runContext.version()).isNotNull();
+    }
+
+    @Test
     void shouldDecryptVariables() throws GeneralSecurityException, IllegalVariableEvaluationException {
         RunContext runContext = runContextFactory.of();
 

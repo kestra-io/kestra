@@ -124,7 +124,7 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                         ensureFlowIsLive(execution);
                         ensureFlowIsEnabled(execution, restartCommand.revision());
                         // an existing execution cannot be created as failed, so any failing check refuses the restart
-                        List<Check> failed = failedChecks(flow, execution);
+                        List<Check> failed = failedChecks(flow, execution, false);
                         if (!Check.Behavior.CREATE_EXECUTION.equals(Check.resolveBehavior(failed))) {
                             throw checksFailure(failed);
                         }
@@ -191,8 +191,10 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
         }
     }
 
-    private List<Check> failedChecks(Flow flow, Execution execution) {
-        return flowService.getFailedChecks(flow, MapUtils.emptyOnNull(execution.getInputs()));
+    private List<Check> failedChecks(Flow flow, Execution execution, boolean isCreation) {
+        return flowService.getFailedChecks(flow, MapUtils.emptyOnNull(execution.getInputs())).stream()
+            .filter(check -> isCreation || check.getEvaluateOn() != Check.EvaluateOn.CREATION)
+            .toList();
     }
 
     private static IllegalStateException checksFailure(List<Check> failed) {
@@ -299,7 +301,9 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                     .orElseThrow(() -> new FlowNotFoundException(sourceExecution));
             }
 
-            List<Check> failedChecks = failedChecks(flow, sourceExecution);
+            boolean hasNewInputs = command.inputs() != null
+                && !MapUtils.emptyOnNull(command.inputs()).equals(MapUtils.emptyOnNull(raw.getInputs()));
+            List<Check> failedChecks = failedChecks(flow, sourceExecution, hasNewInputs);
             Check.Behavior checksBehavior = Check.resolveBehavior(failedChecks);
             if (Check.Behavior.BLOCK_EXECUTION.equals(checksBehavior)) {
                 throw checksFailure(failedChecks);

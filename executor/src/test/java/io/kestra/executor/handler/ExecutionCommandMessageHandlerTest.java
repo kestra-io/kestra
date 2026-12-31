@@ -384,6 +384,81 @@ class ExecutionCommandMessageHandlerTest {
     }
 
     @Test
+    void shouldAllowRestartWhenOnlyCreationChecksFail() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.FAILED);
+        var restarted = mockExecution("exec-1", "tenant", "ns", "flow-id");
+        var flow = mock(FlowWithSource.class);
+        stubLock(existing, flow);
+        var command = Restart.from(existing, null).withOperationId("op");
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(true);
+        when(executionService.restart(existing, flow, null, true)).thenReturn(restarted);
+        when(flowService.getFailedChecks(eq(flow), any()))
+            .thenReturn(List.of(
+                Check.builder()
+                    .when("{{ false }}")
+                    .message("deployment already exists")
+                    .behavior(Check.Behavior.BLOCK_EXECUTION)
+                    .evaluateOn(Check.EvaluateOn.CREATION)
+                    .build()
+            ));
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isPresent();
+        verify(executionService).restart(existing, flow, null, true);
+        verify(asyncOperationService).emitProcessedIfAsync(command, "tenant", "exec-1", Outcome.SUCCEEDED, null);
+    }
+
+    @Test
+    void replayKeepingSourceInputsShouldSkipCreationChecks() throws Exception {
+        var flow = mock(FlowWithSource.class);
+        var newExecution = mockExecution("new-exec-id", "tenant", "ns", "flow-id");
+        when(executionStateStore.findByIdWithoutAcl("source-exec-id")).thenReturn(sourceExecution);
+        when(flowMetaStore.findByExecutionForRuntime(any())).thenReturn(Optional.of(flow));
+        when(executionService.replay(any(), eq(flow), isNull(), isNull(), any(), eq(true), eq("new-exec-id"), any())).thenReturn(newExecution);
+        when(killSwitchService.evaluate(newExecution)).thenReturn(EvaluationType.PASS);
+        when(flowService.getFailedChecks(eq(flow), any()))
+            .thenReturn(List.of(
+                Check.builder()
+                    .when("{{ false }}")
+                    .message("deployment already exists")
+                    .behavior(Check.Behavior.BLOCK_EXECUTION)
+                    .evaluateOn(Check.EvaluateOn.CREATION)
+                    .build()
+            ));
+
+        Optional<ExecutorContext> result = handler.handle(replayCommand);
+
+        assertThat(result).isPresent();
+        verify(executionStateStore).create(newExecution);
+        verify(asyncOperationService).emitProcessedIfAsync(replayCommand, "tenant", "new-exec-id", Outcome.SUCCEEDED, null);
+    }
+
+    @Test
+    void replayWithNewInputsShouldEvaluateCreationChecks() throws Exception {
+        var flow = mock(FlowWithSource.class);
+        var replayWithNewInputs = replayCommand.withInputs(java.util.Map.of("name", "other-deployment"));
+        when(executionStateStore.findByIdWithoutAcl("source-exec-id")).thenReturn(sourceExecution);
+        when(flowMetaStore.findByExecutionForRuntime(any())).thenReturn(Optional.of(flow));
+        when(flowService.getFailedChecks(eq(flow), any()))
+            .thenReturn(List.of(
+                Check.builder()
+                    .when("{{ false }}")
+                    .message("deployment already exists")
+                    .behavior(Check.Behavior.BLOCK_EXECUTION)
+                    .evaluateOn(Check.EvaluateOn.CREATION)
+                    .build()
+            ));
+
+        Optional<ExecutorContext> result = handler.handle(replayWithNewInputs);
+
+        assertThat(result).isEmpty();
+        verify(executionService, never()).replay(any(), any(), any(), any(), any(), anyBoolean(), any(), any());
+        verify(executionStateStore, never()).create(any());
+        verify(asyncOperationService).emitProcessedIfAsync(eq(replayWithNewInputs), eq("tenant"), eq("new-exec-id"), eq(Outcome.FAILED), contains("deployment already exists"));
+    }
+
+    @Test
     void replayShouldEmitFailedOutcomeWhenSourceExecutionNotFound() {
         // Given — source execution does not exist
         when(executionStateStore.findByIdWithoutAcl("source-exec-id")).thenReturn(null);

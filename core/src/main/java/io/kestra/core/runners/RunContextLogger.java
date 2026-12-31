@@ -255,6 +255,15 @@ public class RunContextLogger implements Supplier<org.slf4j.Logger> {
     }
 
     /**
+     * @see LogEntryEmitter#awaitCapacity()
+     */
+    public void awaitCapacity() {
+        if (this.logEmitter != null && !this.logToFile) {
+            this.logEmitter.awaitCapacity();
+        }
+    }
+
+    /**
      * Emit the given log entry only when its level is enabled for this context's configured
      * log level. Prefer this over {@link #emitLog(LogEntry)} for manually built entries:
      * direct emission bypasses the regular logging pipeline, so the configured level filter

@@ -1,9 +1,9 @@
 package io.kestra.plugin.core.runner;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -157,8 +157,9 @@ public class Process extends TaskRunner<TaskRunnerDetailResult> {
             logger.debug("Starting command with pid {} [{}]", pid, TaskLogLineMatcher.redactEncryptedOutputs(String.join(" ", renderedCommands)));
         }
 
-        LogRunnable stdOutRunnable = new LogRunnable(process.getInputStream(), defaultLogConsumer, false);
-        LogRunnable stdErrRunnable = new LogRunnable(process.getErrorStream(), defaultLogConsumer, true);
+        int maxLineLength = AbstractLogConsumer.maxLineLength(runContext);
+        LogRunnable stdOutRunnable = new LogRunnable(process.getInputStream(), defaultLogConsumer, false, maxLineLength);
+        LogRunnable stdErrRunnable = new LogRunnable(process.getErrorStream(), defaultLogConsumer, true, maxLineLength);
         Thread stdOut = Thread.ofPlatform().daemon().name("process-log-out-%d".formatted(pid)).start(stdOutRunnable);
         Thread stdErr = Thread.ofPlatform().daemon().name("process-log-err-%d".formatted(pid)).start(stdErrRunnable);
 
@@ -256,21 +257,24 @@ public class Process extends TaskRunner<TaskRunnerDetailResult> {
 
         private final boolean isStdErr;
 
+        private final int maxLineLength;
+
         protected LogRunnable(InputStream inputStream, AbstractLogConsumer logConsumerInterface, boolean isStdErr) {
+            this(inputStream, logConsumerInterface, isStdErr, AbstractLogConsumer.DEFAULT_MAX_LINE_LENGTH);
+        }
+
+        LogRunnable(InputStream inputStream, AbstractLogConsumer logConsumerInterface, boolean isStdErr, int maxLineLength) {
             this.inputStream = inputStream;
             this.logConsumerInterface = logConsumerInterface;
             this.isStdErr = isStdErr;
+            this.maxLineLength = maxLineLength;
         }
 
         @Override
         public void run() {
             try {
-                InputStreamReader inputStreamReader = new InputStreamReader(inputStream, StandardCharsets.UTF_8);
-                try (BufferedReader bufferedReader = new BufferedReader(inputStreamReader)) {
-                    String line;
-                    while ((line = bufferedReader.readLine()) != null) {
-                        this.logConsumerInterface.accept(line, this.isStdErr);
-                    }
+                try (InputStreamReader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8)) {
+                    readLines(reader);
                 }
             } catch (Exception e) {
                 try {
@@ -278,6 +282,42 @@ public class Process extends TaskRunner<TaskRunnerDetailResult> {
                 } catch (Exception ex) {
                     // do nothing if we cannot send the error message to the log consumer
                 }
+            }
+        }
+
+        // Not BufferedReader.readLine(), which keeps a line that never ends in memory: a longer line is split, so nothing is lost.
+        private void readLines(Reader reader) throws IOException {
+            StringBuilder line = new StringBuilder();
+            char[] buffer = new char[32 * 1024];
+            boolean afterCarriageReturn = false;
+            boolean wasSplit = false;
+            int read;
+            while ((read = reader.read(buffer)) != -1) {
+                for (int i = 0; i < read; i++) {
+                    char c = buffer[i];
+                    boolean endsCrLf = afterCarriageReturn && c == '\n';
+                    afterCarriageReturn = c == '\r';
+                    if (endsCrLf) {
+                        continue;
+                    }
+                    boolean endOfLine = c == '\n' || c == '\r';
+                    if (!endOfLine) {
+                        line.append(c);
+                    }
+                    // Never between the two chars of a surrogate pair.
+                    boolean isFull = line.length() >= maxLineLength && !Character.isHighSurrogate(c);
+                    // The end of a line which was just split would otherwise be passed on as an empty one.
+                    if (isFull || (endOfLine && !wasSplit)) {
+                        this.logConsumerInterface.accept(line.toString(), this.isStdErr);
+                        line.setLength(0);
+                    } else if (endOfLine) {
+                        this.logConsumerInterface.endOfSplitLine(this.isStdErr);
+                    }
+                    wasSplit = isFull;
+                }
+            }
+            if (!line.isEmpty()) {
+                this.logConsumerInterface.accept(line.toString(), this.isStdErr);
             }
         }
     }

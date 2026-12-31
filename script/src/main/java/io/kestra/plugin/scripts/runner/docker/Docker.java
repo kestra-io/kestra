@@ -676,32 +676,53 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
                     .withStdOut(true)
                     .exec(new ResultCallback.Adapter<Frame>() {
                         private final Map<StreamType, StringBuilder> logBuffers = new HashMap<>();
+                        private final int maxLineLength = AbstractLogConsumer.maxLineLength(runContext);
 
                         @SneakyThrows
                         @Override
                         public void onNext(Frame frame) {
                             String frameStr = new String(frame.getPayload());
+                            boolean isStdErr = frame.getStreamType() == StreamType.STDERR;
+                            StringBuilder logBuffer = logBuffers.computeIfAbsent(frame.getStreamType(), streamType -> new StringBuilder());
+
+                            // The pattern below only matches a newline that follows some text of the same frame.
+                            int lastIndex = 0;
+                            while (lastIndex < frameStr.length() && (frameStr.charAt(lastIndex) == '\n' || frameStr.charAt(lastIndex) == '\r')) {
+                                lastIndex++;
+                            }
+                            if (lastIndex > 0) {
+                                this.endLine(logBuffer.append(frameStr, 0, lastIndex), isStdErr);
+                            }
 
                             Matcher newLineMatcher = NEWLINE_PATTERN.matcher(frameStr);
-                            logBuffers.computeIfAbsent(frame.getStreamType(), streamType -> new StringBuilder());
-
-                            int lastIndex = 0;
                             while (newLineMatcher.find()) {
-                                String fragment = newLineMatcher.group(0);
-                                logBuffers.get(frame.getStreamType())
-                                    .append(fragment);
-
-                                StringBuilder logBuffer = logBuffers.get(frame.getStreamType());
-                                this.send(logBuffer.toString(), frame.getStreamType() == StreamType.STDERR);
-                                logBuffer.setLength(0);
-
+                                this.endLine(logBuffer.append(newLineMatcher.group(0)), isStdErr);
                                 lastIndex = newLineMatcher.end();
                             }
 
                             if (lastIndex < frameStr.length()) {
-                                logBuffers.get(frame.getStreamType())
-                                    .append(frameStr.substring(lastIndex));
+                                this.sendCompleteParts(logBuffer.append(frameStr.substring(lastIndex)), isStdErr);
                             }
+                        }
+
+                        private void endLine(StringBuilder logBuffer, boolean isStdErr) {
+                            this.sendCompleteParts(logBuffer, isStdErr);
+                            if (logBuffer.toString().isBlank()) {
+                                // Either a blank line, or the end of a line cut exactly at the limit, which the consumer has to know about.
+                                defaultLogConsumer.accept("", isStdErr);
+                            } else {
+                                this.send(logBuffer.toString(), isStdErr);
+                            }
+                            logBuffer.setLength(0);
+                        }
+
+                        private void sendCompleteParts(StringBuilder logBuffer, boolean isStdErr) {
+                            int start = 0;
+                            while (logBuffer.length() - start > maxLineLength) {
+                                this.send(logBuffer.substring(start, start + maxLineLength), isStdErr);
+                                start += maxLineLength;
+                            }
+                            logBuffer.delete(0, start);
                         }
 
                         private void send(String logBuffer, Boolean isStdErr) {

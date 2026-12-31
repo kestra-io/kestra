@@ -1,13 +1,18 @@
 package io.kestra.controller.grpc.services;
 
 import java.lang.reflect.Field;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.slf4j.event.Level;
 
+import io.kestra.controller.grpc.OpaqueData;
 import io.kestra.controller.grpc.WorkerConnectionInfo;
 import io.kestra.controller.grpc.WorkerJobRequest;
+import io.kestra.controller.messages.BatchMessage;
+import io.kestra.controller.messages.MessageFormats;
 import io.kestra.core.exceptions.KestraRuntimeException;
 import io.kestra.core.executor.WorkerJobRunningStateStore;
 import io.kestra.core.models.executions.LogEntry;
@@ -32,6 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -130,6 +136,32 @@ class GrpcWorkerControllerServiceTest {
         // Then
         verify(guard).checkStreamIdentity(claimed);
         verify(dispatcher, never()).registerWorker(any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldReplyToWorkerLogsOnlyOnceTheyAreEmitted() throws Exception {
+        // Given
+        CompletableFuture<Void> emitted = new CompletableFuture<>();
+        LogEntryEmitter logEntryEmitter = mock(LogEntryEmitter.class);
+        when(logEntryEmitter.emits(anyList())).thenReturn(emitted);
+        WorkerTenantAccessGuard guard = mock(WorkerTenantAccessGuard.class);
+        when(guard.allowedRecords(any(), anyList(), any())).thenAnswer(invocation -> invocation.getArgument(1));
+        GrpcWorkerControllerService service = new GrpcWorkerControllerService();
+        setField(service, "logEntryEmitter", logEntryEmitter);
+        setField(service, "workerTenantAccessGuard", guard);
+        OpaqueData request = OpaqueData.newBuilder()
+            .setMessage(MessageFormats.JSON.toByteString(BatchMessage.of(List.of(LogEntry.builder().message("log").build()))))
+            .build();
+        StreamObserver<OpaqueData> reply = mock(StreamObserver.class);
+
+        // When
+        service.sendWorkerLogEntries(request, reply);
+
+        // Then
+        verify(reply, never()).onCompleted();
+        emitted.completeExceptionally(new IllegalStateException("the queue refused the logs"));
+        verify(reply).onCompleted();
     }
 
     private static GrpcWorkerControllerService service(TriggerEventQueue queue, WorkerJobRunningStateStore runningStateStore) throws Exception {

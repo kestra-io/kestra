@@ -15,6 +15,7 @@ import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.Task;
+import io.kestra.core.models.tasks.runners.AbstractLogConsumer;
 import io.kestra.core.models.tasks.runners.TaskCommands;
 import io.kestra.core.queues.DispatchQueueInterface;
 import io.kestra.core.runners.RunContext;
@@ -103,6 +104,18 @@ class LogConsumerTest {
 
         Await.until(() -> run.getLogConsumer().getStdOutCount() == 10, null, Duration.ofSeconds(5));
         assertThat(run.getLogConsumer().getStdOutCount()).isEqualTo(10);
+    }
+
+    @Test
+    void shouldPassOnALineThatNeverEnds() throws Exception {
+        RunContext runContext = TestsUtils.mockRunContext(runContextFactory, TASK, ImmutableMap.of());
+        TaskCommands taskCommands = new CommandsWrapper(runContext).withCommands(
+            Property.ofValue(List.of("/bin/sh", "-c", "head -c " + (AbstractLogConsumer.DEFAULT_MAX_LINE_LENGTH + 1024 * 1024) + " /dev/zero | tr '\\0' a"))
+        );
+
+        var run = Docker.from(DockerOptions.builder().image("alpine").build()).run(runContext, taskCommands, Collections.emptyList());
+
+        assertThat(run.getLogConsumer().getStdOutCount()).isEqualTo(2);
     }
 
     @Test

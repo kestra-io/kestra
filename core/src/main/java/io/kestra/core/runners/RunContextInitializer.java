@@ -116,7 +116,7 @@ public class RunContextInitializer {
         variables.put("taskrun", RunVariables.of(taskRun));
         enrichVariablesWithWorkerState(variables);
 
-        final RunContextLogger runContextLogger = contextLoggerFactory.create(workerTask);
+        final RunContextLogger runContextLogger = contextLoggerFactory.createForWorker(workerTask);
         addSecretConsumer(variables, runContextLogger);
 
         variables = variablesModifier.apply(variables);
@@ -239,7 +239,7 @@ public class RunContextInitializer {
         variables.put("labels", data.flowLabels() != null ? io.kestra.core.models.Label.toNestedMap(data.flowLabels()) : Map.of());
         enrichVariablesWithWorkerState(variables);
 
-        final RunContextLogger runContextLogger = contextLoggerFactory.create(workerTrigger.triggerId(), trigger);
+        final RunContextLogger runContextLogger = contextLoggerFactory.createForWorker(workerTrigger.triggerId(), trigger);
         addSecretConsumer(variables, runContextLogger);
 
         DefaultRunContext runContext = buildAndInitRunContext(variables, data.traceParent(), null);

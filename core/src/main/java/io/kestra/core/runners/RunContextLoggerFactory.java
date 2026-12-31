@@ -25,16 +25,32 @@ import jakarta.inject.Singleton;
 @Singleton
 public class RunContextLoggerFactory {
 
+    private static final int PENDING_WORKER_LOGS_HEAP_FRACTION = 8;
+
     private final LogEntryEmitter logEmitter;
+    private final LogEntryEmitter workerLogEmitter;
     private final LoggingConfiguration loggingConfiguration;
 
     @Inject
     public RunContextLoggerFactory(LogEntryEmitter logEmitter, LoggingConfiguration loggingConfiguration) {
         this.logEmitter = logEmitter;
+        this.workerLogEmitter = new BoundedLogEntryEmitter(logEmitter, Runtime.getRuntime().maxMemory() / PENDING_WORKER_LOGS_HEAP_FRACTION);
         this.loggingConfiguration = loggingConfiguration;
     }
 
     public RunContextLogger create(WorkerTask workerTask) {
+        return create(workerTask, logEmitter);
+    }
+
+    /**
+     * Creates the logger of a task run by this worker, whose {@link RunContextLogger#awaitCapacity()} slows down a script
+     * that logs faster than its logs are written.
+     */
+    public RunContextLogger createForWorker(WorkerTask workerTask) {
+        return create(workerTask, workerLogEmitter);
+    }
+
+    private RunContextLogger create(WorkerTask workerTask, LogEntryEmitter logEmitter) {
         Task task = workerTask.getTask();
         return new RunContextLogger(
             logEmitter,
@@ -85,6 +101,17 @@ public class RunContextLoggerFactory {
     }
 
     public RunContextLogger create(TriggerId triggerId, AbstractTrigger trigger) {
+        return create(triggerId, trigger, logEmitter);
+    }
+
+    /**
+     * Creates the logger of a trigger evaluated by this worker, see {@link #createForWorker(WorkerTask)}.
+     */
+    public RunContextLogger createForWorker(TriggerId triggerId, AbstractTrigger trigger) {
+        return create(triggerId, trigger, workerLogEmitter);
+    }
+
+    private RunContextLogger create(TriggerId triggerId, AbstractTrigger trigger, LogEntryEmitter logEmitter) {
         return new RunContextLogger(
             logEmitter,
             LogEntry.of(triggerId, trigger),

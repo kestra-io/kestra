@@ -1,5 +1,6 @@
 package io.kestra.executor.testkit;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,6 +16,26 @@ import io.kestra.executor.ExecutorContext;
  */
 public class InMemoryExecutionStateStore implements ExecutionStateStore {
     private final Map<String, Execution> executions = new ConcurrentHashMap<>();
+    private int transactionDepth;
+
+    @Override
+    public synchronized void inTransaction(Runnable action) {
+        Map<String, Execution> snapshot = new HashMap<>(executions);
+        transactionDepth++;
+        try {
+            action.run();
+        } catch (RuntimeException | Error e) {
+            executions.clear();
+            executions.putAll(snapshot);
+            throw e;
+        } finally {
+            transactionDepth--;
+        }
+    }
+
+    public synchronized boolean isInTransaction() {
+        return transactionDepth > 0;
+    }
 
     @Override
     public synchronized Optional<ExecutorContext> lock(String executionId, Function<Execution, ExecutorContext> function) {

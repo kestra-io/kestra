@@ -531,6 +531,13 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
     }
 
     @Override
+    public void inTransaction(Runnable action) {
+        this.jdbcRepository
+            .getDslContextWrapper()
+            .transaction(configuration -> action.run());
+    }
+
+    @Override
     public Optional<ExecutorContext> lock(String executionId, Function<Execution, ExecutorContext> function) {
         return this.jdbcRepository
             .getDslContextWrapper()

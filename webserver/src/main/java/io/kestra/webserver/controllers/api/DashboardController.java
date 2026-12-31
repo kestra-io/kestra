@@ -17,6 +17,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 
 import io.kestra.core.models.Label;
 import io.kestra.core.models.QueryFilter;
+import io.kestra.core.models.dashboards.ChartQuery;
 import io.kestra.core.models.dashboards.Dashboard;
 import io.kestra.core.models.dashboards.DataFilter;
 import io.kestra.core.models.dashboards.DataFilterKPI;
@@ -256,16 +257,14 @@ public class DashboardController {
 
         if (chart instanceof DataChart dataChart) {
             DataFilter<?, ?> dataChartDatas = dataChart.getData();
-            dataChartDatas.updateWhereWithGlobalFilters(filters, startDate, endDate);
+            dataChartDatas.updateWhereWithDateRange(startDate, endDate);
 
-            // StartDate & EndDate are only set in the globalFilter for JDBC
-            // TODO: Check if we can remove them from generate() for ElasticSearch as they are already set in the where property
-            return PagedResults.of(this.chartDataService.generate(tenantId, dataChart, startDate, endDate, pageable));
+            return PagedResults.of(this.chartDataService.generate(dataChart, new ChartQuery(tenantId, filters, startDate, endDate, pageable)));
         } else if (chart instanceof DataChartKPI dataChartKPI) {
             DataFilterKPI<?, ?> dataChartDatas = dataChartKPI.getData();
-            dataChartDatas.updateWhereWithGlobalFilters(filters, startDate, endDate);
+            dataChartDatas.updateWhereWithDateRange(startDate, endDate);
 
-            return PagedResults.of(new ArrayListTotal<>(this.chartDataService.generateKPI(tenantId, dataChartKPI, startDate, endDate), 1));
+            return PagedResults.of(new ArrayListTotal<>(this.chartDataService.generateKPI(dataChartKPI, new ChartQuery(tenantId, filters, startDate, endDate, null)), 1));
         } else if (chart instanceof Markdown markdownChart) {
             if (markdownChart.getSource() != null && markdownChart.getSource() instanceof FlowDescription flowDescription) {
                 Optional<Flow> optionalFlow = flowRepository.findById(tenantId, flowDescription.getNamespace(), flowDescription.getFlowId());

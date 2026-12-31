@@ -14,6 +14,7 @@ import java.util.concurrent.Callable;
 public class QueuePoller {
     private final QueuePollerConfiguration configuration;
     private final Callable<Integer> pollingQuery;
+    private final QueueWaker waker;
 
     /**
      * Creates a new {@link QueuePoller} instance.
@@ -23,8 +24,22 @@ public class QueuePoller {
      */
     public QueuePoller(final QueuePollerConfiguration configuration,
         final Callable<Integer> pollingQuery) {
+        this(configuration, pollingQuery, QueueWaker.SLEEP);
+    }
+
+    /**
+     * Creates a new {@link QueuePoller} instance.
+     *
+     * @param configuration the {@link QueuePollerConfiguration}.
+     * @param pollingQuery the query to be executed.
+     * @param waker how to wait between two polls.
+     */
+    public QueuePoller(final QueuePollerConfiguration configuration,
+        final Callable<Integer> pollingQuery,
+        final QueueWaker waker) {
         this.configuration = Objects.requireNonNull(configuration);
         this.pollingQuery = Objects.requireNonNull(pollingQuery);
+        this.waker = Objects.requireNonNull(waker);
     }
 
     /**
@@ -59,7 +74,7 @@ public class QueuePoller {
             sleep = selectedSteps.isEmpty() ? configuration.minPollInterval() : selectedSteps.getLast().pollInterval();
         }
 
-        Thread.sleep(sleep);
+        waker.await(sleep);
 
         return lastPoll;
     }

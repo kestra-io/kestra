@@ -3,7 +3,9 @@ package io.kestra.queue.jdbc.client;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 import org.jooq.*;
 import org.jooq.Record;
@@ -17,6 +19,7 @@ import io.kestra.jdbc.JdbcTableConfig;
 import io.kestra.jdbc.JooqDSLContextWrapper;
 import io.kestra.jdbc.QueueJdbcDataSourceProvider;
 import io.kestra.jdbc.runner.JdbcQueueConfiguration;
+import io.kestra.queue.poller.QueueWaker;
 
 import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
@@ -51,12 +54,29 @@ public class JdbcQueueClient {
     @Getter
     private final JdbcQueueConfiguration configuration;
 
+    private final QueueWakeRegistry wakeRegistry;
+
     @Inject
     public JdbcQueueClient(@Named("queues") JdbcTableConfig jdbcTableConfig,
-        final QueueJdbcDataSourceProvider queueJdbcDataSourceProvider, JdbcQueueConfiguration configuration) {
+        final QueueJdbcDataSourceProvider queueJdbcDataSourceProvider, JdbcQueueConfiguration configuration,
+        QueueWakeRegistry wakeRegistry) {
         this.queueTable = DSL.table(jdbcTableConfig.table());
         this.dslContextWrapper = queueJdbcDataSourceProvider.wrapper();
         this.configuration = configuration;
+        this.wakeRegistry = wakeRegistry;
+    }
+
+    QueueWaker waker(String queue, @Nullable List<String> routingKeys) {
+        return configuration.wakeOnPublish() ? wakeRegistry.register(queue, routingKeys) : QueueWaker.SLEEP;
+    }
+
+    private void wakeAfterTransaction(Collection<PublishedMessage> messages) {
+        if (configuration.wakeOnPublish()) {
+            Set<QueueWakeRegistry.Channel> channels = messages.stream()
+                .map(message -> QueueWakeRegistry.Channel.of(message.queue(), message.routingKey()))
+                .collect(Collectors.toSet());
+            dslContextWrapper.runAfterTransaction(() -> channels.forEach(wakeRegistry::signal));
+        }
     }
 
     private boolean isUnsupportedUnicode(DataException e) {
@@ -97,6 +117,7 @@ public class JdbcQueueClient {
                     )
                     .execute();
             });
+            wakeAfterTransaction(List.of(new PublishedMessage(queue, routingKey, key, value)));
         } catch (DataException e) { // The exception is from the data itself, not the database/network/driver so instead of fail fast, we throw a recoverable QueueException
             // Postgres refuses JSONB payloads with unsupported Unicode escape sequences such as '\0000'
             // or lone UTF-16 surrogates. Convert those into a recoverable queue error.
@@ -151,6 +172,7 @@ public class JdbcQueueClient {
 
                 insert.execute();
             });
+            wakeAfterTransaction(messages);
         } catch (DataException e) { // The exception is from the data itself, not the database/network/driver so instead of fail fast, we throw a recoverable QueueException
             // Postgres refuses JSONB payloads with unsupported Unicode escape sequences such as '\0000'
             // or lone UTF-16 surrogates. Convert those into a recoverable queue error.

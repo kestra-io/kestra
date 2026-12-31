@@ -12,6 +12,7 @@ import io.kestra.core.services.IgnoreExecutionService;
 import io.kestra.core.utils.Either;
 import io.kestra.queue.AbstractPollingSubscriber;
 import io.kestra.queue.poller.QueuePollerConfiguration;
+import io.kestra.queue.poller.QueueWaker;
 
 public abstract class JdbcSubscriber<T extends Event> extends AbstractPollingSubscriber<T> {
     protected final JdbcQueueClient jdbcQueueClient;
@@ -40,6 +41,11 @@ public abstract class JdbcSubscriber<T extends Event> extends AbstractPollingSub
     }
 
     protected abstract void init();
+
+    @Override
+    protected QueueWaker waker() {
+        return jdbcQueueClient.waker(queueName, null);
+    }
 
     @Override
     public QueueSubscriber<T> subscribe(Consumer<Either<T, DeserializationException>> consumer) {

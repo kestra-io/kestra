@@ -47,5 +47,8 @@ export const DEFAULT_TOUR_VARIANT: TourVariant<ReturnType<typeof useTourActions>
     autoStartRoute: "ai",
     eligible: shouldShowWelcome,
     useActions: useTourActions,
-    cleanup: (actions) => actions.restoreEditorPanels(),
+    cleanup: (actions) => {
+        actions.clearCopilotPromptLock()
+        actions.restoreEditorPanels()
+    },
 }

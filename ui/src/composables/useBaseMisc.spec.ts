@@ -104,6 +104,16 @@ describe("useBaseMiscStore", () => {
             store.promptCopilot("Prompt D")
             expect(store.copilotSendInitialMessage).toBe(false)
         })
+
+        it("sets the readonly flag only for an explicit true", () => {
+            const store = useStore()
+
+            store.promptCopilot("Prompt A", {readonly: true})
+            expect(store.copilotPromptReadonly).toBe(true)
+
+            store.promptCopilot("Prompt B")
+            expect(store.copilotPromptReadonly).toBe(false)
+        })
     })
 
     describe("loadConfigs", () => {

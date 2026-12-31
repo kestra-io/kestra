@@ -17,6 +17,7 @@ import {useClient} from "@kestra-io/kestra-sdk"
 import type {AgentMessageRole, AgentMessageType, AgentThreadStatus, ApiDecision} from "@kestra-io/kestra-sdk"
 import {apiUrl} from "override/utils/route"
 import {uid} from "../../../utils/utils"
+import {storageKeys} from "../../../utils/constants"
 import {handledIf} from "../../../utils/kestraHttp"
 import {streamSse, SseHttpError} from "./streamSse"
 import {
@@ -126,7 +127,7 @@ export function useAiChat() {
 
     // The active thread uid is remembered client-side so the conversation survives a reload
     // (threads are persisted + user-scoped server-side). A stale/foreign uid just 404s → cleared.
-    const THREAD_STORAGE_KEY = "kestra.copilot.activeThread"
+    const THREAD_STORAGE_KEY = storageKeys.COPILOT_ACTIVE_THREAD
     const THREAD_IDLE_POLL_MS = 100
     const THREAD_IDLE_POLL_MAX_MS = 1000
     const THREAD_IDLE_WAIT_MS = 10_000

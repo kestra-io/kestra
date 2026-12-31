@@ -11,6 +11,8 @@ import {
     type TourScene,
 } from "./tourScenes"
 import {
+    TOUR_COPILOT_PROMPT_ADD_NOTIFY,
+    TOUR_COPILOT_PROMPT_CREATE,
     TOUR_FLOW_ID,
     TOUR_NAMESPACE,
     TOUR_FLOW_BASE,
@@ -19,6 +21,10 @@ import {
     TOUR_TEST_EVENT_PAYLOAD,
     TOUR_SLACK_MOCK_URL,
     TOUR_SLACK_VARIABLE,
+    fixTourTypo,
+    injectTourTypo,
+    isValidTourBaseFlow,
+    isValidTourNotifyFlow,
     tourFlowSource,
     tourWebhookTrigger,
     type TourTaskRunner,
@@ -121,6 +127,12 @@ describe("product tour scenes", () => {
                 expect(copy.callout, `missing callout for ${scene.id}`).toBeTruthy()
             }
         }
+
+        for (const id of ["copilot", "add_task"]) {
+            const fallback = (translations.scenes[id] as unknown as {fallback?: Record<string, string>}).fallback
+            expect(fallback?.body, `missing fallback body for ${id}`).toBeTruthy()
+            expect(fallback?.next, `missing fallback next for ${id}`).toBeTruthy()
+        }
     })
 
     it("shows every callout it has copy for", () => {
@@ -149,7 +161,7 @@ describe("product tour scenes", () => {
 
     it("keeps markup to the strings that are rendered as HTML", () => {
         const rendersHtml = [
-            /^scenes\.[a-z_]+\.(body|callout)$/,
+            /^scenes\.[a-z_]+(?:\.fallback)?\.(body|callout)$/,
             /^finale\.takeaways\.[a-z_]+\.body$/,
             /^errors\.[a-z_]+$/,
         ]
@@ -178,7 +190,6 @@ describe("product tour scenes", () => {
         const withoutAction = TOUR_SCENES.filter((scene) => !scene.action)
         expect(withoutAction.map((scene) => scene.id)).toEqual([
             "first_execution",
-            "add_task",
             "replayed_execution",
             "event_execution",
             "chain",
@@ -376,6 +387,29 @@ describe("product tour flows", () => {
 
     it("prefills a valid JSON payload for the test event", () => {
         expect(() => JSON.parse(TOUR_TEST_EVENT_PAYLOAD)).not.toThrow()
+    })
+
+    it("names namespace, flow id, and task ids in the copilot prompts", () => {
+        expect(TOUR_COPILOT_PROMPT_CREATE).toContain(TOUR_NAMESPACE)
+        expect(TOUR_COPILOT_PROMPT_CREATE).toContain(TOUR_FLOW_ID)
+        expect(TOUR_COPILOT_PROMPT_CREATE).toContain("fetch_orders")
+        expect(TOUR_COPILOT_PROMPT_CREATE).toContain("summarize")
+
+        expect(TOUR_COPILOT_PROMPT_ADD_NOTIFY).toContain("notify")
+        expect(TOUR_COPILOT_PROMPT_ADD_NOTIFY).toContain(TOUR_SLACK_VARIABLE)
+    })
+
+    it("validates generated flows and injects/fixes the intentional typo", () => {
+        expect(isValidTourBaseFlow(tourFlowSource.generated("docker"))).toBe(true)
+        expect(isValidTourBaseFlow("id: wrong\nnamespace: tutorial\ntasks: []")).toBe(false)
+
+        const fixed = tourFlowSource.withFixedNotify("docker")
+        expect(isValidTourNotifyFlow(fixed)).toBe(true)
+        expect(isValidTourNotifyFlow(tourFlowSource.generated("docker"))).toBe(false)
+
+        const broken = injectTourTypo(fixed)
+        expect(broken).toContain("vars.revenu }}")
+        expect(fixTourTypo(broken as string)).toBe(fixed)
     })
 })
 

@@ -22,6 +22,7 @@
             :rows="rows ?? 1"
             :placeholder="placeholder ?? $t('ai.copilot.placeholder')"
             :disabled="isDisabled"
+            :readonly="readonly"
             :aria-describedby="describedBy"
             data-test="copilot-composer-input"
             @keydown="onKeydown"
@@ -29,46 +30,48 @@
         />
 
         <div class="copilot-composer-actions">
-            <KsButton
-                v-if="disabledReason"
-                size="small"
-                class="copilot-mode-trigger"
-                disabled
-                :aria-describedby="describedBy"
-                data-test="copilot-mode-selector"
-            >
-                <span class="copilot-mode-item">
-                    <component :is="currentMode?.icon" :size="16" />
-                    {{ currentMode?.label }}
-                    <ChevronDown class="copilot-mode-chevron" />
-                </span>
-            </KsButton>
-            <KsDropdown v-else trigger="click" data-test="copilot-mode-selector">
-                <KsButton data-test="copilot-composer-copilot-mode-trigger" size="small" class="copilot-mode-trigger">
+            <template v-if="!readonly">
+                <KsButton
+                    v-if="disabledReason"
+                    size="small"
+                    class="copilot-mode-trigger"
+                    disabled
+                    :aria-describedby="describedBy"
+                    data-test="copilot-mode-selector"
+                >
                     <span class="copilot-mode-item">
                         <component :is="currentMode?.icon" :size="16" />
                         {{ currentMode?.label }}
                         <ChevronDown class="copilot-mode-chevron" />
                     </span>
                 </KsButton>
-                <template #dropdown>
-                    <KsDropdownMenu>
-                        <KsDropdownItem
-                            v-for="option in modeOptions"
-                            :key="option.value"
-                            data-test="copilot-mode-option"
-                            :data-mode="option.value"
-                            :class="{'copilot-mode-item--active': option.value === mode}"
-                            @click="emit('update:mode', option.value)"
-                        >
-                            <span class="copilot-mode-item">
-                                <component :is="option.icon" :size="16" />
-                                {{ option.label }}
-                            </span>
-                        </KsDropdownItem>
-                    </KsDropdownMenu>
-                </template>
-            </KsDropdown>
+                <KsDropdown v-else trigger="click" data-test="copilot-mode-selector">
+                    <KsButton data-test="copilot-composer-copilot-mode-trigger" size="small" class="copilot-mode-trigger">
+                        <span class="copilot-mode-item">
+                            <component :is="currentMode?.icon" :size="16" />
+                            {{ currentMode?.label }}
+                            <ChevronDown class="copilot-mode-chevron" />
+                        </span>
+                    </KsButton>
+                    <template #dropdown>
+                        <KsDropdownMenu>
+                            <KsDropdownItem
+                                v-for="option in modeOptions"
+                                :key="option.value"
+                                data-test="copilot-mode-option"
+                                :data-mode="option.value"
+                                :class="{'copilot-mode-item--active': option.value === mode}"
+                                @click="emit('update:mode', option.value)"
+                            >
+                                <span class="copilot-mode-item">
+                                    <component :is="option.icon" :size="16" />
+                                    {{ option.label }}
+                                </span>
+                            </KsDropdownItem>
+                        </KsDropdownMenu>
+                    </template>
+                </KsDropdown>
+            </template>
 
             <div class="copilot-composer-right">
                 <template v-if="isListening">
@@ -89,7 +92,7 @@
                     />
                 </template>
                 <template v-else>
-                    <KsDropdown v-if="providers?.length" trigger="click" data-test="copilot-provider-selector">
+                    <KsDropdown v-if="!readonly && providers?.length" trigger="click" data-test="copilot-provider-selector">
                         <KsButton data-test="copilot-composer-chevron-down" size="small" text class="copilot-provider-trigger">
                             {{ currentProviderLabel }}
                             <ChevronDown class="copilot-mode-chevron" />
@@ -109,7 +112,7 @@
                         </template>
                     </KsDropdown>
                     <KsButton
-                        v-if="speechSupported"
+                        v-if="!readonly && speechSupported"
                         text
                         :icon="Microphone"
                         :disabled="isDisabled"
@@ -188,6 +191,8 @@
         mode: AgentMode
         /** Disables input while a turn is streaming or awaiting confirmation. */
         disabled?: boolean
+        /** Prevents editing the prompt and hides non-send actions during a guided tour step. */
+        readonly?: boolean
         /** Disables every control for a lasting reason (no AI provider); shown as the Send tooltip. */
         disabledReason?: string
         /** Id of the notice that explains why the controls are disabled, for `aria-describedby`. */
@@ -550,6 +555,7 @@
     .copilot-composer-right {
         display: flex;
         align-items: center;
+        margin-left: auto;
         gap: var(--ks-spacing-1);
     }
 

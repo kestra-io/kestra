@@ -5,6 +5,7 @@ import {KsDialog} from "@kestra-io/design-system"
 import PlayBoxMultiple from "vue-material-design-icons/PlayBoxMultiple.vue"
 import FlowRun from "./FlowRun.vue"
 import {useExecutionsStore, type InputMetaData} from "../../stores/executions"
+import {useMiscStore} from "override/stores/misc"
 import {flattenInputs} from "../../utils/inputs"
 import {mockStoryApiRoutes} from "../../../.storybook/apiMock"
 
@@ -148,5 +149,151 @@ export const SubmitsOnceAndSkipsTheExecutionWhenBeforeExecuteFails: Story = {
         await new Promise(resolve => setTimeout(resolve, 700))
         expect(calls).toHaveTextContent("1")
         expect(canvasElement.querySelector("[data-test='executions']")).toHaveTextContent("0")
+    },
+}
+
+export const ReplayHidesLabelsAndScheduleDate: Story = {
+    render: () => ({
+        components: {FlowRun},
+        setup() {
+            const store = useExecutionsStore()
+            useMiscStore().configs = {}
+            const flowInputs = [{id: "top", type: "STRING", defaults: "hello"}] satisfies InputMetaData[]
+            store.flow = {
+                id: "replay_props",
+                namespace: "company.team",
+                disabled: false,
+                draft: false,
+                deleted: false,
+                inputs: flowInputs,
+                tasks: [{id: "log", type: "io.kestra.plugin.core.log.Log"}],
+            }
+            store.execution = {
+                id: "previous",
+                namespace: "company.team",
+                flowId: "replay_props",
+                flowRevision: 1,
+                state: {current: "SUCCESS", histories: []},
+                inputs: {top: "custom"},
+                labels: [{key: "system.from", value: "ui"}, {key: "env", value: "prod"}],
+            }
+            mockStoryApiRoutes({
+                "POST /executions/company.team/replay_props/validate": {
+                    inputs: flattenInputs(flowInputs).map(input => ({
+                        input,
+                        enabled: true,
+                        errors: [],
+                        isDefault: false,
+                    })),
+                },
+            })
+            const labelUpdates = ref(0)
+            const onUpdateLabels = () => {
+                labelUpdates.value++
+            }
+            return {labelUpdates, onUpdateLabels, PlayBoxMultiple}
+        },
+        template: `<div>
+            <FlowRun autoPrefill :replay="{executionId: 'previous'}" buttonText="replay" :buttonIcon="PlayBoxMultiple" buttonTestId="replay-dialog-button" @update-labels="onUpdateLabels" />
+            <output data-test="label-updates">{{ labelUpdates }}</output>
+        </div>`,
+    }),
+    async play({canvasElement}) {
+        const canvas = within(canvasElement)
+        const topInput = await canvas.findByTestId("input-form-top", {}, {timeout: 15000})
+        await waitFor(() => {
+            const synced = topInput.querySelector<HTMLTextAreaElement>("[data-testid=monaco-editor-hidden-synced-textarea]")
+            expect(synced).toHaveValue("custom")
+        }, {timeout: 10000})
+
+        const prefill = canvasElement.querySelector<HTMLElement>("[data-test='flow-run-fill-inputs-from-execution']")
+        expect(prefill).toBeVisible()
+        await userEvent.click(prefill!)
+        expect(canvasElement.querySelector("[data-test='label-updates']")).toHaveTextContent("0")
+        expect(canvasElement.querySelector("[data-test='replay-dialog-button']")).toBeEnabled()
+
+        await userEvent.click(canvas.getByRole("tab", {name: "Other properties"}))
+        await waitFor(() => expect(canvasElement.querySelector("[data-test='flow-run-breakpoints-field']")).toBeVisible())
+        expect(canvasElement.querySelector("[data-test='flow-run-execution-labels-field']")).toBeNull()
+        expect(canvasElement.querySelector("[data-test='flow-run-schedule-date-field']")).toBeNull()
+        expect(canvasElement.querySelector("[data-test='flow-run-fill-inputs-from-execution']")).toBeNull()
+        expect(canvasElement.querySelector("[data-test='replay-dialog-button']")).toBeEnabled()
+    },
+}
+
+export const ReplayHidesPrefillForLabelsOnlyExecution: Story = {
+    render: () => ({
+        components: {FlowRun},
+        setup() {
+            const store = useExecutionsStore()
+            useMiscStore().configs = {}
+            store.flow = {
+                id: "replay_no_inputs",
+                namespace: "company.team",
+                disabled: false,
+                draft: false,
+                deleted: false,
+                inputs: [],
+                tasks: [],
+            }
+            store.execution = {
+                id: "previous",
+                namespace: "company.team",
+                flowId: "replay_no_inputs",
+                flowRevision: 1,
+                state: {current: "SUCCESS", histories: []},
+                labels: [{key: "env", value: "prod"}],
+            }
+            return {PlayBoxMultiple}
+        },
+        template: `<FlowRun
+            :replay="{executionId: 'previous'}"
+            buttonText="replay"
+            :buttonIcon="PlayBoxMultiple"
+            buttonTestId="replay-dialog-button"
+        />`,
+    }),
+    async play({canvasElement}) {
+        await waitFor(() => expect(canvasElement.querySelector("[data-test='replay-dialog-button']")).toBeVisible())
+        expect(canvasElement.querySelector("[data-test='flow-run-fill-inputs-from-execution']")).toBeNull()
+    },
+}
+
+export const ExecuteShowsLabelsScheduleDateAndBreakpoints: Story = {
+    render: () => ({
+        components: {FlowRun},
+        setup() {
+            const store = useExecutionsStore()
+            useMiscStore().configs = {}
+            store.flow = {
+                id: "execute_props",
+                namespace: "company.team",
+                disabled: false,
+                draft: false,
+                deleted: false,
+                inputs: [],
+                tasks: [{id: "log", type: "io.kestra.plugin.core.log.Log"}],
+            }
+            store.execution = {
+                id: "previous",
+                namespace: "company.team",
+                flowId: "execute_props",
+                flowRevision: 1,
+                state: {current: "SUCCESS", histories: []},
+                labels: [{key: "env", value: "prod"}],
+            }
+            return {}
+        },
+        template: `
+            <FlowRun buttonTestId="execute-dialog-button" />
+        `,
+    }),
+    async play({canvasElement}) {
+        const canvas = within(canvasElement)
+        await userEvent.click(canvas.getByRole("tab", {name: "Other properties"}))
+        await waitFor(() => expect(canvasElement.querySelector("[data-test='flow-run-execution-labels-field']")).toBeVisible())
+        expect(canvasElement.querySelector("[data-test='flow-run-schedule-date-field']")).toBeVisible()
+        expect(canvasElement.querySelector("[data-test='flow-run-breakpoints-field']")).toBeVisible()
+        expect(canvasElement.querySelector("[data-test='flow-run-fill-inputs-from-execution']")).toBeVisible()
     },
 }

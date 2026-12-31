@@ -178,6 +178,10 @@ public class JooqDSLContextWrapper {
         }
     }
 
+    public SQLDialect dialect() {
+        return dslContext.dialect();
+    }
+
     public <T> T transactionResult(TransactionalCallable<T> transactional) {
         if (isTransactionBound()) {
             return runTransactionResult(transactional);

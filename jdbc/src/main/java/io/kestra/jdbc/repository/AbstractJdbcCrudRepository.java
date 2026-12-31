@@ -13,8 +13,10 @@ import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.SoftDeletable;
 import io.kestra.core.repositories.ArrayListTotal;
 import io.kestra.core.utils.ListUtils;
+import io.kestra.jdbc.JooqDSLContextWrapper;
 
 import io.micronaut.data.model.Pageable;
+import jakarta.annotation.Nullable;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.FluxSink;
 
@@ -184,6 +186,44 @@ public abstract class AbstractJdbcCrudRepository<T> extends AbstractJdbcReposito
                     .and(condition)
                     .execute()
             );
+    }
+
+    /**
+     * Hard-delete all items matching {@code condition}, committing each {@code DELETE ... LIMIT} batch in
+     * its own transaction on MySQL when {@code batchSize} is set, or all rows in one transaction otherwise.
+     *
+     * @param condition the condition to match items for deletion.
+     * @param batchSize optional batch size for {@code DELETE ... LIMIT n} on MySQL; must be at least 1 when set.
+     * @return the total number of deleted rows.
+     */
+    protected int deleteInBatches(Condition condition, @Nullable Integer batchSize) {
+        JooqDSLContextWrapper dslContextWrapper = this.jdbcRepository.getDslContextWrapper();
+        SQLDialect dialect = dslContextWrapper.dialect();
+        if (batchSize != null && dialect != null && dialect.family() == SQLDialect.MYSQL) {
+            if (batchSize < 1) {
+                throw new IllegalArgumentException("Cannot purge in batches: batchSize must be at least 1, got %d.".formatted(batchSize));
+            }
+            int total = 0;
+            int deleted;
+            do {
+                deleted = dslContextWrapper.transactionResult(
+                    configuration -> DSL.using(configuration)
+                        .delete(this.jdbcRepository.getTable())
+                        .where(condition)
+                        .limit(batchSize)
+                        .execute()
+                );
+                total += deleted;
+            } while (deleted == batchSize);
+            return total;
+        }
+
+        return dslContextWrapper.transactionResult(
+            configuration -> DSL.using(configuration)
+                .delete(this.jdbcRepository.getTable())
+                .where(condition)
+                .execute()
+        );
     }
 
     /**

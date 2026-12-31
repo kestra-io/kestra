@@ -219,24 +219,7 @@ public abstract class AbstractJdbcMetricRepository extends AbstractJdbcCrudRepos
             condition = condition.and(field("execution_id").eq(executionId));
         }
 
-        Condition finalCondition = condition;
-        return this.jdbcRepository.getDslContextWrapper().transactionResult(configuration ->
-        {
-            if (batchSize != null && configuration.dialect().family() == SQLDialect.MYSQL) {
-                int total = 0;
-                int deleted;
-                do {
-                    deleted = DSL.using(configuration)
-                        .delete(this.jdbcRepository.getTable())
-                        .where(finalCondition)
-                        .limit(batchSize)
-                        .execute();
-                    total += deleted;
-                } while (deleted > 0);
-                return total;
-            }
-            return DSL.using(configuration).delete(this.jdbcRepository.getTable()).where(finalCondition).execute();
-        });
+        return deleteInBatches(condition, batchSize);
     }
 
     @Override

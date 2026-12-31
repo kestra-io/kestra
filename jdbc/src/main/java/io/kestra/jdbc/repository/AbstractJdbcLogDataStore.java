@@ -446,23 +446,7 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
         }
         Condition condition = buildDeleteCondition(tenantId, namespace, flowId, executionId, logLevels, startDate, endDate, purgeExecutionLogs, purgeNonExecutionLogs);
 
-        return this.jdbcRepository.getDslContextWrapper().transactionResult(configuration ->
-        {
-            if (batchSize != null && configuration.dialect().family() == SQLDialect.MYSQL) {
-                int total = 0;
-                int deleted;
-                do {
-                    deleted = DSL.using(configuration)
-                        .delete(this.jdbcRepository.getTable())
-                        .where(condition)
-                        .limit(batchSize)
-                        .execute();
-                    total += deleted;
-                } while (deleted > 0);
-                return total;
-            }
-            return DSL.using(configuration).delete(this.jdbcRepository.getTable()).where(condition).execute();
-        });
+        return deleteInBatches(condition, batchSize);
     }
 
     private Condition buildDeleteCondition(String tenantId, String namespace, String flowId, String executionId, List<Level> logLevels, ZonedDateTime startDate, ZonedDateTime endDate,

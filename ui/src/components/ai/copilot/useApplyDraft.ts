@@ -162,7 +162,7 @@ export function useApplyDraft() {
                 const data = await flowStore.loadFlow({namespace, id})
                 if (data?.source) await flowStore.loadGraph({flow: data})
             } else {
-                router.push({name: "flows/update", params: {namespace, id, ...tenantParam()}})
+                router.push({name: "flows/update/edit", params: {namespace, id, ...tenantParam()}})
             }
             return true
         } catch (e) {

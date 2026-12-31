@@ -19,6 +19,9 @@ import {checkReuse, checkSource, ReuseBlocker, ReuseMode, type ReuseCheck, type 
 // its graph helpers put Vue Flow and dagre in the bundle every page loads.
 const graphUtils = () => import("@kestra-io/topology/vue-flow-utils")
 
+const DRAFT_ID_LABEL = "system.draftId"
+const RESTORED_EXECUTIONS = 10
+
 export interface ExecutionWithGraph extends Execution {
     graph?: FlowGraph;
 }
@@ -128,6 +131,24 @@ export const usePlaygroundStore = defineStore("playground", () => {
 
     const executionsStore = useExecutionsStore()
 
+    /** Brings back a draft's playground runs, found by its draft id since a rename changes the flow they ran under. */
+    async function restoreExecutions() {
+        const draftId = flowStore.flow?.draftId
+        if (!draftId || executions.value.length) return
+        const page = await executionsStore.findExecutions({
+            [`filters[labels][EQUALS][${DRAFT_ID_LABEL}]`]: draftId,
+            "filters[kind][EQUALS]": "PLAYGROUND",
+            sort: "state.startDate:desc",
+            size: RESTORED_EXECUTIONS,
+            commit: false,
+        })
+        const restored = await Promise.all((page.results ?? []).map(({id}) => executionsStore.loadExecution({id, store: false})))
+        if (!executions.value.length && flowStore.flow?.draftId === draftId) {
+            executions.value = restored
+        }
+    }
+
+
     async function triggerExecution(flow: Flow, breakpoints?: string[], customFormData?: Record<string, unknown>) {
         let formData = customFormData
         if (!formData) {
@@ -161,8 +182,14 @@ export const usePlaygroundStore = defineStore("playground", () => {
         })
     }
 
+    /** A run made before the draft was renamed belongs to a flow that no longer exists, so it cannot be replayed. */
+    function lastRunOfThisFlow(): Execution | undefined {
+        const last = executions.value[0]
+        return last?.namespace === flowStore.flow?.namespace && last?.flowId === flowStore.flow?.id ? last : undefined
+    }
+
     const reuseSource = computed<Execution | undefined>(() => {
-        if (reuseMode.value === ReuseMode.LAST_RUN) return executions.value[0]
+        if (reuseMode.value === ReuseMode.LAST_RUN) return lastRunOfThisFlow()
         if (reuseMode.value === ReuseMode.EXECUTION) return reuseExecution.value
         return undefined
     })
@@ -468,6 +495,7 @@ export const usePlaygroundStore = defineStore("playground", () => {
         executions,
         latestExecution,
         clearExecutions,
+        restoreExecutions,
         reset,
         runUntilTask,
         runPendingRun,

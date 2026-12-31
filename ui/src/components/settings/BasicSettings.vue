@@ -73,15 +73,6 @@
             </KsSettingRow>
 
             <KsSettingRow
-                :label="$t('settings.blocks.configuration.fields.flow_default_tab')"
-                :description="$t('settings.blocks.configuration.descriptions.flow_default_tab')"
-            >
-                <KsSelect data-test="basic-settings-flow-default-tab-select" fit :modelValue="settings.flowDefaultTab" @update:model-value="onFlowDefaultTab">
-                    <KsOption v-for="item in flowDefaultTabOptions" :key="item.value" :label="item.label" :value="item.value" />
-                </KsSelect>
-            </KsSettingRow>
-
-            <KsSettingRow
                 :label="$t('settings.blocks.configuration.fields.triggers_default_tab')"
                 :description="$t('settings.blocks.configuration.descriptions.triggers_default_tab')"
             >
@@ -402,7 +393,6 @@
         [storageKeys.TASK_EDIT_DEFAULT_MODE]: [`${CONFIG}.fields.task_edit_default_mode`, `${CONFIG}.descriptions.task_edit_default_mode`],
         [storageKeys.EXECUTE_FLOW_BEHAVIOUR]: [`${CONFIG}.fields.execute_flow`, `${CONFIG}.descriptions.execute_flow`],
         [storageKeys.EXECUTION_DEFAULT_TAB]: [`${CONFIG}.fields.execute_default_tab`, `${CONFIG}.descriptions.execute_default_tab`],
-        [storageKeys.FLOW_DEFAULT_TAB]: [`${CONFIG}.fields.flow_default_tab`, `${CONFIG}.descriptions.flow_default_tab`],
         [storageKeys.TRIGGERS_DEFAULT_TAB]: [`${CONFIG}.fields.triggers_default_tab`, `${CONFIG}.descriptions.triggers_default_tab`],
         [storageKeys.AUTO_REFRESH_INTERVAL]: [`${CONFIG}.fields.auto_refresh_interval`, `${CONFIG}.descriptions.auto_refresh_interval`],
         [storageKeys.EDITOR_PLAYGROUND]: [`${CONFIG}.fields.playground`, `${CONFIG}.descriptions.playground`],
@@ -444,7 +434,6 @@
         taskEditDefaultMode: localStorage.getItem(storageKeys.TASK_EDIT_DEFAULT_MODE) || taskEditDefaultModes.MODAL,
         executeFlowBehaviour: localStorage.getItem(storageKeys.EXECUTE_FLOW_BEHAVIOUR) || executeFlowBehaviours.SAME_TAB,
         executeDefaultTab: localStorage.getItem(storageKeys.EXECUTION_DEFAULT_TAB) || DEFAULT_EXECUTION_TAB,
-        flowDefaultTab: localStorage.getItem(storageKeys.FLOW_DEFAULT_TAB) || "edit",
         triggersDefaultTab: localStorage.getItem(storageKeys.TRIGGERS_DEFAULT_TAB) || "add",
         autoRefreshInterval: parseInt(localStorage.getItem(storageKeys.AUTO_REFRESH_INTERVAL) ?? "") || 10,
         theme: Utils.getSelectedTheme(),
@@ -557,19 +546,6 @@
         {value: "logs", label: t("logs")},
         {value: "outputs", label: t("outputs")},
         {value: "metrics", label: t("metrics")},
-    ])
-
-    const flowDefaultTabOptions = computed(() => [
-        {value: "overview", label: t("overview")},
-        {value: "executions", label: t("executions")},
-        {value: "edit", label: t("edit")},
-        {value: "revisions", label: t("revisions")},
-        {value: "triggers", label: t("triggers")},
-        {value: "logs", label: t("logs")},
-        {value: "metrics", label: t("metrics")},
-        {value: "dependencies", label: t("dependencies")},
-        {value: "concurrency", label: t("concurrency")},
-        {value: "audit-logs", label: t("auditlogs")},
     ])
 
     const triggersDefaultTabOptions = computed(() => [
@@ -695,14 +671,6 @@
         }
         settings.executeDefaultTab = value
         persist(storageKeys.EXECUTION_DEFAULT_TAB, value)
-    }
-
-    function onFlowDefaultTab(value: string | undefined) {
-        if (value === undefined) {
-            return
-        }
-        settings.flowDefaultTab = value
-        persist(storageKeys.FLOW_DEFAULT_TAB, value)
     }
 
     function onTriggersDefaultTab(value: string | undefined) {

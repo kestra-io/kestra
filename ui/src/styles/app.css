@@ -84,7 +84,7 @@ main {
         padding: 0;
     }
 
-    & section.container:has(.dashboard-sections-container) {
+    & section.container:has(:is(.dashboard-sections-container, .published-definition)) {
         padding-inline: 0;
     }
 

@@ -4,11 +4,14 @@ import {flushPromises, mount} from "@vue/test-utils"
 import KestraDesignSystem from "@kestra-io/design-system"
 import type {Flow} from "../../stores/flow"
 
-const route = reactive({params: {namespace: "company.team", id: "first"}, query: {}, meta: {tab: "triggers"}, name: "flows/update/triggers"})
+const route = reactive({params: {namespace: "company.team", id: "first"}, query: {}, meta: {tab: "triggers"}, name: "flows/update/triggers", redirectedFrom: undefined as {name: string} | undefined})
+
+const replace = vi.hoisted(() => vi.fn())
+const permissions = vi.hoisted(() => ({dashboard: true}))
 
 vi.mock("vue-router", () => ({
     useRoute: () => route,
-    useRouter: () => ({replace: vi.fn()}),
+    useRouter: () => ({replace}),
 }))
 
 vi.mock("vue-i18n", () => ({
@@ -25,6 +28,7 @@ vi.mock("../../stores/flow", async () => {
         loadGraph: vi.fn(),
         loadHasPublishedRevision: vi.fn(() => Promise.resolve()),
         hasPublishedRevision: false as boolean | undefined,
+        isDraftOnly: false,
         publishDraft: vi.fn(),
         isCreating: false,
     })
@@ -32,7 +36,7 @@ vi.mock("../../stores/flow", async () => {
 })
 
 vi.mock("override/stores/auth", () => ({
-    useAuthStore: () => ({user: {hasAny: () => true, isAllowed: () => true}}),
+    useAuthStore: () => ({user: {hasAny: () => true, isAllowed: (permission: string) => permission !== "DASHBOARD" || permissions.dashboard}}),
 }))
 
 vi.mock("override/stores/misc", () => ({
@@ -93,5 +97,40 @@ describe("FlowRoot", () => {
 
         expect(wrapper.find("[data-test='flow-draft-banner']").exists()).toBe(false)
         expect(wrapper.findAll("button").filter(button => button.text() === "publish")).toHaveLength(0)
+    })
+
+    it("sends a reader who lands on the overview without the dashboard permission on to the editor", async () => {
+        const flowStore = useFlowStore()
+        permissions.dashboard = false
+        route.params = {namespace: "company.team", id: "first"}
+        route.meta = {tab: "overview"}
+        route.name = "flows/update/overview"
+        flowStore.flow = {id: "first", namespace: "company.team", source: ""}
+        mount(FlowRoot, {global: {stubs: {FlowRootTopBar: true, Tabs: true}}})
+        await flushPromises()
+
+        expect(replace).toHaveBeenCalledWith(expect.objectContaining({name: "flows/update/edit"}))
+        permissions.dashboard = true
+    })
+
+    it("opens the editor of a never-published flow when the link names no tab, and leaves an explicit overview alone", async () => {
+        const flowStore = useFlowStore()
+        replace.mockClear()
+        route.params = {namespace: "company.team", id: "draft"}
+        route.meta = {tab: "overview"}
+        route.name = "flows/update/overview"
+        flowStore.flow = {id: "draft", namespace: "company.team", source: "", draft: true}
+        Object.assign(flowStore, {isDraftOnly: true})
+
+        const explicit = mount(FlowRoot, {global: {stubs: {FlowRootTopBar: true, Tabs: true}}})
+        await flushPromises()
+        expect(replace).not.toHaveBeenCalledWith(expect.objectContaining({name: "flows/update/edit"}))
+        explicit.unmount()
+
+        flowStore.flow = {id: "draft", namespace: "company.team", source: "", draft: true}
+        route.redirectedFrom = {name: "flows/update"}
+        mount(FlowRoot, {global: {stubs: {FlowRootTopBar: true, Tabs: true}}})
+        await flushPromises()
+        expect(replace).toHaveBeenCalledWith(expect.objectContaining({name: "flows/update/edit"}))
     })
 })

@@ -198,7 +198,12 @@ export const useFlowStore = defineStore("flow", () => {
         saveAttempted.value = false
     })
 
-    watch(() => haveChange.value || hasDirtyEditorFiles.value, (newValue) => {
+    // Set while the editor autosaves: a buffered change is not lost on leaving, so it does not ask.
+    const autosaveActive = ref(false)
+    /** Registered by the autosave store: saves the draft and resolves with its validation, in one request. */
+    const autosaveHandler = ref<((source: string) => Promise<FlowValidations> | undefined) | null>(null)
+
+    watch(() => (haveChange.value && !autosaveActive.value) || hasDirtyEditorFiles.value, (newValue) => {
         unsavedChangesStore.unsavedChange = newValue
     })
 
@@ -306,7 +311,8 @@ export const useFlowStore = defineStore("flow", () => {
             }
             return
         }
-        if (!isCreating.value) {
+        // A flow that was never published is renamed by saving its draft under the new id or namespace.
+        if (!isCreating.value && !isDraftOnly.value) {
             try{
                 if (flowBeforeEdit && flowOnValidation &&
                         (flowOnValidation.id !== flowBeforeEdit.id ||
@@ -330,9 +336,14 @@ export const useFlowStore = defineStore("flow", () => {
             }
         }
 
-        return validateFlow({
+        const autosaved = !isCreating.value && flowYaml.value !== flowYamlOrigin.value
+            ? autosaveHandler.value?.(flowYaml.value)
+            : undefined
+        const validation = autosaved ?? validateFlow({
             flow: (isCreating.value ? flowYaml.value : yamlWithNextRevision.value) ?? "",
         })
+
+        return validation
             .then((value: FlowValidations) => {
                 if (
                     topologyVisible &&
@@ -963,6 +974,29 @@ function deleteFlowAndDependencies(router: Router) {
 
     const startValidation = latestRequest()
 
+    async function saveDraft(options: { source: string, baseSourceHash?: number }) {
+        const isLatestValidation = startValidation()
+        const result = await FlowsAPI.saveDraft({
+            namespace: flow.value?.namespace ?? "",
+            id: flow.value?.id ?? "",
+            body: options.source,
+            baseSourceHash: options.baseSourceHash,
+        })
+        if (isLatestValidation() && flowYaml.value === options.source) {
+            flowValidation.value = (result.validation ?? {}) as FlowValidations
+        }
+        if (!result.conflict && result.flow) {
+            const saved = result.flow as Flow
+            if (flow.value && (saved.id !== flow.value.id || saved.namespace !== flow.value.namespace)) {
+                // Only a flow that was never published is renamed, and it still is not once renamed.
+                hasPublishedRevision.value = false
+                publishedRevisionFlowKey.value = `${saved.namespace}/${saved.id}`
+            }
+            flow.value = saved
+        }
+        return result
+    }
+
     function validateFlow(options: { flow: string }) {
         const isLatestValidation = startValidation()
         let creationDenied: string | undefined
@@ -1223,6 +1257,9 @@ function deleteFlowAndDependencies(router: Router) {
         isCreating,
         flowYaml,
         flowYamlOrigin,
+        autosaveActive,
+        autosaveHandler,
+        saveDraft,
         saveAttempted,
         previewSource,
         declinePreview,

@@ -12,6 +12,7 @@ import org.reactivestreams.Publisher;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 
+import io.kestra.core.exceptions.ConflictException;
 import io.kestra.core.exceptions.FlowNotFoundException;
 import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
@@ -45,6 +46,7 @@ import io.kestra.core.services.FlowService;
 import io.kestra.core.services.GraphService;
 import io.kestra.core.tenant.TenantService;
 import io.kestra.core.topologies.FlowTopologyService;
+import io.kestra.core.utils.IdUtils;
 import io.kestra.webserver.controllers.domain.IdWithNamespace;
 import io.kestra.webserver.converters.QueryFilterFormat;
 import io.kestra.webserver.models.flows.SourceSearchReplaceApplyRequest;
@@ -416,6 +418,11 @@ public class FlowController {
             .build();
     }
 
+    private static boolean hasValidIdentity(final GenericFlow flow) {
+        return flow.getId() != null && flow.getId().length() <= AbstractFlow.ID_MAX_LENGTH && flow.getId().matches(AbstractFlow.ID_PATTERN)
+            && flow.getNamespace() != null && flow.getNamespace().length() <= AbstractFlow.NAMESPACE_MAX_LENGTH && flow.getNamespace().matches(NamespaceInterface.ID_PATTERN);
+    }
+
     @SneakyThrows
     protected FlowWithSource doCreate(final GenericFlow flow) {
         try {
@@ -623,6 +630,61 @@ public class FlowController {
 
     protected FlowWithSource doUpdateFlow(GenericFlow current, FlowInterface previous) throws FlowProcessingException, QueueException {
         return flowService.update(current, previous);
+    }
+
+    @Put(uri = "{namespace}/{id}/draft", consumes = { KestraMediaTypes.APPLICATION_X_YAML, MediaType.APPLICATION_YAML })
+    @ExecuteOn(TaskExecutors.IO)
+    @Operation(
+        tags = { "Flows" },
+        summary = "Validate a flow and save it as a draft",
+        description = "Validates the source and saves it as the flow's draft revision in a single call, replacing the head revision when it is already a draft. " +
+            "When `baseSourceHash` does not match the head revision's source, nothing is saved and the head revision is returned with `conflict` set. " +
+            "Until the flow is first published, a source carrying another id or namespace renames it: the returned flow has the new identity and the previous one is deleted."
+    )
+    public DraftSaveResult saveDraft(
+        @Parameter(description = "The flow namespace") @PathVariable String namespace,
+        @Parameter(description = "The flow id") @PathVariable String id,
+        @RequestBody(description = "The flow source code") @Body String source,
+        @Parameter(description = "Java `String.hashCode()` of the head revision's source the edit started from; omit it to overwrite whatever is there.")
+        @Nullable @QueryValue Integer baseSourceHash) throws FlowProcessingException, QueueException {
+        final String tenantId = tenantService.resolveTenant();
+        FlowWithSource existing = flowRepository.findByIdWithSource(tenantId, namespace, id)
+            .orElseThrow(() -> new FlowNotFoundException(namespace, id));
+
+        ValidateConstraintViolation validation = flowService.validate(tenantId, List.of(new FlowSource(null, source))).getFirst();
+        if (baseSourceHash != null && baseSourceHash != existing.getSource().hashCode()) {
+            return new DraftSaveResult(existing, validation, true);
+        }
+
+        GenericFlow genericFlow;
+        try {
+            genericFlow = GenericFlow.fromYaml(tenantId, source).toBuilder().draft(true).build();
+        } catch (ConstraintViolationException e) {
+            genericFlow = draftFromSource(tenantId, namespace, id, source, null);
+        }
+        boolean isRenamed = !existing.getNamespace().equals(genericFlow.getNamespace()) || !existing.getId().equals(genericFlow.getId());
+        // A draft skips validation, and its id and namespace end up in storage paths and URLs: only a well-formed identity is created.
+        if (isRenamed && hasValidIdentity(genericFlow) && existing.isDraft() && !flowService.hasPublishedRevision(existing)) {
+            return new DraftSaveResult(doRenameDraft(genericFlow, existing), validation, false);
+        }
+        try {
+            return new DraftSaveResult(doUpdateFlow(genericFlow, existing), validation, false);
+        } catch (ConflictException e) {
+            FlowWithSource head = flowRepository.findByIdWithSource(tenantId, namespace, id)
+                .orElseThrow(() -> new FlowNotFoundException(namespace, id));
+            return new DraftSaveResult(head, validation, true);
+        }
+    }
+
+    /**
+     * Renames a flow that was never published: creates it under its new identity, then deletes the previous one.
+     * The draft id is kept, so the playground executions of the previous identity stay attached. Overridden in EE.
+     */
+    protected FlowWithSource doRenameDraft(GenericFlow renamed, FlowWithSource previous) throws QueueException {
+        String draftId = previous.getDraftId() != null ? previous.getDraftId() : IdUtils.create();
+        FlowWithSource created = doCreate(renamed.toBuilder().draftId(draftId).build());
+        flowService.delete(previous);
+        return created;
     }
 
     /**
@@ -1121,6 +1183,9 @@ public class FlowController {
             })
             .filter(Objects::nonNull)
             .toList();
+    }
+
+    public record DraftSaveResult(FlowWithSource flow, ValidateConstraintViolation validation, boolean conflict) {
     }
 
     public record FlowWithDeprecatedTasks(

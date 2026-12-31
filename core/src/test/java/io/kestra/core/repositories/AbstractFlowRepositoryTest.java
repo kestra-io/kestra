@@ -1523,7 +1523,7 @@ public abstract class AbstractFlowRepositoryTest {
         try {
             // When — filter by namespace only
             ArrayListTotal<SearchResult<Flow>> byNamespaceA = flowRepository.findSourceCode(
-                Pageable.UNPAGED, null, false, false, false, SourceSearchScope.ALL, tenant, namespaceA
+                Pageable.UNPAGED, null, false, false, false, SourceSearchScope.ALL, tenant, namespaceA, List.of()
             );
 
             // Then — only the flow in namespaceA is returned
@@ -1537,7 +1537,7 @@ public abstract class AbstractFlowRepositoryTest {
 
             // When — filter by query using a token unique to flow-beta's source
             ArrayListTotal<SearchResult<Flow>> byQuery = flowRepository.findSourceCode(
-                Pageable.UNPAGED, "beta", false, false, false, SourceSearchScope.ALL, tenant, null
+                Pageable.UNPAGED, "beta", false, false, false, SourceSearchScope.ALL, tenant, null, List.of()
             );
 
             // Then — only the flow whose source contains "beta" is returned
@@ -1605,28 +1605,28 @@ public abstract class AbstractFlowRepositoryTest {
 
         try {
             ArrayListTotal<SearchResult<Flow>> caseSensitive = flowRepository.findSourceCode(
-                Pageable.UNPAGED, "MARKERWORD", true, false, false, SourceSearchScope.ALL, tenant, null
+                Pageable.UNPAGED, "MARKERWORD", true, false, false, SourceSearchScope.ALL, tenant, null, List.of()
             );
 
             assertThat(caseSensitive.stream().map(r -> r.getModel().getId()).toList())
                 .containsExactly("source-flow-upper");
 
             ArrayListTotal<SearchResult<Flow>> wholeWord = flowRepository.findSourceCode(
-                Pageable.UNPAGED, "markerword", false, true, false, SourceSearchScope.ALL, tenant, null
+                Pageable.UNPAGED, "markerword", false, true, false, SourceSearchScope.ALL, tenant, null, List.of()
             );
 
             assertThat(wholeWord.stream().map(r -> r.getModel().getId()).toList())
                 .containsExactlyInAnyOrder("source-flow-upper", "source-flow-lower", "source-flow-task-scoped");
 
             ArrayListTotal<SearchResult<Flow>> substring = flowRepository.findSourceCode(
-                Pageable.UNPAGED, "markerword", false, false, false, SourceSearchScope.ALL, tenant, null
+                Pageable.UNPAGED, "markerword", false, false, false, SourceSearchScope.ALL, tenant, null, List.of()
             );
 
             assertThat(substring.stream().map(r -> r.getModel().getId()).toList())
                 .containsExactlyInAnyOrder("source-flow-upper", "source-flow-lower", "source-flow-longer", "source-flow-task-scoped");
 
             ArrayListTotal<SearchResult<Flow>> regex = flowRepository.findSourceCode(
-                Pageable.UNPAGED, "markerword\\w*ish", false, false, true, SourceSearchScope.ALL, tenant, null
+                Pageable.UNPAGED, "markerword\\w*ish", false, false, true, SourceSearchScope.ALL, tenant, null, List.of()
             );
 
             assertThat(regex.stream().map(r -> r.getModel().getId()).toList())
@@ -1635,7 +1635,7 @@ public abstract class AbstractFlowRepositoryTest {
             assertThat(regex.getFirst().getMatches().getFirst().snippet()).contains("[mark]markerwordish[/mark]");
 
             ArrayListTotal<SearchResult<Flow>> tasksScope = flowRepository.findSourceCode(
-                Pageable.UNPAGED, "markerword", false, false, false, SourceSearchScope.TASKS, tenant, null
+                Pageable.UNPAGED, "markerword", false, false, false, SourceSearchScope.TASKS, tenant, null, List.of()
             );
 
             assertThat(tasksScope.stream().map(r -> r.getModel().getId()).toList())
@@ -1930,7 +1930,7 @@ public abstract class AbstractFlowRepositoryTest {
 
         try {
             ArrayListTotal<SearchResult<Flow>> results = flowRepository.findSourceCode(
-                Pageable.UNPAGED, "unique-searchable-string", false, false, false, SourceSearchScope.ALL, tenant, TEST_NAMESPACE
+                Pageable.UNPAGED, "unique-searchable-string", false, false, false, SourceSearchScope.ALL, tenant, TEST_NAMESPACE, List.of()
             );
 
             assertThat(results.getTotal()).isGreaterThanOrEqualTo(1);
@@ -2288,7 +2288,7 @@ public abstract class AbstractFlowRepositoryTest {
 
         try {
             ArrayListTotal<SearchResult<Flow>> results = flowRepository.findSourceCode(
-                Pageable.UNPAGED, null, false, false, false, SourceSearchScope.ALL, tenant, null
+                Pageable.UNPAGED, null, false, false, false, SourceSearchScope.ALL, tenant, null, List.of()
             );
             assertThat(results).isNotEmpty();
         } finally {

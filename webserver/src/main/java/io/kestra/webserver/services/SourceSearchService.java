@@ -10,6 +10,7 @@ import java.util.regex.Pattern;
 import io.kestra.core.exceptions.DeserializationException;
 import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.models.Label;
+import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.SearchResult;
 import io.kestra.core.models.SourceMatch;
 import io.kestra.core.models.flows.Flow;
@@ -64,7 +65,7 @@ public class SourceSearchService {
         SourceSearchMatcher.ensureSafeQuery(query, regex);
 
         return flowRepository
-            .findSourceCode(pageable, query, caseSensitive, wholeWord, regex, scope, tenantId, namespace)
+            .findSourceCode(pageable, query, caseSensitive, wholeWord, regex, scope, tenantId, namespace, readFilters())
             .map(result -> new SourceSearchResult(
                 result.getModel().getNamespace(),
                 result.getModel().getId(),
@@ -87,7 +88,7 @@ public class SourceSearchService {
         SourceSearchMatcher.ensureValidReplacement(pattern, replacement, regex);
         String effectiveReplacement = regex ? replacement : Matcher.quoteReplacement(replacement);
 
-        List<SearchResult<Flow>> matched = flowRepository.findSourceCode(Pageable.UNPAGED, query, caseSensitive, wholeWord, regex, scope, tenantId, namespace);
+        List<SearchResult<Flow>> matched = flowRepository.findSourceCode(Pageable.UNPAGED, query, caseSensitive, wholeWord, regex, scope, tenantId, namespace, readFilters());
 
         List<SourceSearchReplacePreviewResponse.FlowMatches> flows = new ArrayList<>(matched.size());
         int totalMatches = 0;
@@ -211,6 +212,13 @@ public class SourceSearchService {
             log.warn("Skipping flow {}.{} line {} during Source Search replace: {}", namespace, id, line, e.getMessage());
             return skippedOnly(ref, SkipReason.INVALID_FLOW, e.getMessage());
         }
+    }
+
+    /**
+     * Filters added to every search, which an edition can use to keep only the flows the caller may read.
+     */
+    protected List<QueryFilter> readFilters() {
+        return List.of();
     }
 
     /**

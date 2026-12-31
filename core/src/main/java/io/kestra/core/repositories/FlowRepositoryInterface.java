@@ -253,7 +253,7 @@ public interface FlowRepositoryInterface extends QueryBuilderInterface<Flows.Fie
         return this.findWithSource(pageable, tenantId, filters);
     }
 
-    ArrayListTotal<SearchResult<Flow>> findSourceCode(Pageable pageable, @Nullable String query, boolean caseSensitive, boolean wholeWord, boolean regex, SourceSearchScope scope, @Nullable String tenantId, @Nullable String namespace);
+    ArrayListTotal<SearchResult<Flow>> findSourceCode(Pageable pageable, @Nullable String query, boolean caseSensitive, boolean wholeWord, boolean regex, SourceSearchScope scope, @Nullable String tenantId, @Nullable String namespace, @Nullable List<QueryFilter> filters);
 
     List<String> findDistinctNamespace(String tenantId);
 

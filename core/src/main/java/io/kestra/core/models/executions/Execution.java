@@ -1,5 +1,7 @@
 package io.kestra.core.models.executions;
 
+import io.kestra.core.models.tasks.FlowableTask;
+import io.kestra.plugin.core.flow.Loop;
 import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.time.chrono.ChronoZonedDateTime;
@@ -830,7 +832,21 @@ public class Execution implements SoftDeletable<Execution>, TenantInterface, Has
     public boolean hasFailed(List<ResolvedTask> resolvedTasks, TaskRun parentTaskRun) {
         return this.findTaskRunByTasks(resolvedTasks, parentTaskRun)
             .stream()
-            .anyMatch(taskRun -> taskRun.getState().isFailed() || isKilledWithoutExecutionKill(taskRun, resolvedTasks));
+            .anyMatch(taskRun -> taskRun.getState().isFailed() || isStoppedByChild(taskRun, resolvedTasks));
+    }
+
+    private boolean isStoppedByChild(TaskRun taskRun, List<ResolvedTask> resolvedTasks) {
+        return isKilledWithoutExecutionKill(taskRun, resolvedTasks) || isCancelledParentTask(taskRun, resolvedTasks);
+    }
+
+    private boolean isCancelledParentTask(TaskRun taskRun, List<ResolvedTask> resolvedTasks) {
+        if (taskRun.getState().getCurrent() != State.Type.CANCELLED || resolvedTasks == null) {
+            return false;
+        }
+
+        return resolvedTasks.stream()
+            .anyMatch(resolvedTask -> (resolvedTask.getTask() instanceof ExecutableTask<?> || resolvedTask.getTask() instanceof FlowableTask<?>)
+                && resolvedTask.getTask().getId().equals(taskRun.getTaskId()));
     }
 
     /**
@@ -848,14 +864,14 @@ public class Execution implements SoftDeletable<Execution>, TenantInterface, Has
         }
 
         return resolvedTasks.stream()
-            .anyMatch(resolvedTask -> resolvedTask.getTask() instanceof ExecutableTask<?> && resolvedTask.getTask().getId().equals(taskRun.getTaskId()));
+            .anyMatch(resolvedTask -> (resolvedTask.getTask() instanceof ExecutableTask<?> || resolvedTask.getTask() instanceof Loop) && resolvedTask.getTask().getId().equals(taskRun.getTaskId()));
     }
 
     public boolean hasFailedNoRetry(List<ResolvedTask> resolvedTasks, TaskRun parentTaskRun) {
         return this.findTaskRunByTasks(resolvedTasks, parentTaskRun)
             .stream()
             // NOTE: we check on isFailed first to avoid the costly shouldBeRetried() method
-            .anyMatch(taskRun -> (taskRun.getState().isFailed() && shouldNotBeRetried(resolvedTasks, parentTaskRun, taskRun)) || isKilledWithoutExecutionKill(taskRun, resolvedTasks));
+            .anyMatch(taskRun -> (taskRun.getState().isFailed() && shouldNotBeRetried(resolvedTasks, parentTaskRun, taskRun)) || isStoppedByChild(taskRun, resolvedTasks));
     }
 
     private boolean shouldNotBeRetried(List<ResolvedTask> resolvedTasks, TaskRun parentTaskRun, TaskRun taskRun) {

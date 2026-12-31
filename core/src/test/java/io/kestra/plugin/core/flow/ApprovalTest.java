@@ -92,7 +92,7 @@ public class ApprovalTest {
 
     @Test
     @LoadFlows({ "flows/valids/approval-in-loop.yaml" })
-    void shouldEndTheLoopCancelledAndRunTheNextTaskWhenAnApprovalInALoopIterationIsCancelled() throws Exception {
+    void shouldEndTheLoopCancelledWithoutRunningTheNextTaskWhenAnApprovalInALoopIterationIsCancelled() throws Exception {
         Execution parent = runnerUtils.runOneUntilPaused(MAIN_TENANT, "io.kestra.tests", "approval-in-loop", null, null, Duration.ofSeconds(30));
         Execution sub = executionRepository.findLoopSubExecutions(MAIN_TENANT, parent.getId(), "each_task").getFirst();
         Flow flow = flowRepository.findByExecution(sub);
@@ -103,19 +103,19 @@ public class ApprovalTest {
         Execution result = runnerUtils.awaitExecution(e -> e.getState().isTerminated(), parent);
 
         assertThat(result.findTaskRunsByTaskId("each_task").getFirst().getState().getCurrent()).isEqualTo(State.Type.CANCELLED);
-        assertThat(result.findTaskRunsByTaskId("last")).hasSize(1);
+        assertThat(result.findTaskRunsByTaskId("last")).isEmpty();
         assertThat(result.getState().getCurrent()).isEqualTo(State.Type.CANCELLED);
     }
 
     @Test
     @LoadFlows({ "flows/valids/approval-in-loop-expire.yaml" })
-    void shouldEndTheLoopCancelledAndRunTheNextTaskWhenAnApprovalInALoopIterationExpires() throws Exception {
+    void shouldEndTheLoopCancelledWithoutRunningTheNextTaskWhenAnApprovalInALoopIterationExpires() throws Exception {
         Execution parent = runnerUtils.runOneUntilPaused(MAIN_TENANT, "io.kestra.tests", "approval-in-loop-expire", null, null, Duration.ofSeconds(30));
 
         Execution result = runnerUtils.awaitExecution(e -> e.getId().equals(parent.getId()) && e.getState().isTerminated(), parent, Duration.ofSeconds(30));
 
         assertThat(result.findTaskRunsByTaskId("each_task").getFirst().getState().getCurrent()).isEqualTo(State.Type.CANCELLED);
-        assertThat(result.findTaskRunsByTaskId("last")).hasSize(1);
+        assertThat(result.findTaskRunsByTaskId("last")).isEmpty();
         assertThat(result.getState().getCurrent()).isEqualTo(State.Type.CANCELLED);
     }
 

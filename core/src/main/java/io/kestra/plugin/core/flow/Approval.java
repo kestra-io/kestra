@@ -112,6 +112,7 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
     public static final String URL_OUTPUT = "url";
     public static final String CASE_ID_OUTPUT = "caseId";
     public static final String COMMENT_REQUIRED_OUTPUT = "commentRequired";
+    public static final String DECISION_NAMES_OUTPUT = "decisionNames";
     private static final String OPEN_ERROR_OUTPUT = "openError";
     private static final String APPROVE_BRANCH = "approve";
     private static final String DENY_BRANCH = "deny";
@@ -730,7 +731,31 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
         Map<String, Object> outputs = new HashMap<>();
         delay.ifPresent(d -> outputs.put(DUE_OUTPUT, d.getDate().toString()));
         outputs.put(COMMENT_REQUIRED_OUTPUT, runContext.render(this.commentRequired).as(CommentRequired.class).orElse(CommentRequired.NEVER).name());
+        Map<String, String> decisionNames = this.renderDecisionNames(runContext);
+        if (!decisionNames.isEmpty()) {
+            outputs.put(DECISION_NAMES_OUTPUT, decisionNames);
+        }
         return outputs;
+    }
+
+    // A name that fails to render is left out, so the dialog falls back to Approve or Deny instead of failing the task.
+    private Map<String, String> renderDecisionNames(RunContext runContext) {
+        if (this.decisions == null) {
+            return Map.of();
+        }
+        Map<String, String> rendered = new HashMap<>(2);
+        this.renderDecision(runContext, "approve", this.decisions.getApprove()).ifPresent(name -> rendered.put("approve", name));
+        this.renderDecision(runContext, "deny", this.decisions.getDeny()).ifPresent(name -> rendered.put("deny", name));
+        return rendered;
+    }
+
+    private Optional<String> renderDecision(RunContext runContext, String decision, Property<String> name) {
+        try {
+            return runContext.render(name).as(String.class);
+        } catch (IllegalVariableEvaluationException e) {
+            runContext.logger().warn("Cannot render the name of the '{}' decision: {}", decision, e.getMessage());
+            return Optional.empty();
+        }
     }
 
     @Override
@@ -773,6 +798,9 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
 
         @Schema(title = "The rendered `commentRequired`, while the request waits for a decision.")
         private CommentRequired commentRequired;
+
+        @Schema(title = "The rendered names of the decisions, while the request waits for a decision.")
+        private Map<String, String> decisionNames;
     }
 
     @Builder

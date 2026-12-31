@@ -6,6 +6,10 @@
                 {{ summary ?? $t("playground.last_run.none") }}
             </KsText>
             <div class="extra-options">
+                <PlaygroundReview
+                    v-if="executionsStore.execution"
+                    :execution="executionsStore.execution"
+                />
                 <Kill
                     v-if="executionsStore.execution"
                     :execution="executionsStore.execution"
@@ -107,6 +111,7 @@
     import Kill from "../executions/overview/components/actions/Kill.vue"
     import PlaygroundNextRun from "./playground/PlaygroundNextRun.vue"
     import PlaygroundInputsDialog from "./playground/PlaygroundInputsDialog.vue"
+    import PlaygroundReview from "./playground/PlaygroundReview.vue"
     import {runSummary} from "../../stores/playgroundReuse"
     import {State} from "@kestra-io/design-system"
 

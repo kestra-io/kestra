@@ -396,7 +396,7 @@ export function flowHaveTasks(source: string): boolean {
     let blockEndIndex = lines.length
     for (let i = 0; i < lines.length; i++) {
         if (tasksLineIndex === -1) {
-            if (/^tasks\s*:\s*$/.test(lines[i])) {
+            if (/^tasks\s*:\s*(#.*)?$/.test(lines[i])) {
                 tasksLineIndex = i
             }
         } else if (/^[^\s\-#]/.test(lines[i])) {

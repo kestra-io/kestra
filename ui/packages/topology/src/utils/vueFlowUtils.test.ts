@@ -377,6 +377,7 @@ tasks:
 
     test.each([
         ["items are not indented", "tasks:\n- type: io.kestra.plugin.core.log.Log\n  id: task1\n"],
+        ["the tasks line ends in a comment", "tasks: # main\n  - id: task1\n"],
         ["a comment starts at column 0", "tasks:\n# a comment\n  - id: task1\n"],
     ])("flowHaveTasks should return true when %s", (_, source) => {
         expect(VueFlowUtils.flowHaveTasks(source)).toBeTruthy()

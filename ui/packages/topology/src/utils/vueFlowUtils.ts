@@ -399,7 +399,7 @@ export function flowHaveTasks(source: string): boolean {
             if (/^tasks\s*:\s*$/.test(lines[i])) {
                 tasksLineIndex = i
             }
-        } else if (/^\S/.test(lines[i])) {
+        } else if (/^[^\s\-#]/.test(lines[i])) {
             blockEndIndex = i
             break
         }
@@ -413,7 +413,7 @@ export function flowHaveTasks(source: string): boolean {
     for (let i = tasksLineIndex + 1; i < blockEndIndex; i++) {
         const line = lines[i]
 
-        const dashMatch = /^\s+-\s*(.*)$/.exec(line)
+        const dashMatch = /^\s*-\s*(.*)$/.exec(line)
         if (dashMatch) {
             sawTaskItem = true
             if (/^id\s*:/.test(dashMatch[1])) {

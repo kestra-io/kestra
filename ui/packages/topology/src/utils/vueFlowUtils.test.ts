@@ -389,6 +389,19 @@ triggers:
         expect(VueFlowUtils.flowHaveTasks(source)).toBeTruthy()
     })
 
+    test.each([
+        ["items are not indented", "tasks:\n- id: task1\n  type: io.kestra.plugin.core.log.Log\n"],
+        ["the id follows the dash line", "tasks:\n- type: io.kestra.plugin.core.log.Log\n  id: task1\n"],
+        ["a comment starts at column 0", "tasks:\n# a comment\n  - id: task1\n"],
+    ])("flowHaveTasks should return true when %s", (_, source) => {
+        expect(VueFlowUtils.flowHaveTasks(source)).toBeTruthy()
+    })
+
+    test("flowHaveTasks should not read a later section as tasks", () => {
+        const source = "tasks:\ntriggers:\n- id: schedule\n"
+        expect(VueFlowUtils.flowHaveTasks(source)).toBeFalsy()
+    })
+
     test("flowHaveTasks should not hang or blow up on a large adversarial source", () => {
         const source = "tasks:\n" + "  no-dash-line-with-lots-of-content-to-scan-through\n".repeat(50000)
         const start = performance.now()

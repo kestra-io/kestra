@@ -28,7 +28,9 @@ import io.kestra.core.models.QueryFilter.Field;
 import io.kestra.core.models.QueryFilter.Logical;
 import io.kestra.core.models.QueryFilter.Op;
 import io.kestra.core.models.dashboards.AggregationType;
+import io.kestra.core.models.dashboards.ChartQuery;
 import io.kestra.core.models.dashboards.ColumnDescriptor;
+import io.kestra.core.models.dashboards.filters.EqualTo;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.executions.ExecutionTrigger;
@@ -809,7 +811,7 @@ public abstract class AbstractExecutionRepositoryTest {
 
         var now = ZonedDateTime.now();
         ArrayListTotal<Map<String, Object>> data = executionRepository.fetchData(
-            tenantId, Executions.builder()
+            Executions.builder()
                 .type(Executions.class.getName())
                 .columns(
                     Map.of(
@@ -819,9 +821,7 @@ public abstract class AbstractExecutionRepositoryTest {
                         "duration", ColumnDescriptor.<Executions.Fields> builder().field(Executions.Fields.DURATION).build()
                     )
                 ).build(),
-            now.minusHours(1),
-            now,
-            null
+            new ChartQuery(tenantId, List.of(), now.minusHours(1), now, null)
         );
 
         assertThat(data.getTotal()).isEqualTo(1L);
@@ -848,13 +848,9 @@ public abstract class AbstractExecutionRepositoryTest {
                 )
             )
             .build();
-        dataFilter.updateWhereWithGlobalFilters(
-            List.of(QueryFilter.builder().field(Field.PARENT_ID).operation(Op.EQUALS).value(parent.getId()).build()),
-            null,
-            null
-        );
+        var parentIdFilter = QueryFilter.builder().field(Field.PARENT_ID).operation(Op.EQUALS).value(parent.getId()).build();
 
-        ArrayListTotal<Map<String, Object>> data = executionRepository.fetchData(tenantId, dataFilter, now.minusHours(1), now, null);
+        ArrayListTotal<Map<String, Object>> data = executionRepository.fetchData(dataFilter, new ChartQuery(tenantId, List.of(parentIdFilter), now.minusHours(1), now, null));
 
         assertThat(data).singleElement().hasFieldOrPropertyWithValue("id", child.getId());
     }
@@ -870,7 +866,7 @@ public abstract class AbstractExecutionRepositoryTest {
 
         var now = ZonedDateTime.now();
         ArrayListTotal<Map<String, Object>> data = executionRepository.fetchData(
-            tenantId, Executions.builder()
+            Executions.builder()
                 .type(Executions.class.getName())
                 .columns(
                     Map.of(
@@ -879,9 +875,7 @@ public abstract class AbstractExecutionRepositoryTest {
                         "duration", ColumnDescriptor.<Executions.Fields> builder().field(Executions.Fields.DURATION).agg(AggregationType.SUM).build()
                     )
                 ).build(),
-            now.minusHours(1),
-            now,
-            null
+            new ChartQuery(tenantId, List.of(), now.minusHours(1), now, null)
         );
 
         assertThat(data.getTotal()).isEqualTo(1L);
@@ -918,7 +912,7 @@ public abstract class AbstractExecutionRepositoryTest {
 
         var now = ZonedDateTime.now();
         ArrayListTotal<Map<String, Object>> data = executionRepository.fetchData(
-            tenantId, Executions.builder()
+            Executions.builder()
                 .type(Executions.class.getName())
                 .columns(
                     Map.of(
@@ -929,9 +923,7 @@ public abstract class AbstractExecutionRepositoryTest {
                         "avg", ColumnDescriptor.<Executions.Fields> builder().field(Executions.Fields.DURATION).agg(AggregationType.AVG).build()
                     )
                 ).build(),
-            now.minusHours(1),
-            now,
-            null
+            new ChartQuery(tenantId, List.of(), now.minusHours(1), now, null)
         );
 
         assertThat(data.getTotal()).isEqualTo(1L);
@@ -985,15 +977,106 @@ public abstract class AbstractExecutionRepositoryTest {
 
         var now = ZonedDateTime.now();
         Double value = executionRepository.fetchValue(
-            tenantId, ExecutionsKPI.builder()
+            ExecutionsKPI.builder()
                 .type(ExecutionsKPI.class.getName())
                 .columns(ColumnDescriptor.<ExecutionsKPI.Fields> builder().field(ExecutionsKPI.Fields.ID).agg(AggregationType.COUNT).build())
                 .build(),
-            now.minusHours(1),
-            now,
+            new ChartQuery(tenantId, List.of(), now.minusHours(1), now, null),
             false
         );
         assertEquals(1.0, value);
+    }
+
+    @Test
+    protected void shouldApplyScopeGlobalFilterOnExecutionsChart() throws IOException {
+        var tenantId = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        executionRepository.save(scopeUserExecution.toBuilder().tenantId(tenantId).build());
+        executionRepository.save(scopeSystemExecution.toBuilder().tenantId(tenantId).build());
+
+        assertThat(executionsChartIds(tenantId, List.of(scopeFilter(Op.EQUALS, USER))))
+            .containsExactly(SCOPE_USER_EXECUTION_ID);
+    }
+
+    @Test
+    protected void shouldApplyLabelGlobalFiltersOnExecutionsChart() throws IOException {
+        var tenantId = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        Execution french = executionRepository.save(builder(tenantId, Type.SUCCESS, null).labels(Label.from(Map.of("country", "FR"))).build());
+        executionRepository.save(builder(tenantId, Type.SUCCESS, null).labels(Label.from(Map.of("country", "US"))).build());
+        Execution production = executionRepository.save(builder(tenantId, Type.SUCCESS, null).labels(Label.from(Map.of("env", "prod"))).build());
+
+        var equalsFilter = QueryFilter.builder().field(Field.LABELS).operation(Op.EQUALS).value(Map.of("country", "FR")).build();
+        var inFilter = QueryFilter.builder().field(Field.LABELS).operation(Op.IN).value(Map.of("country", "FR", "env", "prod")).build();
+
+        assertThat(executionsChartIds(tenantId, List.of(equalsFilter))).containsExactly(french.getId());
+        assertThat(executionsChartIds(tenantId, List.of(inFilter))).containsExactlyInAnyOrder(french.getId(), production.getId());
+    }
+
+    @Test
+    protected void shouldApplyOrGroupGlobalFilterOnExecutionsChart() throws IOException {
+        var tenantId = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        Execution failed = executionRepository.save(builder(tenantId, Type.FAILED, null).build());
+        Execution otherNamespace = executionRepository.save(builder(tenantId, Type.SUCCESS, null, "io.kestra.other").build());
+        executionRepository.save(builder(tenantId, Type.SUCCESS, null).build());
+
+        var orFilter = QueryFilter.builder()
+            .logical(Logical.OR)
+            .children(
+                List.of(
+                    QueryFilter.builder().field(Field.STATE).operation(Op.EQUALS).value(Type.FAILED).build(),
+                    QueryFilter.builder().field(Field.NAMESPACE).operation(Op.EQUALS).value("io.kestra.other").build()
+                )
+            )
+            .build();
+
+        assertThat(executionsChartIds(tenantId, List.of(orFilter))).containsExactlyInAnyOrder(failed.getId(), otherNamespace.getId());
+    }
+
+    @Test
+    protected void shouldLiftNormalKindDefaultWhenGlobalFiltersHoldKind() throws IOException {
+        var tenantId = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        executionRepository.save(builder(tenantId, Type.SUCCESS, null).build());
+        Execution firstPlayground = executionRepository.save(builder(tenantId, Type.SUCCESS, null).kind(ExecutionKind.PLAYGROUND).build());
+        Execution secondPlayground = executionRepository.save(builder(tenantId, Type.SUCCESS, null).kind(ExecutionKind.PLAYGROUND).build());
+
+        var now = ZonedDateTime.now();
+        var kpi = ExecutionsKPI.builder()
+            .type(ExecutionsKPI.class.getName())
+            .columns(ColumnDescriptor.<ExecutionsKPI.Fields> builder().field(ExecutionsKPI.Fields.ID).agg(AggregationType.COUNT).build())
+            .build();
+        var playgroundFilter = QueryFilter.builder().field(Field.KIND).operation(Op.EQUALS).value(ExecutionKind.PLAYGROUND).build();
+
+        assertThat(executionRepository.fetchValue(kpi, new ChartQuery(tenantId, List.of(), now.minusHours(1), now, null), false)).isEqualTo(1.0);
+        assertThat(executionRepository.fetchValue(kpi, new ChartQuery(tenantId, List.of(playgroundFilter), now.minusHours(1), now, null), false)).isEqualTo(2.0);
+        assertThat(executionsChartIds(tenantId, List.of(playgroundFilter))).containsExactlyInAnyOrder(firstPlayground.getId(), secondPlayground.getId());
+    }
+
+    @Test
+    protected void shouldKeepChartFilterWhenGlobalFilterTargetsTheSameField() throws IOException {
+        var tenantId = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        executionRepository.save(builder(tenantId, Type.SUCCESS, null, "io.kestra.a").build());
+        executionRepository.save(builder(tenantId, Type.SUCCESS, null, "io.kestra.b").build());
+
+        var now = ZonedDateTime.now();
+        var chart = Executions.builder()
+            .type(Executions.class.getName())
+            .columns(Map.of("id", ColumnDescriptor.<Executions.Fields> builder().field(Executions.Fields.ID).build()))
+            .where(List.of(EqualTo.<Executions.Fields> builder().field(Executions.Fields.NAMESPACE).value("io.kestra.a").build()))
+            .build();
+        var globalFilter = QueryFilter.builder().field(Field.NAMESPACE).operation(Op.EQUALS).value("io.kestra.b").build();
+
+        assertThat(executionRepository.fetchData(chart, new ChartQuery(tenantId, List.of(globalFilter), now.minusHours(1), now, null))).isEmpty();
+    }
+
+    private List<String> executionsChartIds(String tenantId, List<QueryFilter> globalFilters) throws IOException {
+        var now = ZonedDateTime.now();
+        var chart = Executions.builder()
+            .type(Executions.class.getName())
+            .columns(Map.of("id", ColumnDescriptor.<Executions.Fields> builder().field(Executions.Fields.ID).build()))
+            .build();
+
+        return executionRepository.fetchData(chart, new ChartQuery(tenantId, globalFilters, now.minusHours(1), now, null)).stream()
+            .map(row -> (String) row.get("id"))
+            .toList();
     }
 
     @Test
@@ -1043,7 +1126,7 @@ public abstract class AbstractExecutionRepositoryTest {
 
         var now = ZonedDateTime.now();
         ArrayListTotal<Map<String, Object>> data = executionRepository.fetchData(
-            tenantId, Executions.builder()
+            Executions.builder()
                 .type(Executions.class.getName())
                 .columns(
                     Map.of(
@@ -1053,9 +1136,7 @@ public abstract class AbstractExecutionRepositoryTest {
                         "duration", ColumnDescriptor.<Executions.Fields> builder().field(Executions.Fields.DURATION).build()
                     )
                 ).build(),
-            now.minusDays(365),
-            now,
-            null
+            new ChartQuery(tenantId, List.of(), now.minusDays(365), now, null)
         );
 
         // Should only return 1 execution (the recent one), not the 400-day-old execution
@@ -1877,9 +1958,9 @@ public abstract class AbstractExecutionRepositoryTest {
                 )
             )
             .build();
-        dataFilter.updateWhereWithGlobalFilters(List.of(testCase.queryFilter()), now.minusHours(1), now);
+        dataFilter.updateWhereWithDateRange(now.minusHours(1), now);
 
-        ArrayListTotal<Map<String, Object>> data = executionRepository.fetchData(tenantId, dataFilter, now.minusHours(1), now, null);
+        ArrayListTotal<Map<String, Object>> data = executionRepository.fetchData(dataFilter, new ChartQuery(tenantId, List.of(testCase.queryFilter()), now.minusHours(1), now, null));
 
         // Then
         List<String> returnedIds = data.stream().map(row -> (String) row.get("id")).toList();
@@ -1901,9 +1982,9 @@ public abstract class AbstractExecutionRepositoryTest {
             .type(ExecutionsKPI.class.getName())
             .columns(ColumnDescriptor.<ExecutionsKPI.Fields> builder().field(ExecutionsKPI.Fields.ID).agg(AggregationType.COUNT).build())
             .build();
-        dataFilter.updateWhereWithGlobalFilters(List.of(testCase.queryFilter()), now.minusHours(1), now);
+        dataFilter.updateWhereWithDateRange(now.minusHours(1), now);
 
-        Double value = executionRepository.fetchValue(tenantId, dataFilter, now.minusHours(1), now, false);
+        Double value = executionRepository.fetchValue(dataFilter, new ChartQuery(tenantId, List.of(testCase.queryFilter()), now.minusHours(1), now, null), false);
 
         // Then
         assertThat(value).isEqualTo((double) testCase.expectedIds().size());

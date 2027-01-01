@@ -188,7 +188,7 @@ public class DashboardController {
         return Optional.ofNullable(filters)
             .map(queryFilters -> queryFilters.stream().map(f ->
             {
-                if (f.field() == QueryFilter.Field.LABELS && f.value() instanceof String filterStr) {
+                if (f.field() == QueryFilter.Field.LABELS && f.value() instanceof String filterStr && filterStr.contains(":")) {
                     return QueryFilter.builder()
                         .field(f.field())
                         .operation(f.operation())

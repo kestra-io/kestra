@@ -6,10 +6,10 @@ import {useDashboardStore} from "../../../stores/dashboard"
 
 import {useI18n} from "vue-i18n"
 
-import {decodeSearchParams} from "@kestra-io/design-system"
 
 import {Chart} from "../types.ts"
 import {chartLoadQueue} from "./chartLoadQueue"
+import {routeQueryToQueryFilters} from "../../../utils/queryFilters"
 import {ChartFiltersOverrides, QueryFilter} from "@kestra-io/kestra-sdk"
 
 
@@ -58,7 +58,7 @@ export function useChartGenerator(dashboardId: string | undefined, props: {chart
         isMounted = false
     })
 
-    const requestFilters = computed(() => props.filters.concat(decodeSearchParams(route.query) as QueryFilter[] ?? []))
+    const requestFilters = computed(() => props.filters.concat(routeQueryToQueryFilters(route.query)))
 
     async function generate(pagination?: { pageNumber: number; pageSize: number }, customFilters?: QueryFilter[], appendFilters?: QueryFilter[]) {
         const filters = customFilters ?? requestFilters.value

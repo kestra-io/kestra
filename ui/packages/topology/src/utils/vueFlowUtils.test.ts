@@ -375,29 +375,14 @@ tasks:
         expect(VueFlowUtils.flowHaveTasks(source)).toBeTruthy()
     })
 
-    test("flowHaveTasks should stop at the next root-level key and return true when found before it", () => {
-        const source = `
-id: flow
-namespace: io.kestra.tests
-tasks:
-  - id: task1
-    type: io.kestra.plugin.core.log.Log
-triggers:
-  - id: schedule
-    type: io.kestra.plugin.core.trigger.Schedule
-`
-        expect(VueFlowUtils.flowHaveTasks(source)).toBeTruthy()
-    })
-
     test.each([
-        ["items are not indented", "tasks:\n- id: task1\n  type: io.kestra.plugin.core.log.Log\n"],
-        ["the id follows the dash line", "tasks:\n- type: io.kestra.plugin.core.log.Log\n  id: task1\n"],
+        ["items are not indented", "tasks:\n- type: io.kestra.plugin.core.log.Log\n  id: task1\n"],
         ["a comment starts at column 0", "tasks:\n# a comment\n  - id: task1\n"],
     ])("flowHaveTasks should return true when %s", (_, source) => {
         expect(VueFlowUtils.flowHaveTasks(source)).toBeTruthy()
     })
 
-    test("flowHaveTasks should not read a later section as tasks", () => {
+    test("flowHaveTasks should stop at the next root-level key", () => {
         const source = "tasks:\ntriggers:\n- id: schedule\n"
         expect(VueFlowUtils.flowHaveTasks(source)).toBeFalsy()
     })

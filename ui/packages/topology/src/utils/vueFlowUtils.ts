@@ -390,8 +390,8 @@ export function flowHaveTasks(source: string): boolean {
     const lines = source.split(/\r?\n/)
 
     // Phase 1: locate the root-level `tasks:` block — its start line, and its
-    // end, i.e. the next root-level key (a line starting with a non-space
-    // character) or the end of the source. Single pass, bounded, no backtracking.
+    // end, i.e. the next root-level key (a line not starting with a space, "-"
+    // or "#") or the end of the source. Single pass, bounded, no backtracking.
     let tasksLineIndex = -1
     let blockEndIndex = lines.length
     for (let i = 0; i < lines.length; i++) {

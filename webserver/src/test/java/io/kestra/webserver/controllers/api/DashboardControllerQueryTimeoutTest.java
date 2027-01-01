@@ -32,7 +32,7 @@ class DashboardControllerQueryTimeoutTest {
     @MockBean(ChartDataService.class)
     ChartDataService chartDataService() throws IOException {
         ChartDataService chartDataService = mock(ChartDataService.class);
-        when(chartDataService.generate(any(), any(), any(), any(), any())).thenThrow(new QueryTimeoutException(Duration.ofSeconds(30), null));
+        when(chartDataService.generate(any(), any())).thenThrow(new QueryTimeoutException(Duration.ofSeconds(30), null));
         return chartDataService;
     }
 

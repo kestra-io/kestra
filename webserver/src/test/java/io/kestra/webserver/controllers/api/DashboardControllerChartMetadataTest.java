@@ -51,14 +51,14 @@ class DashboardControllerChartMetadataTest {
     @Test
     void shouldReturnTheMetadataOfTheRowsWhenTheDataSourceHasSome() throws IOException {
         ChartMetadata metadata = new ChartMetadata("exec1", Instant.parse("2026-11-09T10:00:00Z"), "SUCCESS", 10000, true);
-        doReturn(new ChartRows(List.of(Map.of("id", "a")), 1, metadata)).when(chartDataService).generate(any(), any(), any(), any(), any());
+        doReturn(new ChartRows(List.of(Map.of("id", "a")), 1, metadata)).when(chartDataService).generate(any(), any());
 
         assertThat(preview().metadata()).isEqualTo(metadata);
     }
 
     @Test
     void shouldReturnNoMetadataWhenTheDataSourceHasNone() throws IOException {
-        doReturn(new ArrayListTotal<>(List.of(Map.of("id", "a")), 1)).when(chartDataService).generate(any(), any(), any(), any(), any());
+        doReturn(new ArrayListTotal<>(List.of(Map.of("id", "a")), 1)).when(chartDataService).generate(any(), any());
 
         DashboardController.ChartData chartData = preview();
 

@@ -19,6 +19,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.QueryFilter.Resource;
 import io.kestra.core.models.annotations.PluginProperty;
+import io.kestra.core.models.dashboards.ChartQuery;
 import io.kestra.core.models.dashboards.ColumnDescriptor;
 import io.kestra.core.models.dashboards.DataFilter;
 import io.kestra.core.models.dashboards.DataFilterKPI;
@@ -170,7 +171,7 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
         // Default to NORMAL kind only; an explicit KIND filter overrides that and selects the requested kind(s).
         // The only exception is when a filter specifies an executionId; in this case we should not restrict to any kind so the logs of that execution are always returned.
         var condition = this.filter(filters, DATE_COLUMN, Resource.LOG);
-        if (!QueryFilter.hasField(filters, QueryFilter.Field.KIND) && !QueryFilter.hasField(filters, QueryFilter.Field.EXECUTION_ID)) {
+        if (defaultsToNormalKind(filters)) {
             condition = NORMAL_KIND_CONDITION.and(condition);
         }
         return toOffsetPage(findPage(pageable, tenantId, condition), pageable);
@@ -210,7 +211,7 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
         // Default to NORMAL kind only; an explicit KIND filter overrides that and selects the requested kind(s).
         // The only exception is when a filter specifies an executionId; in this case we should not restrict to any kind so the logs of that execution are always returned.
         var condition = this.filter(filters, DATE_COLUMN, Resource.LOG);
-        if (!QueryFilter.hasField(filters, QueryFilter.Field.KIND) && !QueryFilter.hasField(filters, QueryFilter.Field.EXECUTION_ID)) {
+        if (defaultsToNormalKind(filters)) {
             condition = NORMAL_KIND_CONDITION.and(condition);
         }
         // Built on the caller's thread: the access control reads the current request, which the stream's thread does not see.
@@ -235,7 +236,7 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
         int pageSize) {
         // Same default-kind rule as findAsync: NORMAL only unless a KIND or executionId filter is present.
         var condition = this.filter(filters, DATE_COLUMN, Resource.LOG);
-        if (!QueryFilter.hasField(filters, QueryFilter.Field.KIND) && !QueryFilter.hasField(filters, QueryFilter.Field.EXECUTION_ID)) {
+        if (defaultsToNormalKind(filters)) {
             condition = NORMAL_KIND_CONDITION.and(condition);
         }
 
@@ -541,8 +542,7 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
         return field("level").notIn(levels.stream().map(level -> level.name()).toList());
     }
 
-    public Double fetchValue(String tenantId, DataFilterKPI<Logs.Fields, ? extends ColumnDescriptor<Logs.Fields>> dataFilter, ZonedDateTime startDate, ZonedDateTime endDate,
-        boolean numeratorFilter) {
+    public Double fetchValue(DataFilterKPI<Logs.Fields, ? extends ColumnDescriptor<Logs.Fields>> dataFilter, ChartQuery query, boolean numeratorFilter) {
         // A store that can't aggregate (canAggregate() == false) yields a zero KPI instead of running a query, so
         // dashboards render "No data" — the store owns this, consumers (the dashboard engine) stay backend-agnostic.
         if (!canAggregate()) {
@@ -562,9 +562,9 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
                 filters.addAll(dataFilter.getNumerator());
             }
 
-            SelectConditionStep selectStep = context.select(field).from(this.jdbcRepository.getTable()).where(this.defaultFilter(tenantId));
+            SelectConditionStep selectStep = context.select(field).from(this.jdbcRepository.getTable()).where(this.defaultFilter(query.tenantId()));
 
-            var selectConditionStep = where(selectStep, filterService, filters, getFieldsMapping()).and(NORMAL_KIND_CONDITION);
+            var selectConditionStep = where(selectStep, filterService, filters, getFieldsMapping()).and(globalCondition(query.globalFilters()));
 
             Record result = selectConditionStep.fetchOne();
             if (result != null) {
@@ -576,8 +576,7 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
     }
 
     @Override
-    public ArrayListTotal<Map<String, Object>> fetchData(String tenantId, DataFilter<Logs.Fields, ? extends ColumnDescriptor<Logs.Fields>> descriptors, ZonedDateTime startDate,
-        ZonedDateTime endDate, Pageable pageable) {
+    public ArrayListTotal<Map<String, Object>> fetchData(DataFilter<Logs.Fields, ? extends ColumnDescriptor<Logs.Fields>> descriptors, ChartQuery query) {
         // A store that can't aggregate (canAggregate() == false) yields no rows instead of running a query.
         if (!canAggregate()) {
             return new ArrayListTotal<>(List.of(), 0);
@@ -593,13 +592,13 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
             boolean hasAgg = descriptors.getColumns().entrySet().stream().anyMatch(col -> col.getValue().getAgg() != null);
             // Generate custom fields for date as they probably need formatting
             // If they don't have aggs, we format datetime to minutes
-            List<Field<Date>> dateFields = generateDateFields(descriptors, getFieldsMapping(), startDate, endDate, dateFields(), hasAgg ? null : DateUtils.GroupType.MINUTE);
+            List<Field<Date>> dateFields = generateDateFields(descriptors, getFieldsMapping(), query.startDate(), query.endDate(), dateFields(), hasAgg ? null : DateUtils.GroupType.MINUTE);
 
             // Init request
-            SelectConditionStep<Record> selectConditionStep = select(context, filterService, columnsWithoutDate, dateFields, this.getFieldsMapping(), this.jdbcRepository.getTable(), tenantId);
+            SelectConditionStep<Record> selectConditionStep = select(context, filterService, columnsWithoutDate, dateFields, this.getFieldsMapping(), this.jdbcRepository.getTable(), query.tenantId());
 
             // Apply Where filter
-            selectConditionStep = where(selectConditionStep, filterService, descriptors.getWhere(), getWhereMapping()).and(NORMAL_KIND_CONDITION);
+            selectConditionStep = where(selectConditionStep, filterService, descriptors.getWhere(), getWhereMapping()).and(globalCondition(query.globalFilters()));
 
             List<? extends ColumnDescriptor<Logs.Fields>> columnsWithoutDateWithOutAggs = columnsWithoutDate.values().stream().filter(column -> column.getAgg() == null).toList();
 
@@ -610,8 +609,17 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
             SelectSeekStepN<Record> selectSeekStep = orderBy(selectHavingStep, descriptors);
 
             // Fetch and paginate if provided
-            return fetchSeekStep(selectSeekStep, pageable);
+            return fetchSeekStep(selectSeekStep, query.pageable());
         });
+    }
+
+    private Condition globalCondition(List<QueryFilter> globalFilters) {
+        var condition = this.filter(globalFilters, DATE_COLUMN, Resource.LOG);
+        return defaultsToNormalKind(globalFilters) ? NORMAL_KIND_CONDITION.and(condition) : condition;
+    }
+
+    private static boolean defaultsToNormalKind(List<QueryFilter> filters) {
+        return !QueryFilter.hasField(filters, QueryFilter.Field.KIND) && !QueryFilter.hasField(filters, QueryFilter.Field.EXECUTION_ID);
     }
 
     @Override

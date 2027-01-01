@@ -16,6 +16,8 @@ import org.jooq.Record;
 import org.jooq.impl.DSL;
 
 import io.kestra.core.models.QueryFilter;
+import io.kestra.core.models.QueryFilter.Resource;
+import io.kestra.core.models.dashboards.ChartQuery;
 import io.kestra.core.models.dashboards.ColumnDescriptor;
 import io.kestra.core.models.dashboards.DataFilter;
 import io.kestra.core.models.dashboards.DataFilterKPI;
@@ -386,8 +388,7 @@ public abstract class AbstractJdbcMetricRepository extends AbstractJdbcCrudRepos
         return mapper::get;
     }
 
-    public Double fetchValue(String tenantId, DataFilterKPI<Metrics.Fields, ? extends ColumnDescriptor<Metrics.Fields>> dataFilter, ZonedDateTime startDate, ZonedDateTime endDate,
-        boolean numeratorFilter) {
+    public Double fetchValue(DataFilterKPI<Metrics.Fields, ? extends ColumnDescriptor<Metrics.Fields>> dataFilter, ChartQuery query, boolean numeratorFilter) {
         return this.jdbcRepository.getDslContextWrapper().transactionResult(configuration ->
         {
             DSLContext context = QueryTimeout.apply(configuration, dataFilter.getQueryTimeout());
@@ -405,14 +406,16 @@ public abstract class AbstractJdbcMetricRepository extends AbstractJdbcCrudRepos
             SelectConditionStep selectStep = context
                 .select(field)
                 .from(this.jdbcRepository.getTable())
-                .where(this.defaultFilter(tenantId));
+                .where(this.defaultFilter(query.tenantId()));
 
             var selectConditionStep = where(
                 selectStep,
                 filterService,
                 filters,
                 getFieldsMapping()
-            ).and(NORMAL_KIND_CONDITION);
+            )
+                .and(this.filter(query.globalFilters(), null, Resource.METRIC))
+                .and(NORMAL_KIND_CONDITION);
 
             Record result = selectConditionStep.fetchOne();
             if (result != null) {
@@ -424,12 +427,7 @@ public abstract class AbstractJdbcMetricRepository extends AbstractJdbcCrudRepos
     }
 
     @Override
-    public ArrayListTotal<Map<String, Object>> fetchData(
-        String tenantId,
-        DataFilter<Metrics.Fields, ? extends ColumnDescriptor<Metrics.Fields>> descriptors,
-        ZonedDateTime startDate,
-        ZonedDateTime endDate,
-        Pageable pageable) {
+    public ArrayListTotal<Map<String, Object>> fetchData(DataFilter<Metrics.Fields, ? extends ColumnDescriptor<Metrics.Fields>> descriptors, ChartQuery query) {
         return this.jdbcRepository
             .getDslContextWrapper()
             .transactionResult(configuration ->
@@ -443,7 +441,7 @@ public abstract class AbstractJdbcMetricRepository extends AbstractJdbcCrudRepos
                 boolean hasAgg = descriptors.getColumns().entrySet().stream().anyMatch(col -> col.getValue().getAgg() != null);
                 // Generate custom fields for date as they probably need formatting
                 // If they don't have aggs, we format datetime to minutes
-                List<Field<Date>> dateFields = generateDateFields(descriptors, fieldsMapping, startDate, endDate, dateFields(), hasAgg ? null : DateUtils.GroupType.MINUTE);
+                List<Field<Date>> dateFields = generateDateFields(descriptors, fieldsMapping, query.startDate(), query.endDate(), dateFields(), hasAgg ? null : DateUtils.GroupType.MINUTE);
 
                 // Init request
                 SelectConditionStep<Record> selectConditionStep = select(
@@ -453,11 +451,12 @@ public abstract class AbstractJdbcMetricRepository extends AbstractJdbcCrudRepos
                     dateFields,
                     this.getFieldsMapping(),
                     this.jdbcRepository.getTable(),
-                    tenantId
+                    query.tenantId()
                 );
 
                 // Apply Where filter
                 selectConditionStep = where(selectConditionStep, filterService, descriptors.getWhere(), fieldsMapping)
+                    .and(this.filter(query.globalFilters(), null, Resource.METRIC))
                     .and(NORMAL_KIND_CONDITION);
 
                 List<? extends ColumnDescriptor<Metrics.Fields>> columnsWithoutDateWithOutAggs = columnsWithoutDate.values().stream()
@@ -476,7 +475,7 @@ public abstract class AbstractJdbcMetricRepository extends AbstractJdbcCrudRepos
                 SelectSeekStepN<Record> selectSeekStep = orderBy(selectHavingStep, descriptors);
 
                 // Fetch and paginate if provided
-                return fetchSeekStep(selectSeekStep, pageable);
+                return fetchSeekStep(selectSeekStep, query.pageable());
             });
     }
 

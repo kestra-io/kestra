@@ -96,6 +96,7 @@
                         <KsButton
                             :icon="buttonIcon"
                             :disabled="!flowCanBeExecuted || hasBlockingChecks"
+                            :loading="submitting"
                             :data-test="buttonTestId"
                             class="flow-run-trigger-button"
                             type="primary"
@@ -215,6 +216,7 @@
     })
     const newTab = ref(localStorage.getItem(storageKeys.EXECUTE_FLOW_BEHAVIOUR) === executeFlowBehaviours.NEW_TAB)
     const executeClicked = ref(false)
+    const submitting = ref(false)
     const checks = ref<Check[]>([])
     // wizard recap state: the footer Execute button only appears once every step is filled
     const inputsOnRecap = ref(false)
@@ -321,6 +323,7 @@
         canPrefill,
         flowCanBeExecuted,
         hasBlockingChecks,
+        submitting,
         showExecuteButton,
         validationMessages,
         buttonText: props.buttonText,
@@ -390,12 +393,14 @@
     }
 
     function onSubmit() {
-        if (form.value && flowCanBeExecuted.value) {
+        if (form.value && flowCanBeExecuted.value && !submitting.value) {
             checks.value = []
             executeClicked.value = false
             coreStore.message = undefined
+            submitting.value = true
             form.value.validate(async (valid: boolean) => {
                 if (!valid) {
+                    submitting.value = false
                     return
                 }
 
@@ -457,6 +462,8 @@
                     emit("executionTrigger")
                 } catch {
                     // API errors are surfaced by the global axios error handler
+                } finally {
+                    submitting.value = false
                 }
             })
         }

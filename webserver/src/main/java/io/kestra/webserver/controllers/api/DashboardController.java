@@ -16,7 +16,6 @@ import java.util.Optional;
 import com.fasterxml.jackson.annotation.JsonCreator;
 
 import io.kestra.core.contexts.configuration.DashboardsConfiguration;
-import io.kestra.core.models.Label;
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.dashboards.ChartMetadata;
 import io.kestra.core.models.dashboards.ChartQuery;
@@ -151,8 +150,6 @@ public class DashboardController {
         List<QueryFilter> filters = globalFilter.getFilters();
         QueryFilter.validateRegexFilters(filters);
 
-        filters = formatLabelsFilters(filters);
-
         Dashboard dashboard = findDashboard(tenantId, id).orElse(null);
         if (dashboard == null) {
             return null;
@@ -190,22 +187,6 @@ public class DashboardController {
         return new FetchChartDataQuery(chart, filters, startDate, endDate, tenantId, pageable, dashboardsConfiguration.resolveQueryTimeout(dashboard.getQueryTimeout()));
     }
 
-    private List<QueryFilter> formatLabelsFilters(List<QueryFilter> filters) {
-        return Optional.ofNullable(filters)
-            .map(queryFilters -> queryFilters.stream().map(f ->
-            {
-                if (f.field() == QueryFilter.Field.LABELS && f.value() instanceof String filterStr) {
-                    return QueryFilter.builder()
-                        .field(f.field())
-                        .operation(f.operation())
-                        .value(Label.from(filterStr))
-                        .build();
-                }
-                return f;
-            }).toList())
-            .orElse(null);
-    }
-
     @ExecuteOn(TaskExecutors.IO)
     @Post(uri = "charts/preview")
     @Operation(tags = { "Dashboards" }, summary = "Preview a chart data")
@@ -231,8 +212,6 @@ public class DashboardController {
 
         List<QueryFilter> filters = globalFilter != null ? globalFilter.getFilters() : null;
         QueryFilter.validateRegexFilters(filters);
-
-        filters = formatLabelsFilters(filters);
 
         ZonedDateTime endDate = null;
         ZonedDateTime startDate;

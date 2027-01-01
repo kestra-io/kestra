@@ -112,6 +112,7 @@
                             labeled
                             :execution="execution"
                             :taskRun="currentTaskRun"
+                            :flow="flow"
                             @follow="emit('follow', $event)"
                         />
                     </span>
@@ -321,7 +322,7 @@
         taskId: string
         taskType?: string
         description?: string
-        flow?: Pick<Flow, "tasks"> & Partial<Pick<Flow, "source">>
+        flow?: Pick<Flow, "tasks"> & Partial<Pick<Flow, "source" | "afterExecution">>
         nodeActions?: NodeAction[]
         initialTab?: TaskRunPopupTab
     }>(), {

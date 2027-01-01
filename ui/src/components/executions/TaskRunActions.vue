@@ -139,6 +139,7 @@
                         :key="`resubmit-${currentTaskRun.id}`"
                         :execution="execution"
                         :taskRun="currentTaskRun"
+                        :flow="flow"
                         @follow="emit('follow', $event)"
                     />
                 </template>
@@ -201,7 +202,7 @@
         taskRun: ExecutionTaskRun
         taskRuns?: ExecutionTaskRun[]
         execution: Execution
-        flow?: Pick<Flow, "tasks"> & Partial<Pick<Flow, "source">>
+        flow?: Pick<Flow, "tasks"> & Partial<Pick<Flow, "source" | "afterExecution">>
         taskType?: string
         attemptIndex?: number
         forcedAttemptNumber?: number

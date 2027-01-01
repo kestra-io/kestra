@@ -88,6 +88,36 @@ export const TerminatedExecution: Story = {
     },
 }
 
+export const TerminatedExecutionAfterExecution: Story = {
+    args: {
+        labeled: true,
+        execution: executionFor("SUCCESS"),
+        taskRun: taskRunFor("SUBMITTED"),
+        flow: {
+            afterExecution: [{id: "my-task", type: "io.kestra.plugin.core.log.Log"}],
+        },
+    },
+    async play({canvasElement}) {
+        const button = within(canvasElement).getByRole("button", {name: /Re-submit/i})
+        await expect(button).toBeEnabled()
+    },
+}
+
+export const TerminatedExecutionOtherAfterExecution: Story = {
+    args: {
+        labeled: true,
+        execution: executionFor("SUCCESS"),
+        taskRun: taskRunFor("SUBMITTED"),
+        flow: {
+            afterExecution: [{id: "other-task", type: "io.kestra.plugin.core.log.Log"}],
+        },
+    },
+    async play({canvasElement}) {
+        const button = within(canvasElement).getByRole("button", {name: /Re-submit/i})
+        await expect(button).toBeDisabled()
+    },
+}
+
 export const Unauthorized: Story = {
     render: () => ({
         components: {Resubmit},

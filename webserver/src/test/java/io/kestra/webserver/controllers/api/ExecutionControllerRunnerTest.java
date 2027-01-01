@@ -3946,6 +3946,71 @@ class ExecutionControllerRunnerTest {
     }
 
     @Test
+    void shouldResubmitAfterExecutionSubmittedTaskRunOfTerminatedExecution() throws QueueException, InternalException {
+        String tenantId = tenantService.resolveTenant();
+        String flowId = IdUtils.create();
+        String source = """
+            id: %s
+            namespace: %s
+            tasks:
+              - id: main
+                type: io.kestra.plugin.core.debug.Return
+                format: main
+            afterExecution:
+              - id: after
+                type: io.kestra.plugin.core.debug.Return
+                format: after-ok
+            """.formatted(flowId, TESTS_FLOW_NS);
+        FlowWithSource flow = flowRepositoryInterface.create(GenericFlow.fromYaml(tenantId, source));
+        String executionId = IdUtils.create();
+        TaskRun mainTaskRun = TaskRun.builder()
+            .id(IdUtils.create())
+            .tenantId(tenantId)
+            .executionId(executionId)
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .taskId("main")
+            .state(new State().withState(Type.CREATED).withState(Type.RUNNING).withState(Type.SUCCESS))
+            .build();
+        TaskRun afterTaskRun = TaskRun.builder()
+            .id(IdUtils.create())
+            .tenantId(tenantId)
+            .executionId(executionId)
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .taskId("after")
+            .state(new State().withState(Type.CREATED).withState(Type.SUBMITTED))
+            .build();
+        Execution execution = Execution.builder()
+            .id(executionId)
+            .tenantId(tenantId)
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .flowRevision(flow.getRevision())
+            .state(new State().withState(Type.CREATED).withState(Type.RUNNING).withState(Type.SUCCESS))
+            .taskRunList(List.of(mainTaskRun, afterTaskRun))
+            .build();
+        this.executionRepositoryInterface.save(execution);
+
+        HttpResponse<Execution> response = client.toBlocking().exchange(
+            HttpRequest.POST("/api/v1/" + tenantId + "/executions/" + executionId + "/actions/resubmit?taskRunId=" + afterTaskRun.getId(), null),
+            Execution.class
+        );
+        assertThat(response.getStatus().getCode()).isEqualTo(HttpStatus.OK.getCode());
+
+        Execution completed = awaitExecution(
+            executionId,
+            exec -> exec.getTaskRunList().stream()
+                .anyMatch(tr -> afterTaskRun.getId().equals(tr.getId()) && tr.getState().getCurrent() == Type.SUCCESS)
+        );
+        TaskRun completedAfterTaskRun = completed.findTaskRunByTaskRunIdIfPresent(afterTaskRun.getId()).orElseThrow();
+        assertThat(completedAfterTaskRun.getState().getCurrent()).isEqualTo(Type.SUCCESS);
+        assertThat(completed.getState().getCurrent()).isEqualTo(Type.SUCCESS);
+        Map<String, Object> outputs = taskOutputService.getOutputs(completedAfterTaskRun.toBuilder().tenantId(tenantId).build());
+        assertThat(outputs).containsEntry("value", "after-ok");
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/sleep.yml" })
     void shouldForceRunExecutionARunningFlow() throws QueueException, TimeoutException {
         // Run execution until it is paused

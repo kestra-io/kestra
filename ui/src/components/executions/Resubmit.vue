@@ -19,6 +19,8 @@
     import resource from "../../models/resource"
     import action from "../../models/action"
     import {type Execution, useExecutionsStore} from "../../stores/executions"
+    import type {Flow} from "../../stores/flow"
+    import {findTaskById} from "../../utils/flowUtils"
     import {useToast} from "../../utils/toast"
     import type {ExecutionTaskRun} from "./executionTaskRun"
 
@@ -27,9 +29,11 @@
         labeled?: boolean
         execution: Execution
         taskRun: ExecutionTaskRun
+        flow?: Partial<Pick<Flow, "afterExecution">>
     }>(), {
         component: "KsButton",
         labeled: false,
+        flow: undefined,
     })
 
     const emit = defineEmits<{
@@ -47,7 +51,9 @@
             return false
         }
 
-        return !State.isTerminated(props.execution.state.current)
+        const isAfterExecution = findTaskById(props.flow?.afterExecution, props.taskRun.taskId) !== undefined
+
+        return (!State.isTerminated(props.execution.state.current) || isAfterExecution)
             && props.execution.state.current !== State.KILLING
             && props.taskRun.state.current === State.SUBMITTED
     })

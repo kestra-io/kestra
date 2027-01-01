@@ -15,6 +15,7 @@
                 type="primary"
                 :icon="flowRun?.buttonIcon"
                 :disabled="!flowRun?.flowCanBeExecuted || flowRun?.hasBlockingChecks"
+                :loading="flowRun?.submitting"
                 :data-test="flowRun?.buttonTestId"
                 @click="flowRun?.submit()"
             >
@@ -35,6 +36,7 @@
         canPrefill: boolean
         flowCanBeExecuted: boolean
         hasBlockingChecks: boolean
+        submitting?: boolean
         buttonText: string
         buttonIcon: Component
         buttonTestId: string

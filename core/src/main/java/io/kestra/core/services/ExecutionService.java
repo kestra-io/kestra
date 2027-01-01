@@ -2100,7 +2100,8 @@ public class ExecutionService {
     }
 
     public TaskRun validateResubmitTaskRun(Execution execution, String taskRunId, Flow flow) throws InternalException {
-        if (execution.getState().isTerminated()) {
+        Optional<TaskRun> maybeTaskRun = execution.findTaskRunByTaskRunIdIfPresent(taskRunId);
+        if (execution.getState().isTerminated() && (maybeTaskRun.isEmpty() || !isAfterExecutionTask(flow, maybeTaskRun.get().getTaskId()))) {
             throw new ConflictException("Cannot resubmit task run: execution '%s' is already terminated.".formatted(execution.getId()));
         }
 
@@ -2108,7 +2109,7 @@ public class ExecutionService {
             throw new ConflictException("Cannot resubmit task run: execution '%s' is being killed.".formatted(execution.getId()));
         }
 
-        TaskRun taskRun = execution.findTaskRunByTaskRunIdIfPresent(taskRunId)
+        TaskRun taskRun = maybeTaskRun
             .orElseThrow(
                 () -> new NoSuchElementException(
                     "Cannot resubmit task run: no task run '%s' on execution '%s'.".formatted(taskRunId, execution.getId())
@@ -2129,6 +2130,15 @@ public class ExecutionService {
         }
 
         return taskRun;
+    }
+
+    private static boolean isAfterExecutionTask(Flow flow, String taskId) {
+        if (flow == null || taskId == null) {
+            return false;
+        }
+        return ListUtils.emptyOnNull(flow.getAfterExecution()).stream()
+            .flatMap(flow::allTasksWithChilds)
+            .anyMatch(task -> taskId.equals(task.getId()));
     }
 
     public Execution resubmitTaskRun(Execution execution, Flow flow, String taskRunId) throws InternalException {

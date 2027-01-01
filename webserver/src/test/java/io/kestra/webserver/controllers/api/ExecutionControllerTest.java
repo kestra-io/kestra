@@ -1283,6 +1283,51 @@ class ExecutionControllerTest {
     }
 
     @Test
+    void shouldReturnConflictWhenResubmittingNonAfterExecutionTaskRunOfATerminatedExecution() {
+        String source = """
+            id: %s
+            namespace: %s
+            tasks:
+              - id: main
+                type: io.kestra.plugin.core.log.Log
+                message: main
+            afterExecution:
+              - id: after
+                type: io.kestra.plugin.core.debug.Return
+                format: after
+            """.formatted(IdUtils.create(), TESTS_FLOW_NS);
+        FlowWithSource flow = flowRepository.create(GenericFlow.fromYaml(MAIN_TENANT, source));
+        String executionId = IdUtils.create();
+        TaskRun mainTaskRun = TaskRun.builder()
+            .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
+            .executionId(executionId)
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .taskId("main")
+            .state(new State().withState(State.Type.CREATED).withState(State.Type.SUBMITTED))
+            .build();
+        Execution execution = Execution.builder()
+            .id(executionId)
+            .tenantId(MAIN_TENANT)
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .flowRevision(flow.getRevision())
+            .state(new State().withState(State.Type.CREATED).withState(State.Type.RUNNING).withState(State.Type.SUCCESS))
+            .taskRunList(List.of(mainTaskRun))
+            .build();
+        executionRepository.save(execution);
+
+        HttpClientResponseException mainException = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                POST("/api/v1/main/executions/" + execution.getId() + "/actions/resubmit?taskRunId=" + mainTaskRun.getId(), null)
+            )
+        );
+        assertThat(mainException.getStatus().getCode()).isEqualTo(HttpStatus.CONFLICT.getCode());
+    }
+
+    @Test
     void shouldReturnNotFoundWhenResubmittingAnUnknownTaskRun() {
         Execution execution = runningExecution();
 

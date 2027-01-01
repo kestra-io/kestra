@@ -28,7 +28,7 @@ function isTaskObject(value: unknown): value is Task {
 }
 
 export function findTaskById(flow: unknown, taskId: string): FlowTask | undefined {
-    const result = loopOver(flow, (value): value is FlowTask => isTaskObject(value) && value.id === taskId)
+    const result = loopOver(flow, (value): value is FlowTask => isTaskObject(value) && String(value.id) === String(taskId))
 
     return result.length > 0 ? result[0] : undefined
 }

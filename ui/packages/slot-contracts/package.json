@@ -31,7 +31,7 @@
     },
     "devDependencies": {
         "tsdown": "^0.23.8",
-        "ts-morph": "^28.0.0",
+        "ts-morph": "^29.1.0",
         "unrun": "^0.3.1"
     },
     "dependencies": {

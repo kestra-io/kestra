@@ -390,16 +390,16 @@ export function flowHaveTasks(source: string): boolean {
     const lines = source.split(/\r?\n/)
 
     // Phase 1: locate the root-level `tasks:` block — its start line, and its
-    // end, i.e. the next root-level key (a line starting with a non-space
-    // character) or the end of the source. Single pass, bounded, no backtracking.
+    // end, i.e. the next root-level key (a line not starting with a space, "-"
+    // or "#") or the end of the source. Single pass, bounded, no backtracking.
     let tasksLineIndex = -1
     let blockEndIndex = lines.length
     for (let i = 0; i < lines.length; i++) {
         if (tasksLineIndex === -1) {
-            if (/^tasks\s*:\s*$/.test(lines[i])) {
+            if (/^tasks\s*:\s*(#.*)?$/.test(lines[i])) {
                 tasksLineIndex = i
             }
-        } else if (/^\S/.test(lines[i])) {
+        } else if (/^[^\s\-#]/.test(lines[i])) {
             blockEndIndex = i
             break
         }
@@ -413,7 +413,7 @@ export function flowHaveTasks(source: string): boolean {
     for (let i = tasksLineIndex + 1; i < blockEndIndex; i++) {
         const line = lines[i]
 
-        const dashMatch = /^\s+-\s*(.*)$/.exec(line)
+        const dashMatch = /^\s*-\s*(.*)$/.exec(line)
         if (dashMatch) {
             sawTaskItem = true
             if (/^id\s*:/.test(dashMatch[1])) {

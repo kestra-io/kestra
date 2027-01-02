@@ -1,5 +1,8 @@
 package io.kestra.plugin.core.flow;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import io.kestra.core.models.tasks.retrys.AbstractRetry;
+import jakarta.validation.constraints.AssertTrue;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Path;
@@ -232,6 +235,10 @@ public class Loop extends AbstractBranch<Loop.Output> {
     public static final String OUTPUTS_OUTPUT = "outputs";
     // Internal bookkeeping: sub-execution statistics aggregated as task run statistics
     public static final String TASK_RUN_STATISTIC_OUTPUT = "taskRunStatistic";
+    // Internal bookkeeping: ids of failed iterations waiting for a RETRY_FLOWABLE restart
+    public static final String RETRY_ITERATIONS_OUTPUT = "retryIterations";
+    // Internal bookkeeping: iteration id -> number of its failures already handled
+    public static final String HANDLED_FAILURES_OUTPUT = "handledFailures";
 
     private static final ObjectMapper ION_MAPPER = JacksonMapper.ofIon();
 
@@ -279,6 +286,14 @@ public class Loop extends AbstractBranch<Loop.Output> {
     )
     @PluginProperty
     private Boolean transmitFailed = true;
+
+    @JsonIgnore
+    @AssertTrue(message = "RETRY_FLOWABLE on a Loop requires transmitFailed to be true")
+    public boolean isRetryFlowableTransmittingFailures() {
+        return getRetry() == null
+            || getRetry().getBehavior() != AbstractRetry.Behavior.RETRY_FLOWABLE
+            || !Boolean.FALSE.equals(transmitFailed);
+    }
 
     @Schema(
         title = "Output values available and exposed outside the loop.",

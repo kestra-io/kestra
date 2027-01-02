@@ -481,6 +481,7 @@ public class Execution implements SoftDeletable<Execution>, TenantInterface, Has
      * with the given iteration information (index, key and value).
      */
     public Execution loopExecution(TaskRun taskRun, int index, @Nullable String key, String value, boolean parseValues, boolean valuesFromUri) {
+        Execution source = this.state.getCurrent() == State.Type.RETRYING ? this.withState(State.Type.RUNNING) : this;
         return new Execution(
             this.tenantId,
             IdUtils.create(),
@@ -492,7 +493,7 @@ public class Execution implements SoftDeletable<Execution>, TenantInterface, Has
             null, // same for the outputs, the RunVariables get them from the root execution
             this.labels,
             this.variables,
-            this.state,
+            source.state,
             this.id,
             null,
             null, // we don't copy triggers to reduce the size, the RunVariables must get them from the root execution

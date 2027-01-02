@@ -1609,15 +1609,6 @@ public class ExecutionService {
             .max(Comparator.comparingInt(sub -> sub.getLoopRun().index()));
     }
 
-    public List<Execution> findFailingLoopSubExecutions(Execution execution, TaskRun loopTaskRun) {
-        return executionRepository.findLoopSubExecutions(execution.getTenantId(), execution.getId(), loopTaskRun.getTaskId())
-            .stream()
-            .filter(sub -> sub.getLoopRun() != null && sub.getLoopRun().taskRunId().equals(loopTaskRun.getId()))
-            .filter(sub -> sub.getState().getCurrent() == State.Type.FAILED)
-            .sorted(Comparator.comparingInt(sub -> sub.getLoopRun().index()))
-            .toList();
-    }
-
     /**
      * Kill an execution.
      *

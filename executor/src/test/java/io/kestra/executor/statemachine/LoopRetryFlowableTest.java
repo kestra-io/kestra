@@ -258,31 +258,6 @@ class LoopRetryFlowableTest {
     }
 
     @Test
-    void shouldRetryAgainWhenNoFailedIterationCanBeFound() {
-        FlowWithSource flow = registerFlow("loop-retry-flowable-nothing-to-restart", 1, "[\"bad\"]");
-        Execution created = Executions.created(flow);
-        Map<String, Integer> runs = new HashMap<>();
-        ScriptedWorker worker = trackingWorker(runs, Set.of("bad"), Integer.MAX_VALUE);
-
-        harness.run(created, worker);
-        assertThat(harness).hasPendingDelays(1);
-
-        // the retry is pending: make the failed iteration unfindable
-        Execution iteration = harness.executionQueue().emitted().stream()
-            .filter(e -> e.getLoopRun() != null)
-            .findFirst().orElseThrow();
-        harness.executionStateStore().save(
-            harness.executionStateStore().findByIdWithoutAcl(iteration.getId()).withState(State.Type.SUCCESS)
-        );
-
-        harness.tickExecutionDelays(AFTER_ANY_RETRY_DELAY);
-        harness.run(List.of(), worker);
-
-        assertThat(harness).as("another attempt is scheduled instead of failing the Loop").hasPendingDelays(1);
-        assertThat(harness.stateOf(created)).isNotEqualTo(State.Type.FAILED);
-    }
-
-    @Test
     void shouldRetryAgainWhenNoFailedIterationCanBeFoundThenFailOnceRetriesAreExhausted() {
         FlowWithSource flow = registerFlow("loop-retry-flowable-nothing-to-restart", 1, "[\"bad\"]");
         Execution created = Executions.created(flow);
@@ -292,13 +267,15 @@ class LoopRetryFlowableTest {
         harness.run(created, worker);
         assertThat(harness).hasPendingDelays(1);
 
-        // the retry is pending: make the failed iteration unfindable (the fallback query reads the same store)
+        // the retry is pending: make the failed iteration unfindable in the state store
+        // while the indexed repository still returns the stale FAILED snapshot
         Execution iteration = harness.executionQueue().emitted().stream()
             .filter(e -> e.getLoopRun() != null)
             .findFirst().orElseThrow();
-        harness.executionStateStore().save(
-            harness.executionStateStore().findByIdWithoutAcl(iteration.getId()).withState(State.Type.SUCCESS)
-        );
+        Execution staleFailedSnapshot = harness.executionStateStore().findByIdWithoutAcl(iteration.getId());
+        Mockito.doReturn(List.of(staleFailedSnapshot)).when(harness.executionRepository())
+            .findLoopSubExecutions(Mockito.any(), Mockito.any(), Mockito.any());
+        harness.executionStateStore().save(staleFailedSnapshot.withState(State.Type.SUCCESS));
 
         // nothing to restart, so another attempt must be scheduled instead of failing the Loop
         harness.tickExecutionDelays(AFTER_ANY_RETRY_DELAY);
@@ -308,7 +285,7 @@ class LoopRetryFlowableTest {
         assertThat(harness.stateOf(created)).isNotEqualTo(State.Type.FAILED);
         assertThat(harness).hasExecutionInState(created, State.Type.RETRYING);
 
-        // retries must stop (maxAttempts is 3), not go on forever
+        // retries must stop (maxAttempts is 3), not fall back to the stale repository view
         for (int round = 1; round <= 4 && harness.executionDelayStateStore().pending().size() > 0; round++) {
             harness.tickExecutionDelays(AFTER_ANY_RETRY_DELAY.plusSeconds(round));
             harness.run(List.of(), worker);

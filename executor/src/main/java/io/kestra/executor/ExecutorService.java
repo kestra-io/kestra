@@ -741,7 +741,6 @@ public class ExecutorService {
             // handle flowable tasks Executor custom logic
             if (task instanceof FlowableTask<?>) {
                 try {
-                    ExecutorContext finalExecutor = executor;
                     switch (task) {
                         case LoopUntil waitFor when taskRun.getState().getCurrent() == State.Type.RUNNING -> {
                             if (waitFor.childTaskRunExecuted(executor.getExecution(), taskRun)) {
@@ -777,15 +776,9 @@ public class ExecutorService {
                                     boolean automaticRetry = histories.size() > 1
                                         && histories.get(histories.size() - 2).getState() == State.Type.RETRYING;
 
-                                    List<Execution> subExecutionsToRestart;
-                                    if (automaticRetry) {
-                                        Optional<List<Execution>> recorded = takeRetryIterations(taskRun);
-
-                                        subExecutionsToRestart = recorded.orElseGet(() -> executionService
-                                            .findFailingLoopSubExecutions(finalExecutor.getExecution(), taskRun));
-                                    } else {
-                                        subExecutionsToRestart = executionService.findLastFailingLoopSubExecution(executor.getExecution(), taskRun).stream().toList();
-                                    }
+                                    List<Execution> subExecutionsToRestart = automaticRetry
+                                        ? takeRetryIterations(taskRun)
+                                        : executionService.findLastFailingLoopSubExecution(executor.getExecution(), taskRun).stream().toList();
 
                                     if (!subExecutionsToRestart.isEmpty()) {
                                         for (Execution subExecution : subExecutionsToRestart) {
@@ -1168,15 +1161,13 @@ public class ExecutorService {
         taskOutputService.saveOutputs(loopTaskRun, outputs);
     }
 
-    private Optional<List<Execution>> takeRetryIterations(TaskRun loopTaskRun) throws InternalException {
+    private List<Execution> takeRetryIterations(TaskRun loopTaskRun) throws InternalException {
         Map<String, Object> outputs = taskOutputService.getOutputs(loopTaskRun);
-        Object recorded = outputs.remove(Loop.RETRY_ITERATIONS_OUTPUT);
+        Object recorded = outputs.get(Loop.RETRY_ITERATIONS_OUTPUT);
 
         if (recorded == null) {
-            return Optional.empty();
+            return List.of();
         }
-
-        taskOutputService.saveOutputs(loopTaskRun, outputs);
 
         @SuppressWarnings("unchecked")
         List<String> ids = (List<String>) recorded;
@@ -1188,7 +1179,12 @@ public class ExecutorService {
             .filter(iteration -> iteration.getState().getCurrent() == State.Type.FAILED)
             .toList();
 
-        return Optional.of(iterations);
+        if (!iterations.isEmpty()) {
+            outputs.remove(Loop.RETRY_ITERATIONS_OUTPUT);
+            taskOutputService.saveOutputs(loopTaskRun, outputs);
+        }
+
+        return iterations;
     }
 
     /**

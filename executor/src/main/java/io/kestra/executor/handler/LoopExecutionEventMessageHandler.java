@@ -117,8 +117,8 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                 ExecutorContext executor = new ExecutorContext(execution, flow);
                 TaskRun parentTaskRun = execution.findTaskRunByTaskRunId(message.loopRun().taskRunId());
 
-                // nothing is in flight while the Loop is RETRYING: ignore the event before it changes any counter
-                if (parentTaskRun.getState().isRetrying()) {
+                // nothing is in flight while the Loop is RETRYING or RESTARTED: ignore the event before it changes any counter
+                if (parentTaskRun.getState().isRetrying() || parentTaskRun.getState().getCurrent() == State.Type.RESTARTED) {
                     log.debug("Ignoring a stale event of loop iteration {}", message.executionId());
                     return null;
                 }
@@ -182,7 +182,6 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                 }
                 State.Type completedState = retryIterations.isEmpty() ? State.Type.SUCCESS : State.Type.FAILED;
 
-                // nothing is in flight while the Loop is RETRYING, so an event received then is a stale one
                 boolean loopAlreadyEnded = parentTaskRun.getState().isTerminated()
                     || execution.getState().getCurrent() == State.Type.KILLING;
                 if (loopAlreadyEnded) {

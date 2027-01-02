@@ -1625,6 +1625,7 @@
       "default": "Domyślny Dashboard",
       "preview": "Podgląd Dashboardu",
       "empty": "Brak wyników do wyświetlenia.",
+      "overdue": "Zaległe — {date}",
       "creation": {
         "label": "Utwórz Dashboard",
         "confirmation": "Dashboard <code>{title}</code> został utworzony."

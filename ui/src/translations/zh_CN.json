@@ -1625,6 +1625,7 @@
       "default": "默认仪表板",
       "preview": "预览仪表板",
       "empty": "没有结果显示。",
+      "overdue": "逾期 — {date}",
       "creation": {
         "label": "创建仪表板",
         "confirmation": "仪表板 <code>{title}</code> 已创建。"

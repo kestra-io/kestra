@@ -1625,6 +1625,7 @@
       "default": "Dashboard Padrão",
       "preview": "Visualizar Dashboard",
       "empty": "Não há resultados para serem exibidos.",
+      "overdue": "Atrasado — {date}",
       "creation": {
         "label": "Criar Dashboard",
         "confirmation": "O Dashboard <code>{title}</code> foi criado."

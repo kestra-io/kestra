@@ -38,6 +38,22 @@ class EscapeCharFilterTest {
         assertThat(render).isEqualTo(expected);
     }
 
+    @Test
+    void shouldKeepNonStringValuesInMapAndList() throws Exception {
+        Map<String, Object> payload = Map.of("name", "it's", "count", 5, "ok", true, "items", java.util.List.of(1, 2));
+
+        String render = variableRenderer.render(
+            "{{ payload | escapeChar('single') | toJson }}",
+            Map.of("payload", payload)
+        );
+
+        assertThat(JacksonMapper.toMap(render))
+            .containsEntry("name", "it\\'s")
+            .containsEntry("count", 5)
+            .containsEntry("ok", true)
+            .containsEntry("items", java.util.List.of(1, 2));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = { "foo", "" })
     void invalidTypes(String type) {

@@ -72,7 +72,7 @@ public class ReplaceFilter implements Filter {
             } else if (value instanceof List<?>) {
                 resultMap.put(entry.getKey(), processList((List<Object>) value, replacePair, regexp));
             } else {
-                resultMap.put(entry.getKey(), processString(value.toString(), replacePair, regexp));
+                resultMap.put(entry.getKey(), value);
             }
         }
         return resultMap;
@@ -91,7 +91,7 @@ public class ReplaceFilter implements Filter {
             } else if (item instanceof List<?>) {
                 resultList.add(processList((List<Object>) item, replacePair, regexp));
             } else {
-                resultList.add(processString(item.toString(), replacePair, regexp));
+                resultList.add(item);
             }
         }
         return resultList;

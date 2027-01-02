@@ -56,7 +56,7 @@ public class EscapeCharFilter implements Filter {
             } else if (value instanceof List<?>) {
                 resultMap.put(entry.getKey(), processList((List<Object>) value, args, self, lineNumber));
             } else {
-                resultMap.put(entry.getKey(), escapeString(value.toString(), args, self, lineNumber));
+                resultMap.put(entry.getKey(), value);
             }
         }
         return resultMap;
@@ -75,7 +75,7 @@ public class EscapeCharFilter implements Filter {
             } else if (item instanceof List<?>) {
                 resultList.add(processList((List<Object>) item, args, self, lineNumber));
             } else {
-                resultList.add(escapeString(item.toString(), args, self, lineNumber));
+                resultList.add(item);
             }
         }
         return resultList;

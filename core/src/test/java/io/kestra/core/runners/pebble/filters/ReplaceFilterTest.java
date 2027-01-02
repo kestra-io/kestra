@@ -54,6 +54,22 @@ class ReplaceFilterTest {
     }
 
     @Test
+    void shouldKeepNonStringValuesInMapAndList() throws Exception {
+        Map<String, Object> payload = Map.of("name", "a-b", "count", 5, "ok", true, "items", java.util.List.of(1, 2));
+
+        String render = variableRenderer.render(
+            "{{ payload | replace({'-': '_'}) | toJson }}",
+            Map.of("payload", payload)
+        );
+
+        assertThat(JacksonMapper.toMap(render))
+            .containsEntry("name", "a_b")
+            .containsEntry("count", 5)
+            .containsEntry("ok", true)
+            .containsEntry("items", java.util.List.of(1, 2));
+    }
+
+    @Test
     void listWithNullItem() throws IllegalVariableEvaluationException {
         String render = variableRenderer.render(
             "{{ items | replace({'john': 'jane'}) | toJson }}",

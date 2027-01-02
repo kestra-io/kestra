@@ -105,6 +105,7 @@
 <script setup lang="ts">
     import {computed, onActivated, onMounted, ref, provide, onBeforeUnmount, watch, InjectionKey, inject, Ref} from "vue";
     import {useRoute, useRouter} from "vue-router";
+    import {useI18n} from "vue-i18n";
     import {apiUrl} from "override/utils/route";
     import type * as monaco from "monaco-editor/esm/vs/editor/editor.api";
 
@@ -129,12 +130,14 @@
     import PlaygroundRunTaskButton from "./PlaygroundRunTaskButton.vue";
     import Utils from "../../utils/utils";
     import {FILES_CLOSE_TAB_INJECTION_KEY} from "./FileExplorer.vue";
+    import {confirmOutdatedFileSave} from "../../utils/confirmOutdatedSave";
     import permission from "../../models/permission"
     import action from "../../models/action"
     import AcceptDecline from "./AcceptDecline.vue";
 
     const route = useRoute();
     const router = useRouter();
+    const {t} = useI18n();
 
     const flowStore = useFlowStore();
     const authStore = useAuthStore();
@@ -201,6 +204,12 @@
         }
         bigFile.value = (fileSize.value ?? 0) >= BIG_FILE_THRESHOLD;
         if (bigFile.value) return;
+
+        // read before the content: a save landing in between is then reported instead of silently overwritten
+        await namespacesStore.trackFileRevision({
+            namespace: fileNamespace.value,
+            path: props.path ?? ""
+        });
 
         const result = await namespacesStore.readFile({
             namespace: fileNamespace.value,
@@ -426,9 +435,10 @@
         if(!namespace.value || !props.path || props.flow || !canWriteFiles.value || content === sendingContent.value) return
         sendingContent.value = content;
         try {
+            const file = {namespace: namespace.value, path: props.path};
+            if (await namespacesStore.isFileOutdated(file) && !(await confirmOutdatedFileSave(t, props.path))) return;
             await namespacesStore.saveOrCreateFile({
-                namespace: namespace.value,
-                path: props.path,
+                ...file,
                 content: content || "",
             });
             savedSourceNS.value = content;

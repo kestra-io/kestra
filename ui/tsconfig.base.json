@@ -22,8 +22,10 @@
       "override/*": ["./src/override/*"]
     }
   },
-  "vueCompilerOptions": {
-    "checkUnknownProps": true,
-    "dataAttributes": ["data-*"]
-  }
+  "contentMappers": [
+    {
+      "package": "@vue/content-mapper",
+      "extensions": [".vue"]
+    }
+  ]
 }

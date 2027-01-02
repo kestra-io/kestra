@@ -47,7 +47,7 @@
         dirtyMessage?: string
     }
 
-    const props = withDefaults(defineProps<KsDrawerProps & /* @vue-ignore */ Omit<NativeAttributes<HTMLAttributes>, keyof KsDrawerProps>>(), {
+    const props = withDefaults(defineProps<KsDrawerProps & /* @vue-ignore */ Omit<NativeAttributes<HTMLAttributes>, keyof KsDrawerProps | "aria-level">>(), {
         isFullScreen: false,
         resizable: false,
         dirty: false,

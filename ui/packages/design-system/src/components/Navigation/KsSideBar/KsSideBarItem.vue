@@ -5,8 +5,7 @@
         class="ks-sidebar-item"
         :class="{'is-active': active, 'is-locked': locked, 'is-disabled': disabled}"
         :href="disabled ? undefined : (href || undefined)"
-        :aria-current="active ? 'page' : undefined"
-        :aria-disabled="disabled ? 'true' : undefined"
+        v-bind="{'aria-current': active ? 'page' : undefined, 'aria-disabled': disabled ? 'true' : undefined}"
         @click="onClick"
     >
         <component v-if="icon" :is="icon" :size="16" class="ks-sidebar-item__icon" />

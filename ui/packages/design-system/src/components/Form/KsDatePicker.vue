@@ -36,7 +36,7 @@
 
     type PickerTooltipProps = Pick<ElTooltipContentProps, "teleported">
 
-    const props = withDefaults(defineProps<KsDatePickerProps & {modelValue?: T} & /* @vue-ignore */ Omit<NativeAttributes<DatePickerPropsPublic & PickerTooltipProps & HTMLAttributes>, keyof KsDatePickerProps | "modelValue">>(), {
+    const props = withDefaults(defineProps<KsDatePickerProps & {modelValue?: T} & /* @vue-ignore */ Omit<NativeAttributes<DatePickerPropsPublic & PickerTooltipProps & HTMLAttributes>, keyof KsDatePickerProps | "modelValue"> & /* @vue-ignore */ {onKeydown?: (event: KeyboardEvent) => void}>(), {
         type: undefined,
         placeholder: undefined,
         clearable: undefined,

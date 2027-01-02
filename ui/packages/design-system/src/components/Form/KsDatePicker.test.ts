@@ -51,4 +51,14 @@ describe("KsDatePicker", () => {
         await nextTick()
         expect(wrapper.find("input").attributes("aria-invalid")).toBeUndefined()
     })
+
+    test("passes a keydown on its input to the listener", async () => {
+        const keys: string[] = []
+        const wrapper = mount(KsDatePicker, {
+            attrs: {onKeydown: (event: KeyboardEvent) => keys.push(event.key)},
+            global: globalConfig,
+        })
+        await wrapper.find("input").trigger("keydown", {key: "Escape"})
+        expect(keys).toEqual(["Escape"])
+    })
 })
